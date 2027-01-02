@@ -1,0 +1,391 @@
+about = "Ideas and Settings: what was typed and not saved, when the project or the channel changes"
+seed = "showcase"
+every_look = false
+window = { width = 1260, height = 780 }
+prepare = [
+    ["save-keys"],
+    ["change", "UPDATE user_profile SET offer_screen_tours = 0"],
+    ["change", "DELETE FROM budget; DELETE FROM project_budget; DELETE FROM project_key; UPDATE video_project SET spend_cap_micros = 900000000, spend_cap_kind = 'own'"],
+]
+
+[[journey]]
+id = "ideas-unsaved-project"
+about = "Types an idea, edits another and types a key, then opens another project"
+
+[[journey.step]]
+do = "Open Ideas"
+click = { name = "Ideas", role = "tabitem" }
+until = [{ shows = { name = "Niche", role = "combobox" } }]
+
+[[journey.step]]
+do = "Edit an idea"
+click = { name = "Edit", role = "button", within = { name = "The last message from Mars 3", role = "group" }, pt = "Editar" }
+until = [{ shows = { name = "First line", role = "edit" } }]
+
+[[journey.step]]
+do = "Change its first line"
+fill = { field = { name = "First line", role = "edit" }, text = "The first machine to land on Mars had twenty seconds." }
+until = [{ field = { name = "First line", role = "edit" }, is = "The first machine to land on Mars had twenty seconds." }]
+
+[[journey.step]]
+do = "Open the form of an own idea"
+click = { name = "Write my own idea", role = "button" }
+until = [{ shows = { name = "Add the idea", role = "button" } }]
+evidence = [{ check = "Q1007.01" }]
+
+[[journey.step]]
+do = "Type a title in it"
+fill = { field = { name = "Title", role = "edit", nth = 2 }, text = "The engineer who was not invited" }
+only_the_picture = "Two fields have this name"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", role = "tabitem" }
+until = [{ shows = { name = "Keys and plans", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open This project"
+click = { name = "This project", role = "listitem" }
+until = [
+    { chosen = { name = "This project", role = "listitem" } },
+    { shows = { name = "Add key: ElevenLabs", pt = "Adicionar chave: ElevenLabs", role = "button" } },
+]
+
+[[journey.step]]
+do = "Open the row of ElevenLabs"
+click = { name = "Add key: ElevenLabs", pt = "Adicionar chave: ElevenLabs", role = "button" }
+until = [{ shows = { name = "Save key", role = "button" } }]
+
+[[journey.step]]
+do = "Type a key"
+fill = { field = { role = "edit", nth = 2 }, text = "e2e-made-up-key-of-eleven-labs-0001" }
+only_the_picture = "A key field shows dots"
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open Kitchen Lab"
+click = { name = "Kitchen Lab", role = "radiobutton" }
+until = [{ shows = { name = "Save and open", role = "button" } }]
+evidence = [{ check = "Q1007.01" }]
+
+[[journey.step]]
+do = "Keep editing"
+click = { name = "Keep editing", role = "button" }
+until = [{ hides = { name = "Save and open", role = "button" } }]
+evidence = [{ check = "Q1007.01" }]
+
+[[journey.step]]
+do = "Open Ideas"
+click = { name = "Ideas", role = "tabitem" }
+until = [{ shows = { name = "Niche", role = "combobox" } }]
+evidence = [{ check = "Q1007.01" }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open Kitchen Lab"
+click = { name = "Kitchen Lab", role = "radiobutton" }
+until = [{ shows = { name = "Save and open", role = "button" } }]
+evidence = [{ check = "Q1007.01" }]
+
+[[journey.step]]
+do = "Save and open"
+click = { name = "Save and open", role = "button" }
+until = [{ hides = { name = "Save and open", role = "button" } }]
+within = 20
+evidence = [{ check = "Q1007.01", expect = [{ query = "SELECT count(*) FROM project_key WHERE provider = 'elevenlabs'", is = "1" }, { query = "SELECT count(*) FROM theme WHERE title = 'The engineer who was not invited'", is = "1" }, { query = "SELECT count(*) FROM theme WHERE first_line = 'The first machine to land on Mars had twenty seconds.'", is = "1" }] }]
+
+[[journey.step]]
+do = "Open Settings there"
+click = { name = "Settings", role = "tabitem" }
+until = [{ shows = { name = "Add key: ElevenLabs", pt = "Adicionar chave: ElevenLabs", role = "button" } }]
+evidence = [{ check = "Q1007.01" }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open Archives"
+click = { name = "Archives", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+evidence = [{ check = "Q1007.01" }]
+
+[[journey.step]]
+do = "Open Ideas"
+click = { name = "Ideas", role = "tabitem" }
+until = [{ shows = { name = "Niche", role = "combobox" } }]
+evidence = [{ check = "Q1007.01" }]
+
+[[journey.step]]
+do = "Edit an idea again"
+click = { name = "Edit", role = "button", within = { name = "The last message from Mars 3", role = "group" }, pt = "Editar" }
+until = [{ shows = { name = "First line", role = "edit" } }]
+
+[[journey.step]]
+do = "Fill First line"
+fill = { field = { name = "First line", role = "edit" }, text = "Nobody will read this line." }
+until = [{ field = { name = "First line", role = "edit" }, is = "Nobody will read this line." }]
+
+[[journey.step]]
+do = "Open the form of an own idea again"
+click = { name = "Write my own idea", role = "button" }
+until = [{ shows = { name = "Add the idea", role = "button" } }]
+
+[[journey.step]]
+do = "Type another title in it"
+fill = { field = { name = "Title", role = "edit", nth = 2 }, text = "An idea nobody keeps" }
+only_the_picture = "Two fields have this name"
+evidence = [{ check = "Q1007.01" }]
+
+[[journey.step]]
+do = "Open Settings again"
+click = { name = "Settings", role = "tabitem" }
+until = [{ shows = { name = "Change: ElevenLabs", pt = "Trocar: ElevenLabs", role = "button" } }]
+
+[[journey.step]]
+do = "Open the row of ElevenLabs"
+click = { name = "Change: ElevenLabs", pt = "Trocar: ElevenLabs", role = "button" }
+until = [{ shows = { name = "Replace key", role = "button" } }]
+
+[[journey.step]]
+do = "Type another key"
+fill = { field = { name = "Your ElevenLabs API key", role = "edit" }, text = "e2e-made-up-key-of-eleven-labs-0009" }
+only_the_picture = "A key field shows dots"
+evidence = [{ check = "Q1007.01" }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open Kitchen Lab"
+click = { name = "Kitchen Lab", role = "radiobutton" }
+until = [{ shows = { name = "Save and open", role = "button" } }]
+
+[[journey.step]]
+do = "Open without saving"
+click = { name = "Open without saving", role = "button" }
+until = [{ hides = { name = "Save and open", role = "button" } }]
+within = 20
+evidence = [{ check = "Q1007.01", expect = [{ query = "SELECT count(*) FROM project_key WHERE provider = 'elevenlabs'", is = "1" }, { query = "SELECT count(*) FROM theme WHERE title = 'An idea nobody keeps'", is = "0" }, { query = "SELECT count(*) FROM theme WHERE first_line = 'Nobody will read this line.'", is = "0" }] }]
+
+[[journey.step]]
+do = "Open the row of ElevenLabs there"
+click = { name = "Add key: ElevenLabs", pt = "Adicionar chave: ElevenLabs", role = "button" }
+until = [{ shows = { name = "Save key", role = "button" } }]
+evidence = [{ check = "Q1007.01" }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open Archives"
+click = { name = "Archives", role = "radiobutton" }
+until = [{ shows = { name = "Change: ElevenLabs", pt = "Trocar: ElevenLabs", role = "button" } }]
+
+[[journey.step]]
+do = "Open the row of ElevenLabs again"
+click = { name = "Change: ElevenLabs", pt = "Trocar: ElevenLabs", role = "button" }
+until = [{ shows = { name = "Replace key", role = "button" } }]
+evidence = [{ check = "Q1007.01" }]
+
+[[journey.step]]
+do = "Open Ideas"
+click = { name = "Ideas", role = "tabitem" }
+until = [{ shows = { name = "Niche", role = "combobox" } }]
+evidence = [{ check = "Q1007.01" }]
+
+[[journey]]
+id = "ideas-unsaved-channel"
+about = "Types an idea, and picks another channel, another niche and another idea"
+
+[[journey.step]]
+do = "Open Ideas"
+click = { name = "Ideas", role = "tabitem" }
+until = [{ shows = { name = "Niche", role = "combobox" } }]
+
+[[journey.step]]
+do = "Open the form of an own idea"
+click = { name = "Write my own idea", role = "button" }
+until = [{ shows = { name = "Add the idea", role = "button" } }]
+
+[[journey.step]]
+do = "Fill Title"
+fill = { field = { name = "Title", role = "edit" }, text = "Two rovers and one wheel" }
+until = [{ field = { name = "Title", role = "edit" }, is = "Two rovers and one wheel" }]
+
+[[journey.step]]
+do = "Open the channels"
+click = { name = "Channel", role = "combobox", nth = 1 }
+until = [{ shows = { name = "Vozes do Mar", role = "text" } }]
+
+[[journey.step]]
+do = "Pick Vozes do Mar"
+click = { name = "Vozes do Mar", role = "text" }
+until = [{ shows = { name = "Save and open", role = "button" } }]
+evidence = [{ check = "Q1007.02" }]
+
+[[journey.step]]
+do = "Keep editing"
+click = { name = "Keep editing", role = "button" }
+until = [{ hides = { name = "Save and open", role = "button" } }]
+evidence = [{ check = "Q1007.02", expect = [{ field = { name = "Title", role = "edit" }, is = "Two rovers and one wheel" }] }]
+
+[[journey.step]]
+do = "Open the channels"
+click = { name = "Channel", role = "combobox", nth = 1 }
+until = [{ shows = { name = "Vozes do Mar", role = "text" } }]
+
+[[journey.step]]
+do = "Pick Vozes do Mar"
+click = { name = "Vozes do Mar", role = "text" }
+until = [{ shows = { name = "Save and open", role = "button" } }]
+
+[[journey.step]]
+do = "Save and open"
+click = { name = "Save and open", role = "button" }
+until = [
+    { hides = { name = "Save and open", role = "button" } },
+    { query = "SELECT count(*) FROM theme WHERE title = 'Two rovers and one wheel'", is = "1" },
+]
+evidence = [{ check = "Q1007.02" }]
+
+[[journey.step]]
+do = "Open the form there"
+click = { name = "Write my own idea", role = "button" }
+until = [{ shows = { name = "Add the idea", role = "button" } }]
+
+[[journey.step]]
+do = "Fill Title"
+fill = { field = { name = "Title", role = "edit" }, text = "The ship that came home twice" }
+until = [{ field = { name = "Title", role = "edit" }, is = "The ship that came home twice" }]
+
+[[journey.step]]
+do = "Open the channels"
+click = { name = "Channel", role = "combobox", nth = 1 }
+until = [{ shows = { name = "Space Archives", role = "text" } }]
+
+[[journey.step]]
+do = "Pick Space Archives"
+click = { name = "Space Archives", role = "text" }
+until = [{ shows = { name = "Save and open", role = "button" } }]
+
+[[journey.step]]
+do = "Open without saving"
+click = { name = "Open without saving", role = "button" }
+until = [{ hides = { name = "Save and open", role = "button" } }]
+evidence = [{ check = "Q1007.02", expect = [{ query = "SELECT count(*) FROM theme WHERE title = 'The ship that came home twice'", is = "0" }] }]
+
+[[journey.step]]
+do = "Edit an idea"
+click = { name = "Edit", role = "button", within = { name = "The satellite that fell on Canada", role = "group" }, pt = "Editar" }
+until = [{ shows = { name = "First line", role = "edit" } }]
+
+[[journey.step]]
+do = "Fill First line"
+fill = { field = { name = "First line", role = "edit" }, text = "A reactor fell out of the sky." }
+until = [{ field = { name = "First line", role = "edit" }, is = "A reactor fell out of the sky." }]
+
+[[journey.step]]
+do = "Edit another"
+click = { name = "Edit", role = "button", within = { name = "The thirteen who never flew", role = "group" }, pt = "Editar" }
+until = [{ shows = { name = "Keep editing", role = "button" } }]
+evidence = [{ check = "Q1007.02" }]
+
+[[journey.step]]
+do = "Keep editing"
+click = { name = "Keep editing", role = "button" }
+until = [{ hides = { name = "Keep editing", role = "button" } }]
+evidence = [{ check = "Q1007.02", expect = [{ field = { name = "First line", role = "edit" }, is = "A reactor fell out of the sky." }] }]
+
+[[journey.step]]
+do = "Open the niches"
+click = { name = "Niche", role = "combobox" }
+until = [{ shows = { name = "lost missions", role = "text" } }]
+
+[[journey.step]]
+do = "Pick lost missions"
+click = { name = "lost missions", role = "text" }
+until = [{ shows = { name = "Keep editing", role = "button" } }]
+evidence = [{ check = "Q1007.02" }]
+
+[[journey.step]]
+do = "Open without saving"
+click = { name = "Open without saving", role = "button" }
+until = [{ hides = { name = "Keep editing", role = "button" } }]
+evidence = [{ check = "Q1007.02", expect = [{ query = "SELECT count(*) FROM theme WHERE first_line = 'A reactor fell out of the sky.'", is = "0" }] }]
+
+[[journey]]
+id = "research-unsaved"
+about = "Types niches on Research, changes channel and project, and finds them again"
+
+[[journey.step]]
+do = "Open Ideas"
+click = { name = "Ideas", role = "tabitem" }
+until = [{ shows = { name = "Niche", role = "combobox" } }]
+
+[[journey.step]]
+do = "Open Research"
+click = { name = "Research", role = "tabitem" }
+until = [{ shows = { name = "Run research", role = "button" } }]
+
+[[journey.step]]
+do = "Type the niches"
+fill = { field = { name = "Niches or keywords", role = "edit" }, text = "space history\ndeep sea creatures" }
+until = [{ field = { name = "Niches or keywords", role = "edit" }, holds = "deep sea creatures" }]
+
+[[journey.step]]
+do = "Open the channels"
+click = { name = "Channel", role = "combobox" }
+until = [{ shows = { name = "Vozes do Mar", role = "text" } }]
+
+[[journey.step]]
+do = "Pick Vozes do Mar"
+click = { name = "Vozes do Mar", role = "text" }
+until = [{ hides = { name = "Vozes do Mar", role = "text" } }]
+evidence = [{ check = "Q1007.02" }]
+
+[[journey.step]]
+do = "Open the channels"
+click = { name = "Channel", role = "combobox" }
+until = [{ shows = { name = "Space Archives", role = "text" } }]
+
+[[journey.step]]
+do = "Pick Space Archives"
+click = { name = "Space Archives", role = "text" }
+until = [{ hides = { name = "Space Archives", role = "text" } }]
+evidence = [{ check = "Q1007.02", expect = [{ field = { name = "Niches or keywords", role = "edit" }, holds = "deep sea creatures" }] }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open Kitchen Lab"
+click = { name = "Kitchen Lab", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+evidence = [{ check = "Q1007.02" }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open Archives"
+click = { name = "Archives", role = "radiobutton" }
+until = [{ shows = { name = "Run research", role = "button" } }]
+evidence = [{ check = "Q1007.02", expect = [{ field = { name = "Niches or keywords", role = "edit" }, holds = "deep sea creatures" }] }]

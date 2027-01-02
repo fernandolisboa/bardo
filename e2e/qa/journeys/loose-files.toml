@@ -1,0 +1,447 @@
+about = "Loose videos: their folder, every stage to five files, the export, and the move into a project"
+seed = "showcase"
+every_look = false
+window = { width = 1260, height = 780 }
+cassettes = ["youtube-own-channel"]
+prepare = [
+    ["save-keys"],
+    ["change", "UPDATE user_profile SET offer_screen_tours = 0"],
+    ["change", "DELETE FROM budget; DELETE FROM project_budget; DELETE FROM project_key; UPDATE video_project SET spend_cap_micros = 900000000, spend_cap_kind = 'own'"],
+    ["change", "UPDATE video_project SET channel_id = NULL, theme_id = NULL, folder_project_id = NULL, loose_folder = (SELECT replace(replace(loose_folder, 'Global/Loose videos', 'Archives/Videos'), 'Global\\Loose videos', 'Archives\\Videos') FROM video_project WHERE title LIKE 'Why the Moon%') WHERE title LIKE 'The probe that%'; INSERT INTO video_settings (project_id, angle, name, niche, aesthetic_notes, language, country, default_persona_id, clip_provider, clip_model, caption_style, transition, transition_frames, video_format, motion, motion_strength, caption_highlight, thumbnail_look, take_provider, take_model, production_mode, visual_style, clip_fit, clip_stretch_percent, finish, graphics, picture_provider, picture_model, clip_drafts, propose_composed, text_provider, text_model, checker, reviews, propose_custom, motion_depth) SELECT (SELECT id FROM video_project WHERE title LIKE 'The probe that%'), angle, name, niche, aesthetic_notes, language, country, default_persona_id, clip_provider, clip_model, caption_style, transition, transition_frames, video_format, motion, motion_strength, caption_highlight, thumbnail_look, take_provider, take_model, production_mode, visual_style, clip_fit, clip_stretch_percent, finish, graphics, picture_provider, picture_model, clip_drafts, propose_composed, text_provider, text_model, checker, reviews, propose_custom, motion_depth FROM video_settings"],
+    ["change", "INSERT INTO channel (id, profile_id, name, niche, aesthetic_notes, language, country, created_at, updated_at, default_persona_id, clip_provider, clip_model, caption_style, transition, transition_frames, video_format, motion, motion_strength, caption_highlight, thumbnail_look, take_provider, take_model, production_mode, visual_style, clip_fit, clip_stretch_percent, owner_project_id, research_depth, finish, graphics, picture_provider, picture_model, clip_drafts, propose_composed, text_provider, text_model, checker, reviews, propose_custom, motion_depth) SELECT lower(hex(randomblob(4)) || '-' || hex(randomblob(2)) || '-4' || substr(hex(randomblob(2)), 2) || '-8' || substr(hex(randomblob(2)), 2) || '-' || hex(randomblob(6))), profile_id, 'Old Ads', niche, aesthetic_notes, language, country, created_at, updated_at, default_persona_id, clip_provider, clip_model, caption_style, transition, transition_frames, video_format, motion, motion_strength, caption_highlight, thumbnail_look, take_provider, take_model, production_mode, visual_style, clip_fit, clip_stretch_percent, (SELECT id FROM project WHERE name = 'Product Ads'), research_depth, finish, graphics, picture_provider, picture_model, clip_drafts, propose_composed, text_provider, text_model, checker, reviews, propose_custom, motion_depth FROM channel WHERE name = 'Vozes do Mar'; UPDATE project SET state = 'archived' WHERE name = 'Product Ads'"],
+]
+
+[[journey]]
+id = "loose-walk"
+about = "Goes through the stages of a loose video, renders its five files, and tries to move it meanwhile"
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open No project"
+click = { name = "No project", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ chosen = { name = "Videos", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open “The probe that never came back”"
+click = { name = "The probe that never came back", role = "button" }
+until = [{ shows = { starts = "Script · ", pt = "Roteiro · ", role = "tabitem" } }]
+within = 20
+
+[[journey.step]]
+do = "Open Script"
+click = { starts = "Script · ", pt = "Roteiro · ", role = "tabitem" }
+until = [{ chosen = { starts = "Script · ", pt = "Roteiro · ", role = "tabitem" } }]
+evidence = [{ check = "S12.228" }]
+
+[[journey.step]]
+do = "Open Narration"
+click = { starts = "Narration · ", pt = "Narração · ", role = "tabitem" }
+until = [{ chosen = { starts = "Narration · ", pt = "Narração · ", role = "tabitem" } }]
+evidence = [{ check = "S12.228" }]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+evidence = [{ check = "S12.228" }]
+
+[[journey.step]]
+do = "Open Clips"
+click = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" }
+until = [{ chosen = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" } }]
+evidence = [{ check = "S12.228" }]
+
+[[journey.step]]
+do = "Open Edit"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [{ shows = { name = "Undo", role = "button" } }]
+evidence = [{ check = "S12.228" }]
+
+[[journey.step]]
+do = "Leave the editor"
+click = { name = "Videos", role = "button", nth = 1 }
+until = [{ hides = { name = "Undo", role = "button" } }]
+
+[[journey.step]]
+do = "Open Render"
+click = { starts = "Render · ", pt = "Render · ", role = "tabitem" }
+until = [{ shows = { name = "Kick · File", pt = "Kick · Arquivo", role = "checkbox" } }]
+within = 90
+
+[[journey.step]]
+do = "Show the five files"
+hover = { name = "Check again", role = "button", pt = "Verificar de novo" }
+only_the_picture = "The pointer moves"
+evidence = [{ check = "S12.228" }]
+
+[[journey.step]]
+do = "Choose YouTube"
+click = { name = "YouTube · File", pt = "YouTube · Arquivo", role = "checkbox" }
+until = [{ shows = { name = "Render (2)", pt = "Renderizar (2)", role = "button" } }]
+
+[[journey.step]]
+do = "Choose TikTok"
+click = { name = "TikTok · File", pt = "TikTok · Arquivo", role = "checkbox" }
+until = [{ shows = { name = "Render (3)", pt = "Renderizar (3)", role = "button" } }]
+
+[[journey.step]]
+do = "Choose Instagram Reels"
+click = { name = "Instagram Reels · File", pt = "Instagram Reels · Arquivo", role = "checkbox" }
+until = [{ shows = { name = "Render (4)", pt = "Renderizar (4)", role = "button" } }]
+
+[[journey.step]]
+do = "Choose X"
+click = { name = "X · File", pt = "X · Arquivo", role = "checkbox" }
+until = [{ shows = { name = "Render (5)", pt = "Renderizar (5)", role = "button" } }]
+
+[[journey.step]]
+do = "Press Render"
+click = { name = "Render (5)", pt = "Renderizar (5)", role = "button" }
+until = [{ shows = { name = "Render now", role = "button" } }]
+evidence = [{ check = "S12.228" }]
+
+[[journey.step]]
+do = "Render the files"
+click = { name = "Render now", role = "button" }
+until = [{ query = "SELECT count(*) FROM job WHERE kind = 'render'", is = "1" }]
+within = 20
+
+[[journey.step]]
+do = "Open the video's menu"
+click = { name = "More actions", role = "button", nth = 1 }
+until = [{ shows = { name = "Move to a project…", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Ask to move it"
+click = { name = "Move to a project…", role = "menuitem" }
+until = [{ shows = { name = "Project and channel", role = "combobox" } }]
+
+[[journey.step]]
+do = "Open the channels"
+click = { name = "Project and channel", role = "combobox" }
+until = [{ shows = { name = "Archives › Space Archives", role = "text" } }]
+
+[[journey.step]]
+do = "Pick one"
+click = { name = "Archives › Space Archives", role = "text" }
+until = [{ hides = { name = "Archives › Vozes do Mar", role = "text" } }]
+
+[[journey.step]]
+do = "Press Move the video"
+click = { name = "Move the video", role = "button" }
+only_the_picture = "The reason shows"
+evidence = [{ check = "S12.231", expect = [{ query = "SELECT count(*) FROM video_project WHERE title LIKE 'The probe that%' AND channel_id IS NULL", is = "1" }, { query = "SELECT count(*) FROM job WHERE kind = 'render' AND state = 'running'", is = "1" }] }]
+
+[[journey.step]]
+do = "Wait for the files"
+until = [{ query = "SELECT count(*) FROM job WHERE kind = 'render' AND state = 'done'", is = "1" }]
+within = 300
+
+[[journey]]
+id = "loose-export"
+about = "Exports the files of a loose video with their texts"
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ chosen = { name = "Videos", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open “The probe that never came back”"
+click = { name = "The probe that never came back", role = "button" }
+until = [{ shows = { starts = "Script · ", pt = "Roteiro · ", role = "tabitem" } }]
+within = 20
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" }
+until = [{ chosen = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the notices"
+click = { name = "See all", role = "button" }
+only_the_picture = "The notices open"
+evidence = [{ check = "S12.229" }]
+
+[[journey.step]]
+do = "Close them"
+click = { name = "Collapse", role = "button" }
+until = [{ shows = { name = "See all", role = "button" } }]
+
+[[journey.step]]
+do = "Export them"
+click = { name = "Export (5)", pt = "Exportar (5)", role = "button" }
+until = [{ file = "{exports}/**/TikTok/metadata.txt" }, { file = "{exports}/**/YouTube/metadata.txt" }]
+within = 40
+evidence = [{ check = "S12.229", files = ["{exports}/**/TikTok/metadata.txt", "{exports}/**/YouTube/metadata.txt", "{exports}/**/TikTok/*.mp4"] }]
+
+[[journey.step]]
+do = "Show the whole of a post"
+wheel = { over = { name = "Show in folder", role = "button" }, notches = -40 }
+only_the_picture = "The page rolls"
+evidence = [{ check = "S12.229" }]
+
+[[journey]]
+id = "loose-move"
+about = "Moves the video into a project: the channels it offers, what differs, and what it can do there"
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ chosen = { name = "Videos", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open “The probe that never came back”"
+click = { name = "The probe that never came back", role = "button" }
+until = [{ shows = { starts = "Script · ", pt = "Roteiro · ", role = "tabitem" } }]
+within = 20
+
+[[journey.step]]
+do = "Open the video's menu"
+click = { name = "More actions", role = "button", nth = 1 }
+until = [{ shows = { name = "Move to a project…", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Ask to move it"
+click = { name = "Move to a project…", role = "menuitem" }
+until = [{ shows = { name = "Project and channel", role = "combobox" } }]
+
+[[journey.step]]
+do = "Open the channels"
+click = { name = "Project and channel", role = "combobox" }
+until = [{ shows = { name = "Archives › Space Archives", role = "text" } }]
+evidence = [{ check = "S12.230" }]
+
+[[journey.step]]
+do = "Pick one in another language"
+click = { name = "Archives › Vozes do Mar", role = "text" }
+until = [{ hides = { name = "Archives › Space Archives", role = "text" } }]
+evidence = [{ check = "S12.230" }]
+
+[[journey.step]]
+do = "Open the channels again"
+click = { name = "Project and channel", role = "combobox" }
+until = [{ shows = { name = "Archives › Space Archives", role = "text" } }]
+
+[[journey.step]]
+do = "Pick the other"
+click = { name = "Archives › Space Archives", role = "text" }
+until = [{ hides = { name = "Archives › Vozes do Mar", role = "text" } }]
+evidence = [{ check = "S12.230" }]
+
+[[journey.step]]
+do = "Move it"
+click = { name = "Move the video", role = "button" }
+until = [{ query = "SELECT count(*) FROM video_project WHERE title LIKE 'The probe that%' AND channel_id IS NOT NULL", is = "1" }]
+within = 40
+evidence = [{ check = "S12.230" }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open Archives"
+click = { name = "Archives", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “The probe that never came back”"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Render"
+click = { starts = "Render · ", pt = "Render · ", role = "tabitem" }
+until = [{ chosen = { starts = "Render · ", pt = "Render · ", role = "tabitem" } }]
+evidence = [{ check = "S12.230" }]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Render it for YouTube"
+harness = ["render", "youtube"]
+
+[[journey.step]]
+do = "Connect YouTube"
+harness = ["connect", "youtube"]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “The probe that never came back”"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" }
+until = [{ chosen = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } }]
+evidence = [{ check = "S12.230" }]
+
+[[journey]]
+id = "loose-folder"
+about = "A file put in a loose video's folder, the folder shown, and where it is once the video moved"
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open No project"
+click = { name = "No project", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ chosen = { name = "Videos", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open “Why the Moon drifts away”"
+click = { name = "Why the Moon drifts away", role = "button" }
+until = [{ shows = { starts = "Script · ", pt = "Roteiro · ", role = "tabitem" } }]
+within = 20
+
+[[journey.step]]
+do = "Open Dossier"
+click = { starts = "Dossier · ", pt = "Dossiê · ", role = "tabitem" }
+until = [{ chosen = { starts = "Dossier · ", pt = "Dossiê · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Mark it as fiction"
+click = { name = "Fiction", role = "checkbox" }
+until = [{ chosen = { name = "Fiction", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Start the dossier"
+click = { name = "Start the dossier", role = "button" }
+until = [{ shows = { name = "Add an entry", role = "button" } }]
+
+[[journey.step]]
+do = "Open the Media tab"
+click = { name = "Media", role = "button" }
+until = [{ chosen = { name = "Media", role = "button" } }]
+
+[[journey.step]]
+do = "Add a declared import"
+click = { name = "Add a declared import", role = "button" }
+only_the_picture = "Windows' file window opens"
+
+[[journey.step]]
+do = "Choose picture-wide.webp"
+choose_file = "{repository}/e2e/qa/cassettes/media/picture-wide.webp"
+until = [{ shows = { name = "Declare", role = "button" } }]
+within = 30
+
+[[journey.step]]
+do = "Pick My own"
+click = { name = "My own", role = "button" }
+until = [{ chosen = { name = "My own", role = "button" } }]
+
+[[journey.step]]
+do = "Tick that it may be used"
+click = { name = "I declare I may use this file on this basis.", role = "checkbox" }
+only_the_picture = "The box is ticked"
+
+[[journey.step]]
+do = "Declare it"
+click = { name = "Declare", role = "button" }
+until = [{ file = "{projects}/Global/Loose videos/**/media-*.webp" }]
+within = 30
+evidence = [{ check = "S12.227", files = ["{projects}/Global/Loose videos/**/media-*.webp"] }]
+
+[[journey.step]]
+do = "Open the video's menu"
+click = { name = "More actions", role = "button", nth = 1 }
+until = [{ shows = { name = "Show folder", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Pick Show folder"
+click = { name = "Show folder", role = "menuitem" }
+until = [{ hides = { name = "Show folder", role = "menuitem" } }]
+within = 20
+
+[[journey.step]]
+do = "Give Explorer a moment"
+press = "down"
+nothing_happens = "Explorer is a window of Windows"
+
+[[journey.step]]
+do = "Give Explorer a moment"
+press = "down"
+nothing_happens = "Explorer is a window of Windows"
+
+[[journey.step]]
+do = "Give Explorer a moment"
+press = "down"
+nothing_happens = "Explorer is a window of Windows"
+evidence = [{ check = "S12.227", screen = true }]
+
+[[journey.step]]
+do = "Open the video's menu again"
+click = { name = "More actions", role = "button", nth = 1 }
+until = [{ shows = { name = "Move to a project…", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Ask to move it"
+click = { name = "Move to a project…", role = "menuitem" }
+until = [{ shows = { name = "Project and channel", role = "combobox" } }]
+
+[[journey.step]]
+do = "Open the channels"
+click = { name = "Project and channel", role = "combobox" }
+until = [{ shows = { name = "Archives › Space Archives", role = "text" } }]
+
+[[journey.step]]
+do = "Pick one"
+click = { name = "Archives › Space Archives", role = "text" }
+until = [{ hides = { name = "Archives › Vozes do Mar", role = "text" } }]
+
+[[journey.step]]
+do = "Move it, with its folder"
+click = { name = "Move the video", role = "button" }
+until = [{ file = "{projects}/Archives/Videos/**/media-*.webp" }]
+within = 60
+evidence = [{ check = "S12.230", files = ["{projects}/Archives/Videos/**/media-*.webp"] }]

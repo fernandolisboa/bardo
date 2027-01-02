@@ -2,7 +2,7 @@
 //! (issue #900).
 
 use bardo_app::bardo_domain::UiStyle;
-use bardo_app::{Text, bardo_domain::VideoProjectId};
+use bardo_app::{Stage, Text, bardo_domain::VideoProjectId};
 use gpui_kit::{AppContext as _, TestAppContext};
 
 use super::ProjectsScreen;
@@ -93,5 +93,28 @@ fn an_unarchived_video_stays_open(cx: &mut TestAppContext) {
         screen.unarchive(window, cx);
         assert_eq!(screen.project, Some(video));
         assert!(!screen.archived.contains(&video) && !screen.show_archived);
+    });
+}
+
+/// Issue #534: the key Scenes asked for was still asked for on Clips, over
+/// work that lacks nothing.
+#[gpui_kit::test]
+fn a_key_asked_for_on_scenes_is_not_asked_for_on_clips(cx: &mut TestAppContext) {
+    let folder = tempfile::tempdir().unwrap();
+    let bardo = crate::headless::showcase(folder.path());
+    cx.update(|cx| {
+        gpui_kit::init(cx);
+        appearance::init(UiStyle::Bancada, appearance::Choices::of(&bardo), cx);
+        layout::follow(&bardo, cx);
+    });
+    let bardo = cx.new(|_| bardo);
+    let (screen, cx) = cx.add_window_view(|window, cx| ProjectsScreen::new(bardo, window, cx));
+    screen.update_in(cx, |screen, window, cx| {
+        screen.show_stage(Stage::Scenes, window, cx);
+        screen.scenes_error = Some(Text::ScenesMissingClaudeKey);
+        screen.show_stage(Stage::Scenes, window, cx);
+        assert_eq!(screen.scenes_error, Some(Text::ScenesMissingClaudeKey));
+        screen.show_stage(Stage::Clips, window, cx);
+        assert_eq!(screen.scenes_error, None);
     });
 }

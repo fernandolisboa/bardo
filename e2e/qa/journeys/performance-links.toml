@@ -1,0 +1,127 @@
+about = "The posts of three networks open in the browser, and the links a TikTok post takes"
+seed = "showcase"
+prepare = [
+    ["save-keys"],
+    ["change", "UPDATE user_profile SET offer_screen_tours = 0"],
+    ["change", "DELETE FROM budget; DELETE FROM project_budget; DELETE FROM project_key; UPDATE video_project SET spend_cap_micros = 900000000, spend_cap_kind = 'own'"],
+    ["change", "INSERT INTO publication (id, project_id, network, profile_id, account_id, render_id, kind, post_id, url, posted_at, linked_at) SELECT lower(hex(randomblob(4)) || '-' || hex(randomblob(2)) || '-4' || substr(hex(randomblob(2)), 2) || '-8' || substr(hex(randomblob(2)), 2) || '-' || hex(randomblob(6))), v.id, a.network, a.profile_id, a.id, (SELECT render_id FROM publication LIMIT 1), 'manual', 'DXarchive01', 'https://www.instagram.com/reel/DXarchive01/', (unixepoch() - 20 * 86400) * 1000, (unixepoch() - 20 * 86400) * 1000 FROM video_project v, network_account a WHERE v.title LIKE 'Who really%' AND a.network = 'instagram_reels' AND a.handle = 'spacearchives'; INSERT INTO publication (id, project_id, network, profile_id, account_id, render_id, kind, post_id, url, posted_at, linked_at) SELECT lower(hex(randomblob(4)) || '-' || hex(randomblob(2)) || '-4' || substr(hex(randomblob(2)), 2) || '-8' || substr(hex(randomblob(2)), 2) || '-' || hex(randomblob(6))), v.id, a.network, a.profile_id, a.id, (SELECT render_id FROM publication LIMIT 1), 'manual', 'DXarchive02', 'https://www.instagram.com/reel/DXarchive02/', (unixepoch() - 12 * 86400) * 1000, (unixepoch() - 12 * 86400) * 1000 FROM video_project v, network_account a WHERE v.title LIKE 'The cosmonaut%' AND a.network = 'instagram_reels' AND a.handle = 'spacearchives'; INSERT INTO publication (id, project_id, network, profile_id, account_id, render_id, kind, post_id, url, posted_at, linked_at) SELECT lower(hex(randomblob(4)) || '-' || hex(randomblob(2)) || '-4' || substr(hex(randomblob(2)), 2) || '-8' || substr(hex(randomblob(2)), 2) || '-' || hex(randomblob(6))), v.id, a.network, a.profile_id, a.id, (SELECT render_id FROM publication LIMIT 1), 'manual', 'DXarchive03', 'https://www.instagram.com/reel/DXarchive03/', (unixepoch() - 1 * 86400) * 1000, (unixepoch() - 1 * 86400) * 1000 FROM video_project v, network_account a WHERE v.title LIKE 'The station%' AND a.network = 'instagram_reels' AND a.handle = 'spacearchives'; INSERT INTO publication (id, project_id, network, profile_id, account_id, render_id, kind, post_id, url, posted_at, linked_at) SELECT lower(hex(randomblob(4)) || '-' || hex(randomblob(2)) || '-4' || substr(hex(randomblob(2)), 2) || '-8' || substr(hex(randomblob(2)), 2) || '-' || hex(randomblob(6))), v.id, a.network, a.profile_id, a.id, (SELECT render_id FROM publication LIMIT 1), 'manual', 'DXarchive05', 'https://www.instagram.com/p/DXarchive05/', (unixepoch() - 9 * 86400) * 1000, (unixepoch() - 9 * 86400) * 1000 FROM video_project v, network_account a WHERE v.title LIKE 'Voices%' AND a.network = 'instagram_reels' AND a.handle = 'spacearchives'; INSERT INTO publication (id, project_id, network, profile_id, account_id, render_id, kind, post_id, url, posted_at, linked_at) SELECT lower(hex(randomblob(4)) || '-' || hex(randomblob(2)) || '-4' || substr(hex(randomblob(2)), 2) || '-8' || substr(hex(randomblob(2)), 2) || '-' || hex(randomblob(6))), v.id, a.network, a.profile_id, a.id, (SELECT render_id FROM publication LIMIT 1), 'manual', '7301234567890123456', 'https://www.tiktok.com/@spacearchives/video/7301234567890123456', (unixepoch() - 18 * 86400) * 1000, (unixepoch() - 18 * 86400) * 1000 FROM video_project v, network_account a WHERE v.title LIKE 'Who really%' AND a.network = 'tiktok' AND a.handle = 'spacearchives'; INSERT INTO publication (id, project_id, network, profile_id, account_id, render_id, kind, post_id, url, posted_at, linked_at) SELECT lower(hex(randomblob(4)) || '-' || hex(randomblob(2)) || '-4' || substr(hex(randomblob(2)), 2) || '-8' || substr(hex(randomblob(2)), 2) || '-' || hex(randomblob(6))), v.id, a.network, a.profile_id, a.id, (SELECT render_id FROM publication LIMIT 1), 'manual', '7309876543210987654', 'https://www.tiktok.com/@spacearchives/video/7309876543210987654', (unixepoch() - 10 * 86400) * 1000, (unixepoch() - 10 * 86400) * 1000 FROM video_project v, network_account a WHERE v.title LIKE 'The station%' AND a.network = 'tiktok' AND a.handle = 'spacearchives'"],
+    ["render", "tiktok"],
+    ["connect", "instagram_reels", "tiktok"],
+]
+every_look = false
+window = { width = 1260, height = 780 }
+cassettes = [
+    "youtube-posts",
+    "instagram-listing",
+    "instagram-reel",
+    "instagram-few-viewers",
+    "instagram-new",
+    "instagram-feed",
+    "tiktok-posts",
+]
+
+[[journey]]
+id = "posts-opened"
+about = "Opens a post of each network in the browser"
+
+[[journey.step]]
+do = "Open Performance"
+click = { name = "Performance", role = "tabitem" }
+until = [{ shows = { name = "Sync now", role = "button" } }]
+within = 30
+
+[[journey.step]]
+do = "Pick “The station that fell on Australia” on TikTok"
+click = { name = "The station that fell on Australia", role = "listitem", nth = 1 }
+until = [{ chosen = { name = "The station that fell on Australia", role = "listitem", nth = 1 } }]
+
+[[journey.step]]
+do = "Press Open post"
+click = { name = "Open post", role = "button" }
+until = [{ opened = "tiktok.com" }]
+within = 30
+evidence = [{ check = "S11.06", screen = true }]
+
+[[journey.step]]
+do = "Pick “Who really built the first rocket” on Instagram"
+click = { name = "Who really built the first rocket", role = "listitem", nth = 1 }
+until = [{ chosen = { name = "Who really built the first rocket", role = "listitem", nth = 1 } }]
+
+[[journey.step]]
+do = "Press Open post"
+click = { name = "Open post", role = "button" }
+until = [{ opened = "instagram.com" }]
+within = 30
+evidence = [{ check = "S11.06", screen = true }]
+
+[[journey.step]]
+do = "Pick “Voices from Apollo 13” on YouTube"
+click = { name = "Voices from Apollo 13", role = "listitem", nth = 1 }
+until = [{ chosen = { name = "Voices from Apollo 13", role = "listitem", nth = 1 } }]
+
+[[journey.step]]
+do = "Press Open post"
+click = { name = "Open post", role = "button" }
+until = [{ opened = "youtube.com" }]
+within = 30
+evidence = [{ check = "S11.06", screen = true }]
+
+[[journey]]
+id = "links-taken"
+about = "Pastes a short link and then a whole one on a TikTok post"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “The probe that never came back”"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" }
+until = [{ chosen = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open TikTok"
+click = { name = "TikTok", role = "listitem" }
+only_the_picture = "Its post shows"
+
+[[journey.step]]
+do = "Export it"
+click = { name = "Export", role = "button" }
+until = [{ shows = { name = "Mark as posted", role = "button" } }]
+within = 30
+
+[[journey.step]]
+do = "Paste a short link"
+fill = { field = { name = "Paste the post's link", role = "edit" }, text = "https://vm.tiktok.com/ZMe2eProbe/" }
+only_the_picture = "The field holds the link"
+
+[[journey.step]]
+do = "Mark it as posted"
+click = { name = "Mark as posted", role = "button" }
+only_the_picture = "A line says why not"
+evidence = [{ check = "S11.06" }]
+
+[[journey.step]]
+do = "Paste the whole link"
+fill = { field = { name = "Paste the post's link", role = "edit" }, text = "https://www.tiktok.com/@spacearchives/video/7302222222222222222" }
+only_the_picture = "The field holds the link"
+
+[[journey.step]]
+do = "Mark it"
+click = { name = "Mark as posted", role = "button" }
+until = [{ shows = { name = "Unlink", role = "button" } }]
+evidence = [{ check = "S11.06" }]

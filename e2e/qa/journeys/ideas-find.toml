@@ -1,0 +1,214 @@
+about = "The search finds ideas that wait, and places by the names they had"
+seed = "showcase"
+prepare = [
+    ["save-keys"],
+    ["change", "UPDATE user_profile SET offer_screen_tours = 0"],
+    ["change", "UPDATE theme SET niche = 'lost missions' WHERE title LIKE 'The shuttle%'; INSERT INTO theme (id, profile_id, channel_id, niche, title, angle, status, suggested_at, position, first_line, video_format) SELECT '0f0e0d0c-0b0a-4908-8706-050403020188', profile_id, (SELECT id FROM channel WHERE name = 'Vozes do Mar'), 'sea stories', 'The lighthouse that moved at night', 'Who carried it, and why.', 'suggested', suggested_at, 90, 'It was there at dusk.', 'short' FROM theme LIMIT 1"],
+]
+window = { width = 1260, height = 780 }
+
+[[journey]]
+id = "find-an-idea"
+about = "Finds an idea of another channel and niche from another screen, and opens it on its card"
+
+[[journey.step]]
+do = "Open Performance"
+click = { name = "Performance", role = "tabitem" }
+until = [{ chosen = { name = "Performance", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The lighthouse that”"
+type = "The lighthouse that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "The lighthouse that" },
+    { shows = { name = "The lighthouse that moved at night", role = "text" } },
+]
+evidence = [{ check = "Q1019.05" }]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { name = "The lighthouse that moved at night", role = "group" } },
+]
+evidence = [{ check = "Q1019.05" }]
+
+[[journey.step]]
+do = "Go to its first control"
+press = "tab"
+only_the_picture = "The ring moves"
+evidence = [{ check = "Q1019.05" }]
+
+[[journey.step]]
+do = "Edit it"
+click = { name = "Edit", role = "button", within = { name = "The lighthouse that moved at night", role = "group" }, pt = "Editar" }
+until = [{ shows = { name = "First line", role = "edit" } }]
+
+[[journey.step]]
+do = "Fill First line"
+fill = { field = { name = "First line", role = "edit" }, text = "It was there at dusk, and gone at dawn." }
+until = [{ field = { name = "First line", role = "edit" }, is = "It was there at dusk, and gone at dawn." }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The shuttle that”"
+type = "The shuttle that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "The shuttle that" },
+    { shows = { name = "The shuttle that flew once", role = "text" } },
+]
+evidence = [{ check = "Q1019.05" }]
+
+[[journey.step]]
+do = "Open the other"
+press = "enter"
+until = [{ shows = { name = "Keep editing", role = "button" } }]
+evidence = [{ check = "Q1019.05" }]
+
+[[journey.step]]
+do = "Open without saving"
+click = { name = "Open without saving", role = "button" }
+until = [{ shows = { name = "The shuttle that flew once", role = "group" } }]
+evidence = [{ check = "Q1019.05" }]
+
+[[journey]]
+id = "old-names"
+about = "Writes the names places had"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “themes”"
+type = "themes"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "themes" }]
+not_in = ["pt-BR"]
+evidence = [{ check = "Q879.21", look = true }]
+
+[[journey.step]]
+do = "Write “temas”"
+type = "temas"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "temas" }]
+only_in = ["pt-BR"]
+evidence = [{ check = "Q879.21", look = true }]
+
+[[journey.step]]
+do = "Empty the search"
+press = "escape"
+only_the_picture = "It is empty"
+
+[[journey.step]]
+do = "Close the search"
+press = "escape"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “personas”"
+type = "personas"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "personas" }]
+evidence = [{ check = "Q879.21", look = true }]
+
+[[journey.step]]
+do = "Empty the search"
+press = "escape"
+only_the_picture = "It is empty"
+
+[[journey.step]]
+do = "Close the search"
+press = "escape"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “templates”"
+type = "templates"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "templates" }]
+evidence = [{ check = "Q879.21", look = true }]
+
+[[journey.step]]
+do = "Empty the search"
+press = "escape"
+only_the_picture = "It is empty"
+
+[[journey.step]]
+do = "Close the search"
+press = "escape"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Ideas”"
+type = "Ideas"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Ideas" }]
+not_in = ["pt-BR"]
+evidence = [{ check = "Q879.21", look = true }]
+
+[[journey.step]]
+do = "Write “Ideias”"
+type = "Ideias"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Ideias" }]
+only_in = ["pt-BR"]
+evidence = [{ check = "Q879.21", look = true }]
+
+[[journey.step]]
+do = "Empty the search"
+press = "escape"
+only_the_picture = "It is empty"
+
+[[journey.step]]
+do = "Close the search"
+press = "escape"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Templates”"
+type = "Templates"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Templates" }]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Modelos de prompt”"
+type = "Modelos de prompt"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Modelos de prompt" }]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Open Templates"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look at the place"
+hover = { name = "Help", pt = "Ajuda", role = "button" }
+only_the_picture = "The title shows"
+evidence = [{ check = "Q879.21", look = true }]

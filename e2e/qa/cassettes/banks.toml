@@ -103,6 +103,48 @@ answer = "e2e/qa/cassettes/answers/picture.http"
 media = { file = "e2e/qa/cassettes/media/picture-wide.jpg" }
 
 [[cassette]]
+id = "commons-none-pictures"
+call = "Wikimedia Commons search for pictures that finds nothing"
+origin = "written"
+capture = false
+why_not_captured = "what Commons answers to words nothing has: no page at all"
+
+[[cassette.step]]
+method = "GET"
+host = "commons.wikimedia.org"
+path = "/w/api.php"
+query = { gsrsearch = "{words} filetype:bitmap" }
+answer = "e2e/qa/cassettes/answers/commons-none.json"
+
+[[cassette]]
+id = "commons-none-footage"
+call = "Wikimedia Commons search for footage that finds nothing"
+origin = "written"
+capture = false
+why_not_captured = "what Commons answers to words nothing has: no page at all"
+
+[[cassette.step]]
+method = "GET"
+host = "commons.wikimedia.org"
+path = "/w/api.php"
+query = { gsrsearch = "{words} filetype:video" }
+answer = "e2e/qa/cassettes/answers/commons-none.json"
+
+[[cassette]]
+id = "nasa-none"
+call = "NASA search that finds nothing"
+origin = "written"
+capture = false
+why_not_captured = "what NASA answers to words nothing has: no item at all"
+
+[[cassette.step]]
+method = "GET"
+host = "images-api.nasa.gov"
+path = "/search"
+query = { q = { present = true } }
+answer = "e2e/qa/cassettes/answers/nasa-none.json"
+
+[[cassette]]
 id = "nasa-search"
 call = "NASA search"
 origin = "captured"
@@ -184,6 +226,33 @@ host = "images-assets.nasa.gov"
 path = "/{file...}"
 answer = "e2e/qa/cassettes/answers/picture.http"
 media = { file = "e2e/qa/cassettes/media/picture-wide.jpg" }
+
+[[cassette]]
+id = "openverse-none"
+call = "Openverse search that finds nothing"
+origin = "written"
+capture = false
+why_not_captured = "what Openverse answers to words nothing has: no result at all"
+
+[[cassette.step]]
+method = "GET"
+host = "api.openverse.org"
+path = "/v1/images/"
+query = { q = { present = true } }
+answer = "e2e/qa/cassettes/answers/openverse-none.json"
+
+[[cassette]]
+id = "openverse-picture-gone"
+call = "A picture of Openverse's whose file is no longer there"
+origin = "written"
+capture = false
+why_not_captured = "a failure"
+
+[[cassette.step]]
+method = "GET"
+host = "live.staticflickr.com"
+path = "/{file...}"
+answer = "e2e/qa/cassettes/answers/openverse-picture-gone.http"
 
 [[cassette]]
 id = "openverse-search"
@@ -413,6 +482,108 @@ why_not_captured = "a file of our own: the bank's file is not kept in the reposi
 method = "GET"
 host = "pixabay.com"
 path = "/get/{file...}"
+answer = "e2e/qa/cassettes/answers/picture.http"
+media = { file = "e2e/qa/cassettes/media/picture-wide.jpg" }
+
+[[cassette]]
+id = "commons-pictures-slow"
+call = "Wikimedia Commons search for pictures, slowly enough to be stopped on"
+origin = "captured"
+captured_on = "2026-12-09"
+capture = false
+why_not_captured = "the same answer as commons-pictures, which is captured"
+
+[[cassette.step]]
+method = "GET"
+host = "commons.wikimedia.org"
+path = "/w/api.php"
+query = { gsrsearch = "{words} filetype:bitmap" }
+answer = "crates/banks/fixtures/commons-pictures.json"
+wait_ms = 12000
+
+[[cassette]]
+id = "openverse-search-slow"
+call = "Openverse search, slowly enough to be stopped on"
+origin = "captured"
+captured_on = "2026-12-09"
+capture = false
+why_not_captured = "the same answer as openverse-search, which is captured"
+
+[[cassette.step]]
+method = "GET"
+host = "api.openverse.org"
+path = "/v1/images/"
+query = { q = { present = true } }
+answer = "crates/banks/fixtures/openverse-images.json"
+wait_ms = 12000
+
+[[cassette]]
+id = "openverse-search-not-sent"
+call = "Openverse search with no network"
+origin = "written"
+capture = false
+why_not_captured = "a failure"
+
+[[cassette.step]]
+method = "GET"
+host = "api.openverse.org"
+path = "/v1/images/"
+query = { q = { present = true } }
+fails = "not-sent"
+
+[[cassette]]
+id = "nasa-search-not-sent"
+call = "NASA search with no network"
+origin = "written"
+capture = false
+why_not_captured = "a failure"
+
+[[cassette.step]]
+method = "GET"
+host = "images-api.nasa.gov"
+path = "/search"
+query = { q = { present = true } }
+fails = "not-sent"
+
+[[cassette]]
+id = "nasa-thumbnail"
+call = "A thumbnail from NASA"
+origin = "written"
+capture = false
+why_not_captured = "a file of our own: the bank's file is not kept in the repository"
+
+[[cassette.step]]
+method = "GET"
+host = "images-assets.nasa.gov"
+path = "/{file...}-thumb.jpg"
+answer = "e2e/qa/cassettes/answers/picture.http"
+media = { file = "e2e/qa/cassettes/media/picture-wide.jpg" }
+
+[[cassette]]
+id = "seed-thumbnail-openverse"
+call = "A thumbnail of the showcase's candidate from Openverse"
+origin = "written"
+capture = false
+why_not_captured = "a file of our own: the bank's file is not kept in the repository"
+
+[[cassette.step]]
+method = "GET"
+host = "upload.wikimedia.org"
+path = "/seed/{file...}"
+answer = "e2e/qa/cassettes/answers/picture.http"
+media = { file = "e2e/qa/cassettes/media/picture-wide.jpg" }
+
+[[cassette]]
+id = "seed-thumbnail-pexels"
+call = "A thumbnail of the showcase's candidate from Pexels"
+origin = "written"
+capture = false
+why_not_captured = "a file of our own: the bank's file is not kept in the repository"
+
+[[cassette.step]]
+method = "GET"
+host = "vod-progressive.akamaized.net"
+path = "/seed/{file...}"
 answer = "e2e/qa/cassettes/answers/picture.http"
 media = { file = "e2e/qa/cassettes/media/picture-wide.jpg" }
 

@@ -1,0 +1,265 @@
+about = "Found media and declared footage in the scenes and on the cut, and a basis changed after the render"
+seed = "showcase"
+prepare = [
+    ["save-keys"],
+    ["change", "UPDATE user_profile SET offer_screen_tours = 0"],
+    ["change", "DELETE FROM budget; DELETE FROM project_budget; DELETE FROM project_key; UPDATE video_project SET spend_cap_micros = 900000000, spend_cap_kind = 'own'"],
+    ["change", "UPDATE media_candidate SET result_id = 'ksc_021706_lighthouse', page = 'https://images.nasa.gov/details/ksc_021706_lighthouse', file = 'https://images-api.nasa.gov/asset/ksc_021706_lighthouse' WHERE bank = 'nasa'"],
+    ["render", "youtube"],
+]
+every_look = false
+window = { width = 1260, height = 780 }
+cassettes = ["nasa-files", "nasa-footage-file"]
+
+[[journey]]
+id = "basis-of-the-cut"
+about = "Changes the basis of a film that is on a rendered cut, and renders again"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “The probe that never came back”"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Render"
+click = { starts = "Render · ", pt = "Render · ", role = "tabitem" }
+until = [{ chosen = { starts = "Render · ", pt = "Render · ", role = "tabitem" } }]
+evidence = [{ check = "Q479.08" }]
+
+[[journey.step]]
+do = "Open Dossier"
+click = { starts = "Dossier · ", pt = "Dossiê · ", role = "tabitem" }
+until = [{ chosen = { starts = "Dossier · ", pt = "Dossiê · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the Media tab"
+click = { name = "Media", role = "button" }
+until = [{ chosen = { name = "Media", role = "button" } }]
+
+[[journey.step]]
+do = "Open the footage imported in the editor"
+click = { name = "Footage imported in the editor", role = "button" }
+until = [{ shows = { name = "Declare another basis", role = "button", nth = 1 } }]
+
+[[journey.step]]
+do = "Change the basis of the first"
+click = { name = "Declare another basis", role = "button", nth = 1 }
+until = [{ shows = { name = "Declare", role = "button" } }]
+evidence = [{ check = "Q479.08" }]
+
+[[journey.step]]
+do = "Pick Commentary or criticism"
+click = { name = "Commentary or criticism", role = "button" }
+until = [{ shows = { name = "The work", role = "edit" } }]
+
+[[journey.step]]
+do = "Fill The work"
+fill = { field = { name = "The work", role = "edit" }, text = "Antennas at Night, a film of 2024" }
+until = [{ field = { name = "The work", role = "edit" }, is = "Antennas at Night, a film of 2024" }]
+
+[[journey.step]]
+do = "Fill Credit line"
+fill = { field = { name = "Credit line", role = "edit" }, text = "Antennas at Night, 2024" }
+until = [{ field = { name = "Credit line", role = "edit" }, is = "Antennas at Night, 2024" }]
+
+[[journey.step]]
+do = "Say it may be used"
+click = { name = "I declare I may use this file on this basis.", role = "checkbox" }
+only_the_picture = "The box is ticked"
+
+[[journey.step]]
+do = "Declare it"
+click = { name = "Declare", role = "button" }
+until = [{ query = "SELECT basis FROM declared_import d JOIN media_asset a ON a.id = d.asset_id WHERE a.name = 'drone over antennas.mp4'", is = "commentary" }]
+evidence = [{ check = "Q479.08" }]
+
+[[journey.step]]
+do = "Open Render"
+click = { starts = "Render · ", pt = "Render · ", role = "tabitem" }
+until = [{ chosen = { starts = "Render · ", pt = "Render · ", role = "tabitem" } }]
+evidence = [{ check = "Q479.08" }]
+
+[[journey.step]]
+do = "Show why it is out of date"
+wheel = { over = { role = "window", at = [0.75, 0.75] }, notches = -80 }
+only_the_picture = "The page rolls"
+evidence = [{ check = "Q479.08" }]
+
+[[journey.step]]
+do = "Go back up"
+wheel = { over = { role = "window", at = [0.75, 0.75] }, notches = 80 }
+only_the_picture = "The page rolls back"
+
+[[journey.step]]
+do = "See every notice"
+click = { name = "See all", role = "button" }
+until = [{ shows = { name = "Collapse", role = "button" } }]
+evidence = [{ check = "Q479.08" }]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [{ shows = { name = "Transition (T)", role = "button" } }]
+within = 20
+evidence = [{ check = "Q479.08" }]
+
+[[journey.step]]
+do = "Pick the film on the cut"
+click = { name = "drone over antennas.mp4", role = "listitem" }
+until = [{ chosen = { name = "drone over antennas.mp4", role = "listitem" } }]
+evidence = [{ check = "Q479.08" }]
+
+[[journey.step]]
+do = "Review and render"
+click = { name = "Review & render", role = "button" }
+until = [{ shows = { name = "Check again", role = "button", pt = "Verificar de novo" } }]
+within = 40
+evidence = [{ check = "Q479.08" }]
+
+[[journey.step]]
+do = "Close the notices"
+click = { name = "Collapse", role = "button" }
+until = [{ hides = { name = "Collapse", role = "button" } }]
+
+[[journey.step]]
+do = "Render"
+click = { starts = "Render (", pt = "Renderizar (", role = "button" }
+until = [{ shows = { name = "Render now", role = "button" } }]
+within = 20
+
+[[journey.step]]
+do = "Render it now"
+click = { name = "Render now", role = "button" }
+until = [
+    { query = "SELECT count(*) FROM job WHERE kind = 'render' AND state = 'done'", is = "2" },
+    { shows = { starts = "Render · Files: 4", role = "tabitem" } },
+]
+within = 240
+evidence = [{ check = "Q479.08" }]
+
+[[journey]]
+id = "found-footage-in-a-scene"
+about = "Shows an approved film in a scene, and a declared one whose basis then cannot change"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “The probe that never came back”"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open the Media tab"
+click = { name = "Media", role = "button" }
+until = [{ chosen = { name = "Media", role = "button" } }]
+
+[[journey.step]]
+do = "Approve a film"
+click = { name = "Approve", role = "button", nth = 3 }
+until = [{ query = "SELECT count(*) FROM media_candidate WHERE asset_id IS NOT NULL", is = "1" }]
+within = 40
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Pick scene 2"
+click = { starts = "2 · ", pt = "2 · ", role = "listitem" }
+only_the_picture = "Its details open"
+evidence = [{ check = "S12.589" }]
+
+[[journey.step]]
+do = "Ask for found media"
+click = { name = "Found media", role = "button" }
+until = [{ shows = { starts = "3 · Footage", pt = "3 · Filmagem", role = "button" } }]
+evidence = [{ check = "S12.589" }]
+
+[[journey.step]]
+do = "Pick the film"
+click = { starts = "3 · Footage", pt = "3 · Filmagem", role = "button" }
+until = [{ chosen = { starts = "3 · Footage", pt = "3 · Filmagem", role = "button" } }]
+evidence = [{ check = "S12.589" }]
+
+[[journey.step]]
+do = "Open Clips"
+click = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" }
+until = [{ chosen = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" } }]
+evidence = [{ check = "S12.589" }]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Pick the declared film"
+click = { starts = "2 · Footage", pt = "2 · Filmagem", role = "button" }
+until = [{ chosen = { starts = "2 · Footage", pt = "2 · Filmagem", role = "button" } }]
+evidence = [{ check = "Q479.08" }]
+
+[[journey.step]]
+do = "Open Dossier"
+click = { starts = "Dossier · ", pt = "Dossiê · ", role = "tabitem" }
+until = [{ chosen = { starts = "Dossier · ", pt = "Dossiê · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the declared imports"
+click = { name = "Declared imports", role = "button" }
+until = [{ shows = { name = "Change the basis", role = "button", nth = 2 } }]
+
+[[journey.step]]
+do = "Change the basis of that film"
+click = { name = "Change the basis", role = "button", nth = 2 }
+until = [{ shows = { name = "Declare", role = "button" } }]
+
+[[journey.step]]
+do = "Pick Commentary or criticism"
+click = { name = "Commentary or criticism", role = "button" }
+until = [{ shows = { name = "The work", role = "edit" } }]
+
+[[journey.step]]
+do = "Fill The work"
+fill = { field = { name = "The work", role = "edit" }, text = "Antennas at Night, a film of 2024" }
+until = [{ field = { name = "The work", role = "edit" }, is = "Antennas at Night, a film of 2024" }]
+
+[[journey.step]]
+do = "Fill Credit line"
+fill = { field = { name = "Credit line", role = "edit" }, text = "Antennas at Night, 2024" }
+until = [{ field = { name = "Credit line", role = "edit" }, is = "Antennas at Night, 2024" }]
+
+[[journey.step]]
+do = "Say it may be used"
+click = { name = "I declare I may use this file on this basis.", role = "checkbox" }
+only_the_picture = "The box is ticked"
+
+[[journey.step]]
+do = "Declare it"
+click = { name = "Declare", role = "button" }
+only_the_picture = "It says why not"
+evidence = [{ check = "Q479.08", expect = [{ query = "SELECT basis FROM declared_import d JOIN media_asset a ON a.id = d.asset_id WHERE a.name = 'press-kit-antenna.mp4'", is = "press-kit" }] }]

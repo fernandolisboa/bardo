@@ -1,0 +1,208 @@
+about = "Ideas: written by hand, approved, and the rows of their videos"
+seed = "showcase"
+prepare = [
+    ["save-keys"],
+    ["change", "UPDATE user_profile SET offer_screen_tours = 0"],
+    ["change", "DELETE FROM budget; DELETE FROM project_budget; DELETE FROM project_key; UPDATE video_project SET spend_cap_micros = 900000000, spend_cap_kind = 'own'"],
+]
+every_look = false
+window = { width = 1260, height = 780 }
+cassettes = ["jev-ideas-few:1"]
+
+[[journey]]
+id = "own-idea"
+about = "Writes ideas by hand, with a first line, with none and with one too long"
+
+[[journey.step]]
+do = "Open Ideas"
+click = { name = "Ideas", role = "tabitem" }
+until = [{ shows = { name = "Niche", role = "combobox" } }]
+
+[[journey.step]]
+do = "Open the form"
+click = { name = "Write my own idea", role = "button" }
+until = [{ shows = { name = "Add the idea", role = "button" } }]
+evidence = [{ check = "S12.233" }, { check = "Q859.06" }, { check = "Q859.07" }]
+
+[[journey.step]]
+do = "Fill Title"
+fill = { field = { name = "Title", role = "edit" }, text = "The last three who were cut" }
+until = [{ field = { name = "Title", role = "edit" }, is = "The last three who were cut" }]
+
+[[journey.step]]
+do = "Fill Angle"
+fill = { field = { name = "Angle", role = "edit" }, text = "a few words on it" }
+until = [{ field = { name = "Angle", role = "edit" }, is = "a few words on it" }]
+
+[[journey.step]]
+do = "Fill First line"
+fill = { field = { name = "First line", role = "edit" }, text = "The phone rang, and three seats were gone." }
+until = [{ field = { name = "First line", role = "edit" }, is = "The phone rang, and three seats were gone." }]
+
+[[journey.step]]
+do = "Add it"
+click = { name = "Add the idea", role = "button" }
+until = [{ hides = { name = "Add the idea", role = "button" } }]
+evidence = [
+    { check = "Q859.06", expect = [{ query = "SELECT video_format || ': ' || first_line FROM theme ORDER BY rowid DESC LIMIT 1", is = "short: The phone rang, and three seats were gone." }] },
+    { check = "Q964.03", expect = [{ query = "SELECT video_format || ': ' || first_line FROM theme ORDER BY rowid DESC LIMIT 1", is = "short: The phone rang, and three seats were gone." }] },
+    { check = "S12.233", expect = [{ query = "SELECT video_format || ': ' || first_line FROM theme ORDER BY rowid DESC LIMIT 1", is = "short: The phone rang, and three seats were gone." }] },
+]
+
+[[journey.step]]
+do = "Open the form again"
+click = { name = "Write my own idea", role = "button" }
+until = [{ shows = { name = "Add the idea", role = "button" } }]
+
+[[journey.step]]
+do = "Fill Title"
+fill = { field = { name = "Title", role = "edit" }, text = "The door that would not open" }
+until = [{ field = { name = "Title", role = "edit" }, is = "The door that would not open" }]
+
+[[journey.step]]
+do = "Fill Angle"
+fill = { field = { name = "Angle", role = "edit" }, text = "a few words on it" }
+until = [{ field = { name = "Angle", role = "edit" }, is = "a few words on it" }]
+
+[[journey.step]]
+do = "Add one with no first line"
+click = { name = "Add the idea", role = "button" }
+until = [{ hides = { name = "Add the idea", role = "button" } }]
+evidence = [{ check = "Q859.06", expect = [{ query = "SELECT length(first_line) FROM theme ORDER BY rowid DESC LIMIT 1", is = "0" }] }]
+
+[[journey.step]]
+do = "Open the form once more"
+click = { name = "Write my own idea", role = "button" }
+until = [{ shows = { name = "Add the idea", role = "button" } }]
+
+[[journey.step]]
+do = "Fill Title"
+fill = { field = { name = "Title", role = "edit" }, text = "The long silence" }
+until = [{ field = { name = "Title", role = "edit" }, is = "The long silence" }]
+
+[[journey.step]]
+do = "Fill Angle"
+fill = { field = { name = "Angle", role = "edit" }, text = "a few words on it" }
+until = [{ field = { name = "Angle", role = "edit" }, is = "a few words on it" }]
+
+[[journey.step]]
+do = "Fill First line"
+fill = { field = { name = "First line", role = "edit" }, text = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" }
+until = [{ field = { name = "First line", role = "edit" }, is = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" }]
+
+[[journey.step]]
+do = "Add one with a first line too long"
+click = { name = "Add the idea", role = "button" }
+only_the_picture = "The reason shows"
+evidence = [{ check = "Q859.06", expect = [{ query = "SELECT count(*) FROM theme WHERE title = 'The long silence'", is = "0" }] }]
+
+[[journey.step]]
+do = "Close the form"
+click = { name = "Cancel", role = "button" }
+until = [{ hides = { name = "Add the idea", role = "button" } }]
+
+[[journey.step]]
+do = "Press Rank again"
+click = { starts = "Rank again · ", pt = "Classificar de novo · ", role = "button" }
+until = [{ asked = "jev-ideas-few" }]
+
+[[journey.step]]
+do = "Show it ranked"
+hover = { name = "Approve", role = "button", within = { name = "The last three who were cut", role = "group" } }
+only_the_picture = "The page rolls to it"
+evidence = [{ check = "S12.233", expect = [{ query = "SELECT count(*) FROM theme WHERE title LIKE 'The last three%' AND fit_score IS NOT NULL", is = "1" }] }]
+
+[[journey]]
+id = "own-approved"
+about = "Approves an idea with the form of an own one open, and opens its video"
+
+[[journey.step]]
+do = "Open Ideas"
+click = { name = "Ideas", role = "tabitem" }
+until = [{ shows = { name = "Niche", role = "combobox" } }]
+
+[[journey.step]]
+do = "Open the form"
+click = { name = "Write my own idea", role = "button" }
+until = [{ shows = { name = "Add the idea", role = "button" } }]
+
+[[journey.step]]
+do = "Approve an idea"
+click = { name = "Approve", role = "button", within = { name = "The thirteen who never flew", role = "group" } }
+until = [{ shows = { name = "Open video", pt = "Abrir vídeo", role = "button", within = { name = "The thirteen who never flew", role = "group" } } }]
+evidence = [{ check = "Q964.01" }]
+
+[[journey.step]]
+do = "Show the top"
+hover = { name = "Details", role = "button", nth = 1 }
+only_the_picture = "The pointer lights the button"
+evidence = [{ check = "Q964.01" }]
+
+[[journey.step]]
+do = "Close the form"
+click = { name = "Cancel", role = "button" }
+until = [{ hides = { name = "Add the idea", role = "button" } }]
+evidence = [{ check = "Q964.01" }]
+
+[[journey.step]]
+do = "Show the card"
+hover = { name = "Open video", pt = "Abrir vídeo", role = "button", within = { name = "The thirteen who never flew", role = "group" } }
+only_the_picture = "The page rolls to it"
+evidence = [{ check = "Q964.01" }, { check = "Q964.04" }]
+
+[[journey.step]]
+do = "Open its video"
+click = { name = "Open video", pt = "Abrir vídeo", role = "button", within = { name = "The thirteen who never flew", role = "group" } }
+until = [{ shows = { starts = "Dossier · ", pt = "Dossiê · ", role = "tabitem" } }]
+evidence = [{ check = "Q964.01" }]
+
+[[journey.step]]
+do = "Open Ideas"
+click = { name = "Ideas", role = "tabitem" }
+until = [{ shows = { name = "Niche", role = "combobox" } }]
+evidence = [{ check = "Q964.01" }]
+
+[[journey.step]]
+do = "Point at a row of Videos"
+hover = { name = "The station that fell on Australia", role = "radiobutton" }
+only_the_picture = "The row lights, and its whole title shows"
+evidence = [{ check = "Q964.02" }, { check = "Q964.04" }]
+
+[[journey.step]]
+do = "Open the form of an own idea"
+click = { name = "Write my own idea", role = "button" }
+until = [{ shows = { name = "Add the idea", role = "button" } }]
+
+[[journey.step]]
+do = "Close the form"
+click = { name = "Cancel", role = "button" }
+until = [{ hides = { name = "Add the idea", role = "button" } }]
+
+[[journey.step]]
+do = "Go to the list by the keyboard"
+press = "shift+tab"
+only_the_picture = "The ring is on a row"
+evidence = [{ check = "Q964.02" }]
+
+[[journey.step]]
+do = "Go up one row"
+press = "up"
+only_the_picture = "The ring moves"
+evidence = [{ check = "Q964.02" }]
+
+[[journey.step]]
+do = "Open it with Enter"
+press = "enter"
+until = [{ shows = { starts = "Dossier · ", pt = "Dossiê · ", role = "tabitem" } }]
+evidence = [{ check = "Q964.02" }]
+
+[[journey.step]]
+do = "Open Ideas"
+click = { name = "Ideas", role = "tabitem" }
+until = [{ shows = { name = "Niche", role = "combobox" } }]
+
+[[journey.step]]
+do = "Open it from its row"
+click = { name = "The station that fell on Australia", role = "radiobutton" }
+until = [{ shows = { starts = "Dossier · ", pt = "Dossiê · ", role = "tabitem" } }]
+evidence = [{ check = "Q964.02" }]

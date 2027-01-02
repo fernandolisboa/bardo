@@ -1,0 +1,310 @@
+about = "The paid buttons with no key saved: each says which one is missing and opens its row"
+seed = "showcase"
+every_look = false
+window = { width = 1260, height = 780 }
+prepare = [
+    ["save-keys"],
+    ["change", "UPDATE user_profile SET offer_screen_tours = 0"],
+    ["remove-keys", "claude", "openai", "gemini", "elevenlabs", "youtube-data", "kling", "higgsfield", "byteplus", "typesafe"],
+    ["change", "DELETE FROM budget; DELETE FROM project_budget; DELETE FROM project_key; UPDATE video_project SET spend_cap_micros = 900000000, spend_cap_kind = 'own'"],
+    ["render", "youtube"],
+]
+
+[[journey]]
+id = "ideas-with-no-key"
+about = "Presses each paid button, and opens the row of the key it asks for"
+
+[[journey.step]]
+do = "Open Ideas"
+click = { name = "Ideas", role = "tabitem" }
+until = [{ shows = { name = "Niche", role = "combobox" } }]
+
+[[journey.step]]
+do = "Open Research"
+click = { name = "Research", role = "tabitem", pt = "Pesquisa" }
+until = [{ shows = { name = "Run research", role = "button" } }]
+
+[[journey.step]]
+do = "Press Refresh all"
+click = { name = "Refresh all (4 searches)", pt = "Atualizar tudo (4 buscas)", role = "button" }
+until = [{ shows = { name = "Open Keys and plans", role = "button" } }]
+evidence = [{ check = "Q965.01" }]
+
+[[journey.step]]
+do = "Open Keys and plans"
+click = { name = "Open Keys and plans", role = "button" }
+until = [{ shows = { name = "Save key", role = "button" } }]
+evidence = [{ check = "Q965.01" }]
+
+[[journey.step]]
+do = "Open Ideas"
+click = { name = "Ideas", role = "tabitem" }
+until = [{ shows = { name = "Niche", role = "combobox" } }]
+
+[[journey.step]]
+do = "Press Suggest ideas"
+click = { starts = "Suggest ideas · ", pt = "Sugerir ideias · ", role = "button" }
+until = [{ shows = { name = "Open Keys and plans", role = "button" } }]
+evidence = [{ check = "Q965.01" }]
+
+[[journey.step]]
+do = "Open Keys and plans"
+click = { name = "Open Keys and plans", role = "button" }
+until = [{ shows = { name = "Save key", role = "button" } }]
+evidence = [{ check = "Q965.01" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “The probe that never came back”"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Script"
+click = { starts = "Script · ", pt = "Roteiro · ", role = "tabitem" }
+until = [{ chosen = { starts = "Script · ", pt = "Roteiro · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Press Regenerate"
+click = { starts = "Regenerate · ", pt = "Gerar de novo · ", role = "button" }
+until = [{ shows = { name = "Open Keys and plans", role = "button" } }]
+evidence = [{ check = "Q965.01" }]
+
+[[journey.step]]
+do = "Open Keys and plans"
+click = { name = "Open Keys and plans", role = "button" }
+until = [{ shows = { name = "Save key", role = "button" } }]
+evidence = [{ check = "Q965.01" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “The probe that never came back”"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Narration"
+click = { starts = "Narration · ", pt = "Narração · ", role = "tabitem" }
+until = [{ chosen = { starts = "Narration · ", pt = "Narração · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Press Generate again"
+click = { starts = "Generate again · ", pt = "Gerar de novo · ", role = "button" }
+until = [{ shows = { name = "Open Keys and plans", role = "button" } }]
+evidence = [{ check = "Q965.01" }]
+
+[[journey.step]]
+do = "Open Keys and plans"
+click = { name = "Open Keys and plans", role = "button" }
+until = [{ shows = { name = "Save key", role = "button" } }]
+evidence = [{ check = "Q965.01" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “The probe that never came back”"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Press Plan again"
+click = { starts = "Plan again · ", pt = "Planejar de novo · ", role = "button" }
+until = [{ shows = { name = "Keep these scenes", role = "button" } }]
+
+[[journey.step]]
+do = "Confirm it"
+click = { starts = "Plan again and discard the files · ", pt = "Planejar de novo e descartar os arquivos · ", role = "button" }
+until = [{ shows = { name = "Open Keys and plans", role = "button" } }]
+evidence = [{ check = "Q965.01" }]
+
+[[journey.step]]
+do = "Open Keys and plans"
+click = { name = "Open Keys and plans", role = "button" }
+until = [{ shows = { name = "Save key", role = "button" } }]
+evidence = [{ check = "Q965.01" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “The probe that never came back”"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Clips"
+click = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" }
+until = [{ chosen = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Press Animate the hook"
+click = { starts = "Animate the hook (1) · ", pt = "Animar o gancho (1) · ", role = "button" }
+only_the_picture = "The line names another key"
+evidence = [{ check = "Q965.01" }]
+
+[[journey.step]]
+do = "Open Keys and plans"
+click = { name = "Open Keys and plans", role = "button" }
+until = [{ shows = { name = "Save key", role = "button" } }]
+evidence = [{ check = "Q965.01" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “The probe that never came back”"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" }
+until = [{ chosen = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Press Write all again"
+click = { starts = "Write all again · ", pt = "Escrever todos de novo · ", role = "button" }
+until = [{ shows = { name = "Open Keys and plans", role = "button" } }]
+evidence = [{ check = "Q965.01" }]
+
+[[journey.step]]
+do = "Open Keys and plans"
+click = { name = "Open Keys and plans", role = "button" }
+until = [{ shows = { name = "Save key", role = "button" } }]
+evidence = [{ check = "Q965.01" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “The probe that never came back”"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Dossier"
+click = { starts = "Dossier · ", pt = "Dossiê · ", role = "tabitem" }
+until = [{ chosen = { starts = "Dossier · ", pt = "Dossiê · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the Research tab"
+click = { name = "Research", pt = "Pesquisa", role = "button" }
+until = [{ chosen = { name = "Research", pt = "Pesquisa", role = "button" } }]
+
+[[journey.step]]
+do = "Press Research"
+click = { starts = "Research again · ", pt = "Pesquisar de novo · ", role = "button" }
+until = [{ shows = { name = "Open Keys and plans", role = "button" } }]
+evidence = [{ check = "Q965.01" }]
+
+[[journey.step]]
+do = "Open Keys and plans"
+click = { name = "Open Keys and plans", role = "button" }
+until = [{ shows = { name = "Save key", role = "button" } }]
+evidence = [{ check = "Q965.01" }]
+
+[[journey.step]]
+do = "Type a key"
+fill = { field = { role = "edit", nth = 2 }, text = "sk-ant-api03-e2e-made-up-key" }
+only_the_picture = "A key field shows dots"
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save key", role = "button" }
+until = [{ hides = { name = "Save key", role = "button" } }]
+within = 20
+evidence = [{ check = "Q965.01" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “The probe that never came back”"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look at the button again"
+hover = { starts = "Research again · ", pt = "Pesquisar de novo · ", role = "button" }
+only_the_picture = "The page rolls to it"
+evidence = [{ check = "Q965.01" }]

@@ -1,0 +1,22 @@
+about = "Costs with nothing spent: every provider behind one line"
+seed = "empty"
+window = { width = 1260, height = 780 }
+
+[[journey]]
+id = "nothing-spent"
+about = "Opens the line of a new profile"
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem" }
+until = [{ shows = { name = "Budgets", role = "tabitem" } }]
+evidence = [{ check = "Q873.03", look = true }]
+
+[[journey.step]]
+do = "Open the line"
+click = { name = "10 without use", pt = "10 sem uso", role = "button" }
+until = [
+    { shows = { name = "OpenAI", role = "group" } },
+    { shows = { name = "Set budget", role = "button", within = { name = "Claude", role = "group" } } },
+]
+evidence = [{ check = "Q873.03", look = true }]

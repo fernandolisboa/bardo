@@ -203,12 +203,18 @@ pub struct DossierPanel {
     estimate: Option<(SpendEstimate, Option<Money>)>,
     /// A run past a budget, asking first.
     ask: Option<SpendEstimate>,
+    /// Why the run asked for did not start.
+    refused: Option<Text>,
     /// What the story bible should be, when typed.
     wish: Entity<InputState>,
     /// What a story bible costs at most, and usually costs.
     bible_estimate: Option<(SpendEstimate, Option<Money>)>,
     /// A story bible past a budget, asking first.
     bible_ask: Option<SpendEstimate>,
+    /// Why the story bible asked for did not start.
+    bible_refused: Option<Text>,
+    /// Why the last change of the open questions was refused.
+    question_refused: Option<Text>,
     /// A question typed to add.
     new_question: Entity<InputState>,
     /// The question being edited, as it is saved: a run may move it.
@@ -316,6 +322,9 @@ impl DossierPanel {
             wish,
             bible_estimate: None,
             bible_ask: None,
+            refused: None,
+            bible_refused: None,
+            question_refused: None,
             new_question,
             editing_question: None,
             question_edit,
@@ -353,6 +362,12 @@ impl DossierPanel {
         self.reload(other, cx);
         self.media
             .update(cx, |media, cx| media.show(video, window, cx));
+        // A key asked for may have been saved since. This also runs while
+        // any job moves, so what is still missing stays said.
+        let bardo = self.bardo.read(cx);
+        let stands = |why: &Text| !bardo.is_over(*why);
+        self.refused = self.refused.filter(stands);
+        self.bible_refused = self.bible_refused.filter(stands);
         if other {
             let started = self.dossier().is_some_and(|d| !d.entries().is_empty());
             self.tab = if started {
@@ -367,6 +382,9 @@ impl DossierPanel {
             self.asking_confirm_all = false;
             self.ask = None;
             self.bible_ask = None;
+            self.refused = None;
+            self.bible_refused = None;
+            self.question_refused = None;
             self.review_open = false;
             self.review_ask = None;
             self.review_refused = None;
@@ -471,6 +489,15 @@ impl DossierPanel {
             return;
         };
         if seen(&view) != self.seen {
+            // The run a change was refused for has ended.
+            if !view.busy {
+                if matches!(self.notice, Some(Notice::Error(Text::DossierBusy))) {
+                    self.notice = None;
+                }
+                let over = |why: &Text| *why != Text::DossierBusy;
+                self.refused = self.refused.filter(over);
+                self.bible_refused = self.bible_refused.filter(over);
+            }
             self.reload(false, cx);
             cx.emit(DossierChanged);
             cx.notify();
@@ -483,6 +510,7 @@ impl DossierPanel {
             return;
         };
         self.ask = None;
+        self.refused = None;
         self.notice = None;
         let instruction = self.instruction.read(cx).value().to_string();
         let started =
@@ -497,7 +525,7 @@ impl DossierPanel {
                 cx.emit(DossierChanged);
             }
             Err(DossierError::OverBudget(estimate)) => self.ask = Some(*estimate),
-            Err(error) => self.notice = error.message().map(Notice::Error),
+            Err(error) => self.refused = error.message(),
         }
         cx.notify();
     }
@@ -508,6 +536,7 @@ impl DossierPanel {
             return;
         };
         self.bible_ask = None;
+        self.bible_refused = None;
         self.notice = None;
         let wish = self.wish.read(cx).value().to_string();
         match self.bardo.read(cx).write_story_bible(video, &wish, consent) {
@@ -518,7 +547,7 @@ impl DossierPanel {
                 cx.emit(DossierChanged);
             }
             Err(DossierError::OverBudget(estimate)) => self.bible_ask = Some(*estimate),
-            Err(error) => self.notice = error.message().map(Notice::Error),
+            Err(error) => self.bible_refused = error.message(),
         }
         cx.notify();
     }
@@ -580,17 +609,32 @@ impl DossierPanel {
         cx.notify();
     }
 
+    /// Takes a change of the open questions. They stand far down the page,
+    /// so why one was refused shows in their card.
+    fn question_changed<T>(
+        &mut self,
+        changed: Result<T, DossierError>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> bool {
+        let taken = self
+            .changed(changed, |_| Notice::Done(Text::DossierSaved), window, cx)
+            .is_some();
+        self.question_refused = match self.notice.take() {
+            // The card says it by itself for as long as the run goes.
+            Some(Notice::Error(why)) if why != Text::DossierBusy => Some(why),
+            _ => None,
+        };
+        taken
+    }
+
     fn add_question(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let Some(video) = self.video else {
             return;
         };
         let text = self.new_question.read(cx).value().to_string();
         let added = self.bardo.read(cx).add_dossier_question(video, &text);
-        if self
-            .changed(added, |_| Notice::Done(Text::DossierSaved), window, cx)
-            .is_some()
-        {
-            self.notice = None;
+        if self.question_changed(added, window, cx) {
             self.new_question
                 .update(cx, |input, cx| input.set_value("", window, cx));
         }
@@ -607,6 +651,7 @@ impl DossierPanel {
         self.question_edit
             .update(cx, |input, cx| input.set_value(text, window, cx));
         self.notice = None;
+        self.question_refused = None;
         cx.notify();
     }
 
@@ -624,12 +669,7 @@ impl DossierPanel {
         {
             self.aside.forget(kept::question(&was));
         }
-        if self
-            .changed(edited, |_| Notice::Done(Text::DossierSaved), window, cx)
-            .is_some()
-        {
-            self.notice = None;
-        }
+        self.question_changed(edited, window, cx);
     }
 
     fn move_question(
@@ -643,12 +683,7 @@ impl DossierPanel {
             return;
         };
         let moved = self.bardo.read(cx).move_dossier_question(video, index, to);
-        if self
-            .changed(moved, |_| Notice::Done(Text::DossierSaved), window, cx)
-            .is_some()
-        {
-            self.notice = None;
-        }
+        self.question_changed(moved, window, cx);
     }
 
     fn remove_question(&mut self, index: usize, window: &mut Window, cx: &mut Context<Self>) {
@@ -661,12 +696,7 @@ impl DossierPanel {
         if let Some(gone) = gone.filter(|_| removed.is_ok()) {
             self.discard(gone, window, cx);
         }
-        if self
-            .changed(removed, |_| Notice::Done(Text::DossierSaved), window, cx)
-            .is_some()
-        {
-            self.notice = None;
-        }
+        self.question_changed(removed, window, cx);
     }
 
     fn review(&self) -> Option<&DossierReview> {
@@ -817,7 +847,7 @@ impl DossierPanel {
         pool.update(cx, |pool, cx| pool.pick(None, cx));
     }
 
-    /// A tour step or a pointer that lights a control of the Media tab
+    /// A tour step or a pointer that lights a control of one of the tabs
     /// opens that tab, once per anchor, so the light finds its control.
     fn follow_the_guide(&mut self, cx: &App) {
         let bardo = self.bardo.read(cx);
@@ -842,8 +872,24 @@ impl DossierPanel {
         {
             self.tab = DossierTab::Media;
         }
-        if anchor == Some(TourAnchor::Control(Control::DossierReview)) {
+        if let Some(TourAnchor::Control(
+            Control::DossierAdd
+            | Control::DossierEntries
+            | Control::DossierConfirmAll
+            | Control::DossierReview,
+        )) = anchor
+        {
             self.tab = DossierTab::Entries;
+        }
+        if let Some(TourAnchor::Control(
+            Control::DossierMarks
+            | Control::DossierResearch
+            | Control::DossierQuestions
+            | Control::DossierRuns
+            | Control::DossierBible,
+        )) = anchor
+        {
+            self.tab = DossierTab::Research;
         }
     }
 
@@ -1112,11 +1158,11 @@ impl DossierPanel {
                     )
             }))
             .when(marks.is_dramatized(), |boxes| {
-                boxes.child(kit::chip(
+                boxes.child(h_flex().child(kit::chip(
                     Tone::Info,
                     tr(bardo, Text::DossierDramatized),
                     cx,
-                ))
+                )))
             })
             .into_any_element()
     }
@@ -1425,6 +1471,10 @@ impl DossierPanel {
             ))
             .children(ask)
             .child(buttons)
+            .children(
+                self.refused
+                    .map(|why| refusal("dossier-research-refused", bardo, why, cx)),
+            )
             // The index lookups a run makes cost nothing: said beside
             // what the run can cost.
             .children((!leads.is_empty()).then(|| {
@@ -1538,6 +1588,10 @@ impl DossierPanel {
             ))
             .children(ask)
             .child(buttons)
+            .children(
+                self.bible_refused
+                    .map(|why| refusal("dossier-bible-refused", bardo, why, cx)),
+            )
             .children(self.render_run_status(view, true, cx));
         kit::anchor(TourAnchor::Control(Control::DossierBible), card).into_any_element()
     }
@@ -1781,13 +1835,20 @@ impl DossierPanel {
             .child(kit::section_heading(tr(bardo, Text::DossierQuestionsTitle)))
             .child(muted(cx, tr(bardo, Text::DossierQuestionsHint)))
             .when(busy, |card| {
-                card.child(kit::chip(Tone::Info, tr(bardo, Text::DossierBusy), cx))
+                card.child(kit::notice(Tone::Info, tr(bardo, Text::DossierBusy), cx))
             })
             .when(questions.is_empty(), |card| {
                 card.child(muted(cx, tr(bardo, Text::DossierQuestionsNone)))
             })
             .child(v_flex().children(rows))
-            .child(add);
+            .child(add)
+            .when(full && !busy, |card| {
+                card.child(muted(cx, tr(bardo, Text::DossierQuestionsFull)))
+            })
+            .children(
+                self.question_refused
+                    .map(|why| refusal("dossier-question-refused", bardo, why, cx)),
+            );
         kit::anchor(TourAnchor::Control(Control::DossierQuestions), card).into_any_element()
     }
 
@@ -2897,6 +2958,8 @@ impl DossierPanel {
                     2 => DossierTab::Media,
                     _ => DossierTab::Research,
                 };
+                // What was done on the tab left is over.
+                this.notice = None;
                 this.leave_picked(cx);
                 to_top(&page);
                 cx.notify();
@@ -3176,6 +3239,15 @@ fn no_entry(mark: Mark) -> EntryDraft {
         text: String::new(),
         address: String::new(),
     }
+}
+
+/// Why what was asked in a card did not start, in that card, found by
+/// `name` in the tests.
+fn refusal(name: &'static str, bardo: &Bardo, why: Text, cx: &App) -> AnyElement {
+    div()
+        .debug_selector(move || name.into())
+        .child(check_refusal(bardo, why, cx))
+        .into_any_element()
 }
 
 /// What the bar opens stands at the top of the page, which may be scrolled

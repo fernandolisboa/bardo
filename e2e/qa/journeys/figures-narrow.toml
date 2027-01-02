@@ -1,0 +1,159 @@
+about = "Narrow: the cards of figures, the networks of Publish, X's callback address and why a channel cannot move"
+seed = "showcase"
+window = { width = 640, height = 600 }
+prepare = [
+    ["save-keys"],
+    ["change", "UPDATE user_profile SET offer_screen_tours = 0"],
+    ["render", "youtube"],
+    ["change", "UPDATE user_profile SET metrics_sync = 'off'"],
+]
+
+[[journey]]
+id = "figures"
+about = "Performance, Costs, Render, Publish, Settings › Networks and a channel, 640 wide"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Performance”"
+type = "Performance"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Performance" }]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Desempenho”"
+type = "Desempenho"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Desempenho" }]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Open Performance"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { name = "Sync now", role = "button" } }]
+evidence = [{ check = "Q880.05", look = true }, { check = "Q974.03", look = true }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Costs”"
+type = "Costs"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Costs" }]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Custos”"
+type = "Custos"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Custos" }]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Open Costs"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { name = "Budgets", role = "tabitem" } }]
+evidence = [{ check = "Q880.05", look = true }]
+
+[[journey.step]]
+do = "Show a budget's pencil and bin"
+hover = { name = "Remove", role = "button", within = { name = "Gemini", role = "group" } }
+only_the_picture = "The page rolls where it was not on screen"
+evidence = [{ check = "Q880.05", look = true }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “The probe that never came back”"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Render"
+click = { starts = "Render · ", pt = "Render · ", role = "tabitem" }
+until = [{ chosen = { starts = "Render · ", pt = "Render · ", role = "tabitem" } }]
+evidence = [{ check = "Q880.05", look = true }]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" }
+until = [{ chosen = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } }]
+evidence = [{ check = "Q880.05", look = true }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Networks”"
+type = "Networks"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Networks" }]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Redes”"
+type = "Redes"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Redes" }]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Open Networks"
+press = "enter"
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { name = "OAuth 2.0 Client ID", role = "edit" } },
+]
+
+[[journey.step]]
+do = "Show X's credentials"
+hover = { name = "OAuth 2.0 Client ID", role = "edit" }
+only_the_picture = "The page rolls to them"
+evidence = [{ check = "Q880.05", look = true }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Channels and accounts”"
+type = "Channels and accounts"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Channels and accounts" }]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Canais e contas”"
+type = "Canais e contas"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Canais e contas" }]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Open Channels and accounts"
+click = { name = "Channels and accounts", pt = "Canais e contas", role = "text", nth = 1 }
+until = [{ shows = { name = "Item actions", role = "button", nth = 1 } }]
+
+[[journey.step]]
+do = "Open the channel's menu"
+click = { name = "Item actions", role = "button", nth = 1 }
+until = [{ shows = { name = "Move to another project…", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Ask to move it"
+click = { name = "Move to another project…", role = "menuitem" }
+until = [{ hides = { name = "Move to another project…", role = "menuitem" } }]
+evidence = [{ check = "Q880.05", look = true }]

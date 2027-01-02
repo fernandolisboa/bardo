@@ -1,0 +1,95 @@
+about = "A channel outside the Partner Program, its account checked and its posts synced"
+seed = "showcase"
+prepare = [
+    ["save-keys"],
+    ["change", "UPDATE user_profile SET offer_screen_tours = 0"],
+    ["change", "UPDATE publication SET account_id = (SELECT id FROM network_account WHERE network = 'youtube'); UPDATE publication SET posted_at = (unixepoch() - 86400) * 1000 WHERE post_id = 'e2eArchive3'"],
+    ["connect", "youtube"],
+]
+every_look = false
+window = { width = 1260, height = 780 }
+cassettes = [
+    "youtube-same-channel",
+    "youtube-posts",
+    "youtube-money-refused",
+    "youtube-video-numbers",
+    "youtube-video-retention",
+]
+
+[[journey]]
+id = "not-monetized"
+about = "Checks the account, syncs its posts, and its revenue says why there is none"
+
+[[journey.step]]
+do = "Open Channels and accounts"
+click = { name = "Channels and accounts", role = "tabitem" }
+until = [{ shows = { name = "Accounts", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Accounts"
+click = { name = "Accounts", role = "tabitem" }
+until = [{ chosen = { name = "Accounts", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Check the account"
+click = { name = "Check", role = "button", within = { name = "YouTube", role = "group" } }
+until = [{ asked = "youtube-same-channel" }]
+within = 30
+evidence = [{ check = "S11.13" }]
+
+[[journey.step]]
+do = "Open Performance"
+click = { name = "Performance", role = "tabitem" }
+until = [{ shows = { name = "Sync now", role = "button" } }]
+within = 30
+
+[[journey.step]]
+do = "Press Sync now"
+click = { name = "Sync now", role = "button" }
+until = [
+    { asked = "youtube-posts", times = 1 },
+    { asked = "youtube-money-refused", times = 1 },
+    { shows = { name = "Sync now", role = "button" } },
+]
+within = 40
+evidence = [{ check = "S11.13" }, { check = "S11.11" }]
+
+[[journey.step]]
+do = "Pick “Who really built the first rocket”"
+click = { name = "Who really built the first rocket", role = "listitem", nth = 1 }
+until = [{ chosen = { name = "Who really built the first rocket", role = "listitem", nth = 1 } }]
+
+[[journey.step]]
+do = "Show all its figures"
+wheel = { over = { name = "Sync now", role = "button" }, notches = -30 }
+only_the_picture = "The page rolls"
+evidence = [{ check = "S11.11" }, { check = "S11.13" }]
+
+[[journey.step]]
+do = "Open the help"
+click = { name = "Help", pt = "Ajuda", role = "button" }
+until = [{ shows = { name = "User guide", role = "button" } }]
+evidence = [{ check = "S11.11" }]
+
+[[journey.step]]
+do = "Show the sentences of the figures"
+wheel = { over = { name = "More in the guide", role = "button", nth = 1 }, notches = -3 }
+only_the_picture = "The sentences roll inside the menu"
+evidence = [{ check = "S11.11" }]
+
+[[journey.step]]
+do = "Show the sentences that come next"
+wheel = { over = { role = "window", at = [0.87, 0.27] }, notches = -4 }
+only_the_picture = "They roll inside the menu"
+evidence = [{ check = "S11.11" }]
+
+[[journey.step]]
+do = "Show the last of them"
+wheel = { over = { role = "window", at = [0.87, 0.27] }, notches = -60 }
+only_the_picture = "They roll to the end"
+evidence = [{ check = "S11.11" }]
+
+[[journey.step]]
+do = "Close the help"
+press = "escape"
+until = [{ hides = { name = "User guide", role = "button" } }]

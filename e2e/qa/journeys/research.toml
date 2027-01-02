@@ -1,0 +1,199 @@
+about = "Research: one search for each niche, of the length picked, and the week it keeps them"
+seed = "showcase"
+prepare = [
+    ["save-keys"],
+    ["change", "UPDATE user_profile SET offer_screen_tours = 0"],
+    ["change", "DELETE FROM budget; DELETE FROM project_budget; DELETE FROM project_key; UPDATE video_project SET spend_cap_micros = 900000000, spend_cap_kind = 'own'"],
+    ["change", "UPDATE channel SET video_format = 'long', niche = 'sea stories' WHERE name = 'Vozes do Mar'"],
+]
+every_look = false
+window = { width = 1260, height = 780 }
+cassettes = ["youtube-market-short:1", "youtube-market-long:6"]
+
+[[journey]]
+id = "research-lengths"
+about = "Researches a fifth niche among Shorts, then the five among long videos"
+
+[[journey.step]]
+do = "Open Ideas"
+click = { name = "Ideas", role = "tabitem" }
+until = [{ shows = { name = "Niche", role = "combobox" } }]
+
+[[journey.step]]
+do = "Open Research"
+click = { name = "Research", role = "tabitem", pt = "Pesquisa" }
+until = [{ shows = { name = "Run research", role = "button" } }]
+evidence = [{ check = "S12.158" }, { check = "Q857.01" }, { check = "Q968.05" }]
+
+[[journey.step]]
+do = "Click into the niches"
+click = { name = "Niches or keywords", role = "edit" }
+only_the_picture = "The hint shows under the field"
+evidence = [{ check = "S12.746" }]
+
+[[journey.step]]
+do = "Follow the link of the hint"
+click = { name = "More in the guide", role = "hyperlink" }
+until = [{ shows = { name = "Search or ask", role = "edit" } }]
+evidence = [{ check = "S12.746" }]
+
+[[journey.step]]
+do = "Open Ideas"
+click = { name = "Ideas", role = "tabitem" }
+until = [{ shows = { name = "Niche", role = "combobox" } }]
+
+[[journey.step]]
+do = "Open Research"
+click = { name = "Research", role = "tabitem", pt = "Pesquisa" }
+until = [{ shows = { name = "Run research", role = "button" } }]
+
+[[journey.step]]
+do = "Click into the niches again"
+click = { name = "Niches or keywords", role = "edit" }
+only_the_picture = "The hint shows"
+
+[[journey.step]]
+do = "Click elsewhere"
+click = { role = "window", at = [0.3, 0.18] }
+only_the_picture = "The hint goes"
+evidence = [{ check = "S12.746" }]
+
+[[journey.step]]
+do = "Type one more niche"
+fill = { field = { name = "Niches or keywords", role = "edit" }, text = "space history\nlost missions\ncold war science\nrocket failures\ndeep sea creatures" }
+until = [{ shows = { name = "Refresh all (5 searches)", pt = "Atualizar tudo (5 buscas)", role = "button" } }]
+evidence = [{ check = "Q968.05" }, { check = "Q892.01" }]
+
+[[journey.step]]
+do = "Take it off"
+fill = { field = { name = "Niches or keywords", role = "edit" }, text = "space history\nlost missions\ncold war science\nrocket failures" }
+until = [{ shows = { name = "Refresh all (4 searches)", pt = "Atualizar tudo (4 buscas)", role = "button" } }]
+evidence = [{ check = "Q968.05" }]
+
+[[journey.step]]
+do = "Type it again"
+fill = { field = { name = "Niches or keywords", role = "edit" }, text = "space history\nlost missions\ncold war science\nrocket failures\ndeep sea creatures" }
+until = [{ shows = { name = "Refresh all (5 searches)", pt = "Atualizar tudo (5 buscas)", role = "button" } }]
+
+[[journey.step]]
+do = "Open what the run uses"
+click = { name = "About: Run, refresh and daily searches", role = "button" }
+only_the_picture = "The note opens"
+evidence = [{ check = "Q892.01" }]
+
+[[journey.step]]
+do = "Close it"
+press = "escape"
+only_the_picture = "The note closes"
+
+[[journey.step]]
+do = "Press Run research"
+click = { name = "Run research", role = "button" }
+until = [
+    { asked = "youtube-market-short", times = 1 },
+    { query = "SELECT count(*) FROM niche_research WHERE format = 'short' AND fetched_at > (unixepoch() - 600) * 1000", is = "1" },
+]
+within = 30
+evidence = [{ check = "Q857.01" }, { check = "S3.12" }]
+
+[[journey.step]]
+do = "Show the new niche"
+wheel = { over = { name = "Suggest ideas", role = "button", nth = 1 }, notches = -60 }
+only_the_picture = "The results roll"
+evidence = [{ check = "Q857.01" }, { check = "S3.12" }]
+
+[[journey.step]]
+do = "Go back to the first"
+wheel = { over = { name = "Suggest ideas", role = "button", nth = 4 }, notches = 60 }
+only_the_picture = "The results roll back"
+
+[[journey.step]]
+do = "Pick Long"
+click = { name = "Long", role = "button" }
+until = [{ chosen = { name = "Long", role = "button" } }]
+evidence = [{ check = "Q857.01" }]
+
+[[journey.step]]
+do = "Press Run research for long videos"
+click = { name = "Run research", role = "button" }
+until = [
+    { asked = "youtube-market-long", times = 5 },
+    { query = "SELECT count(*) FROM niche_research WHERE format = 'long' AND fetched_at > (unixepoch() - 600) * 1000", is = "5" },
+]
+within = 30
+evidence = [{ check = "Q857.01" }, { check = "S3.12" }]
+
+[[journey.step]]
+do = "Pick Short again"
+click = { name = "Short", role = "button" }
+until = [{ chosen = { name = "Short", role = "button" } }]
+evidence = [{ check = "Q857.01", expect = [{ query = "SELECT count(*) FROM niche_research WHERE format = 'short' AND fetched_at > (unixepoch() - 600) * 1000", is = "1" }] }]
+
+[[journey.step]]
+do = "Run it again"
+click = { name = "Run research", role = "button" }
+only_the_picture = "The line says the numbers were kept"
+evidence = [
+    { check = "Q857.01", expect = [{ asked = "youtube-market-short", times = 1 }, { asked = "youtube-market-long", times = 5 }] },
+    { check = "Q1019.02", expect = [{ asked = "youtube-market-short", times = 1 }, { asked = "youtube-market-long", times = 5 }] },
+]
+
+[[journey.step]]
+do = "Open what the run uses"
+click = { name = "About: Run, refresh and daily searches", role = "button" }
+only_the_picture = "The note opens"
+evidence = [{ check = "Q892.01" }]
+
+[[journey.step]]
+do = "Close it"
+press = "escape"
+only_the_picture = "The note closes"
+
+[[journey.step]]
+do = "Leave one niche"
+fill = { field = { name = "Niches or keywords", role = "edit" }, text = "space history" }
+until = [{ shows = { name = "Refresh all (1 search)", pt = "Atualizar tudo (1 busca)", role = "button" } }]
+evidence = [{ check = "Q1019.02" }, { check = "Q892.01" }]
+
+[[journey]]
+id = "research-second-channel"
+about = "Researches on a channel of long videos, and takes its second niche to Ideas"
+
+[[journey.step]]
+do = "Open Ideas"
+click = { name = "Ideas", role = "tabitem" }
+until = [{ shows = { name = "Niche", role = "combobox" } }]
+
+[[journey.step]]
+do = "Open Research"
+click = { name = "Research", role = "tabitem", pt = "Pesquisa" }
+until = [{ shows = { name = "Run research", role = "button" } }]
+
+[[journey.step]]
+do = "Open the channels"
+click = { name = "Channel", role = "combobox" }
+until = [{ shows = { name = "Vozes do Mar", role = "text" } }]
+
+[[journey.step]]
+do = "Pick Vozes do Mar"
+click = { name = "Vozes do Mar", role = "text" }
+until = [{ hides = { name = "Vozes do Mar", role = "text" } }, { chosen = { name = "Long", role = "button" } }]
+evidence = [{ check = "Q857.01" }]
+
+[[journey.step]]
+do = "Type the niches"
+fill = { field = { name = "Niches or keywords", role = "edit" }, text = "naufrágios do Brasil" }
+until = [{ field = { name = "Niches or keywords", role = "edit" }, is = "naufrágios do Brasil" }]
+
+[[journey.step]]
+do = "Press Run research"
+click = { name = "Run research", role = "button" }
+until = [{ asked = "youtube-market-long", times = 1 }]
+within = 30
+evidence = [{ check = "Q857.01" }]
+
+[[journey.step]]
+do = "Suggest ideas from its result"
+click = { name = "Suggest ideas", role = "button" }
+until = [{ shows = { name = "Niche", role = "combobox" } }]
+evidence = [{ check = "Q857.03", expect = [{ query = "SELECT count(*) FROM job WHERE kind = 'theme_suggestion' AND state IN ('queued', 'running')", is = "0" }] }]

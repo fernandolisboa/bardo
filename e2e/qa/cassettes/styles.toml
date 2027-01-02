@@ -263,7 +263,7 @@ body = { "/model" = "claude-haiku-{version}" }
 answer = "e2e/qa/cassettes/answers/styles/help-ideas.http"
 
 [[cassette]]
-id = "jev-ideas"
+id = "jev-ideas-styles"
 call = "JEV ranking up to ten ideas"
 origin = "written"
 capture = false

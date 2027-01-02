@@ -7,6 +7,7 @@
 //! credits on screen (#442). Rules and storage live in `bardo_app`; this
 //! file maps them to the screen.
 
+use crate::dossier::DossierChanged;
 use crate::kit::Tipped as _;
 use std::collections::BTreeSet;
 use std::path::PathBuf;
@@ -88,6 +89,8 @@ impl Section {
 enum Said {
     Done(Text),
     Error(SharedString),
+    /// Why the open form was not taken: it goes with the form.
+    Refused(SharedString),
 }
 
 /// Asks for the map of a file in the editor, to pick an excerpt of it
@@ -95,6 +98,10 @@ enum Said {
 pub struct PickExcerpt(pub MediaAssetId);
 
 impl EventEmitter<PickExcerpt> for DossierMediaPanel {}
+
+/// A basis, a file or a credit on screen changed: the render and the posts go
+/// by them, and say so at once.
+impl EventEmitter<DossierChanged> for DossierMediaPanel {}
 
 /// Whether a file is a picture by its name; which it is comes from what is
 /// in it, once it is brought in.
@@ -305,6 +312,9 @@ impl DossierMediaPanel {
 
     fn close_form(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.form = None;
+        // Why it was refused goes with it.
+        self.said
+            .take_if(|said| matches!(said, Said::Error(_) | Said::Refused(_)));
         self.confirmed = false;
         self.basis = BasisKind::PublisherRules;
         self.credit_filled.clear();
@@ -444,10 +454,11 @@ impl DossierMediaPanel {
                         self.close_form(window, cx);
                         self.aside.forget(DossierText::Import(asset));
                         self.said = Some(Said::Done(Text::DeclaredDone));
+                        cx.emit(DossierChanged);
                     }
                     Err(error) => {
                         let says = self.bardo.read(cx).declared_error_text(&error);
-                        self.said = Some(Said::Error(says.into()));
+                        self.said = Some(Said::Refused(says.into()));
                     }
                 }
                 self.reload(cx);
@@ -457,7 +468,7 @@ impl DossierMediaPanel {
                     Ok(import) => import,
                     Err(error) => {
                         let says = self.bardo.read(cx).declared_error_text(&error);
-                        self.said = Some(Said::Error(says.into()));
+                        self.said = Some(Said::Refused(says.into()));
                         cx.notify();
                         return;
                     }
@@ -504,10 +515,11 @@ impl DossierMediaPanel {
                 }
                 self.aside.forget(target.text());
                 self.said = Some(Said::Done(Text::DeclaredDone));
+                cx.emit(DossierChanged);
             }
             Err(error) if here => {
                 let says = self.bardo.read(cx).declared_error_text(&error);
-                self.said = Some(Said::Error(says.into()));
+                self.said = Some(Said::Refused(says.into()));
             }
             // The form is there, as it was, when the video opens again.
             Err(_) => {}
@@ -529,6 +541,7 @@ impl DossierMediaPanel {
         self.said = Some(match bardo.remove_declared_import(video, asset) {
             Ok(()) => {
                 self.discard(DossierText::Import(asset), window, cx);
+                cx.emit(DossierChanged);
                 Said::Done(Text::DeclaredRemoved)
             }
             Err(error) => Said::Error(bardo.declared_error_text(&error).into()),
@@ -542,8 +555,9 @@ impl DossierMediaPanel {
             return;
         };
         let bardo = self.bardo.read(cx);
-        if let Err(error) = bardo.set_credit_on_screen(video, asset, on) {
-            self.said = Some(Said::Error(tr(bardo, error.message())));
+        match bardo.set_credit_on_screen(video, asset, on) {
+            Ok(()) => cx.emit(DossierChanged),
+            Err(error) => self.said = Some(Said::Error(tr(bardo, error.message()))),
         }
         self.reload(cx);
     }
@@ -583,10 +597,15 @@ impl DossierMediaPanel {
         self.said.clone().map(|said| {
             match said {
                 Said::Done(text) => kit::said(Tone::Success, text, bardo, cx),
-                Said::Error(says) => kit::notice(Tone::Danger, says, cx),
+                Said::Error(says) | Said::Refused(says) => kit::notice(Tone::Danger, says, cx),
             }
             .into_any_element()
         })
+    }
+
+    /// Whether what is said is why the open form was not taken.
+    fn form_refused(&self) -> bool {
+        self.form.is_some() && matches!(self.said, Some(Said::Refused(_)))
     }
 
     /// The declaration form: the basis, what it needs, the credit line,
@@ -694,6 +713,7 @@ impl DossierMediaPanel {
                     cx.notify();
                 })),
             )
+            .children(self.render_said(cx).filter(|_| self.form_refused()))
             .child(
                 h_flex()
                     .flex_wrap()
@@ -1147,7 +1167,8 @@ fn file_name(path: &std::path::Path) -> String {
 
 impl Render for DossierMediaPanel {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let said = self.render_said(cx);
+        // Why the open form was refused stands in it, over its buttons.
+        let said = self.render_said(cx).filter(|_| !self.form_refused());
         let media = self.media.clone().unwrap_or_default();
         let form = self.form.clone();
         let form_for_new = form
@@ -1268,3 +1289,6 @@ impl Render for DossierMediaPanel {
             ))
     }
 }
+
+#[cfg(test)]
+mod tests;

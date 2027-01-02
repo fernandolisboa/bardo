@@ -1,0 +1,165 @@
+HTTP/2 200
+content-type: text/event-stream; charset=utf-8
+
+event: message_start
+data: {"type":"message_start","message":{"id":"msg_01ClaudeMediaReviewNone","type":"message","role":"assistant","model":"claude-opus-5-6","content":[],"stop_reason":null,"stop_sequence":null,"usage":{"input_tokens":1460,"cache_creation_input_tokens":0,"cache_read_input_tokens":0,"output_tokens":1}}}
+
+event: content_block_start
+data: {"type":"content_block_start","index":0,"content_block":{"type":"text","text":""}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"{\"reviews\": [{\"thumbnail\": 1, \"summary\": \"A space probe in a"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":" clean room, with two people in white beside it.\", \"look\": \""}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"A colour photograph of the 1990s, soft light from above, fin"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"e grain.\", \"fit\": 69, \"reason\": \"Shows the craft itself, at "}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"the right time.\", \"entries\": [], \"warnings\": []}, {\"thumbnai"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"l\": 2, \"summary\": \"A large dish antenna against the night sk"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"y.\", \"look\": \"A colour photograph at night, cold light, wide"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":" framing.\", \"fit\": 64, \"reason\": \"The place where the silenc"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"e was heard.\", \"entries\": [], \"warnings\": []}, {\"thumbnail\":"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":" 3, \"summary\": \"A rocket leaving its pad at night.\", \"look\":"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":" \"A colour photograph, strong orange light, long exposure.\","}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":" \"fit\": 96, \"reason\": \"Fits the opening, but it is another r"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"ocket.\", \"entries\": [], \"warnings\": [\"watermark\"]}, {\"thumbn"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"ail\": 4, \"summary\": \"A drawing of a planet with rings.\", \"lo"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"ok\": \"A flat digital drawing in bright colours.\", \"fit\": 52,"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":" \"reason\": \"Another planet, and the style stands apart.\", \"e"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"ntries\": [], \"warnings\": []}, {\"thumbnail\": 5, \"summary\": \"A"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":" space probe in a clean room, with two people in white besid"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"e it.\", \"look\": \"A colour photograph of the 1990s, soft ligh"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"t from above, fine grain.\", \"fit\": 40, \"reason\": \"Shows the "}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"craft itself, at the right time.\", \"entries\": [], \"warnings\""}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":": []}, {\"thumbnail\": 6, \"summary\": \"A large dish antenna aga"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"inst the night sky.\", \"look\": \"A colour photograph at night,"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":" cold light, wide framing.\", \"fit\": 40, \"reason\": \"The place"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":" where the silence was heard.\", \"entries\": [], \"warnings\": ["}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"]}, {\"thumbnail\": 7, \"summary\": \"A rocket leaving its pad at"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":" night.\", \"look\": \"A colour photograph, strong orange light,"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":" long exposure.\", \"fit\": 40, \"reason\": \"Fits the opening, bu"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"t it is another rocket.\", \"entries\": [], \"warnings\": []}, {\""}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"thumbnail\": 8, \"summary\": \"A drawing of a planet with rings."}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"\", \"look\": \"A flat digital drawing in bright colours.\", \"fit"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"\": 40, \"reason\": \"Another planet, and the style stands apart"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":".\", \"entries\": [], \"warnings\": []}, {\"thumbnail\": 9, \"summar"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"y\": \"A space probe in a clean room, with two people in white"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":" beside it.\", \"look\": \"A colour photograph of the 1990s, sof"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"t light from above, fine grain.\", \"fit\": 40, \"reason\": \"Show"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"s the craft itself, at the right time.\", \"entries\": [], \"war"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"nings\": []}, {\"thumbnail\": 10, \"summary\": \"A large dish ante"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"nna against the night sky.\", \"look\": \"A colour photograph at"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":" night, cold light, wide framing.\", \"fit\": 40, \"reason\": \"Th"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"e place where the silence was heard.\", \"entries\": [], \"warni"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"ngs\": []}, {\"thumbnail\": 11, \"summary\": \"A rocket leaving it"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"s pad at night.\", \"look\": \"A colour photograph, strong orang"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"e light, long exposure.\", \"fit\": 40, \"reason\": \"Fits the ope"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"ning, but it is another rocket.\", \"entries\": [], \"warnings\":"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":" []}, {\"thumbnail\": 12, \"summary\": \"A drawing of a planet wi"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"th rings.\", \"look\": \"A flat digital drawing in bright colour"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"s.\", \"fit\": 40, \"reason\": \"Another planet, and the style sta"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"nds apart.\", \"entries\": [], \"warnings\": []}]}"}}
+
+event: content_block_stop
+data: {"type":"content_block_stop","index":0}
+
+event: message_delta
+data: {"type":"message_delta","delta":{"stop_reason":"end_turn","stop_sequence":null},"usage":{"output_tokens":1051}}
+
+event: message_stop
+data: {"type":"message_stop"}
+

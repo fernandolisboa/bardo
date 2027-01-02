@@ -1,0 +1,49 @@
+about = "Performance: a Reel deleted, and a permission taken back on TikTok"
+seed = "showcase"
+prepare = [
+    ["save-keys"],
+    ["change", "UPDATE user_profile SET offer_screen_tours = 0"],
+    ["change", "INSERT INTO publication (id, project_id, network, profile_id, account_id, render_id, kind, post_id, url, posted_at, linked_at) SELECT lower(hex(randomblob(4)) || '-' || hex(randomblob(2)) || '-4' || substr(hex(randomblob(2)), 2) || '-8' || substr(hex(randomblob(2)), 2) || '-' || hex(randomblob(6))), v.id, a.network, a.profile_id, a.id, (SELECT render_id FROM publication LIMIT 1), 'manual', 'DXarchive01', 'https://www.instagram.com/reel/DXarchive01/', (unixepoch() - 20 * 86400) * 1000, (unixepoch() - 20 * 86400) * 1000 FROM video_project v, network_account a WHERE v.title LIKE 'Who really%' AND a.network = 'instagram_reels' AND a.handle = 'spacearchives'; INSERT INTO publication (id, project_id, network, profile_id, account_id, render_id, kind, post_id, url, posted_at, linked_at) SELECT lower(hex(randomblob(4)) || '-' || hex(randomblob(2)) || '-4' || substr(hex(randomblob(2)), 2) || '-8' || substr(hex(randomblob(2)), 2) || '-' || hex(randomblob(6))), v.id, a.network, a.profile_id, a.id, (SELECT render_id FROM publication LIMIT 1), 'manual', 'DXarchive02', 'https://www.instagram.com/reel/DXarchive02/', (unixepoch() - 12 * 86400) * 1000, (unixepoch() - 12 * 86400) * 1000 FROM video_project v, network_account a WHERE v.title LIKE 'The cosmonaut%' AND a.network = 'instagram_reels' AND a.handle = 'spacearchives'; INSERT INTO publication (id, project_id, network, profile_id, account_id, render_id, kind, post_id, url, posted_at, linked_at) SELECT lower(hex(randomblob(4)) || '-' || hex(randomblob(2)) || '-4' || substr(hex(randomblob(2)), 2) || '-8' || substr(hex(randomblob(2)), 2) || '-' || hex(randomblob(6))), v.id, a.network, a.profile_id, a.id, (SELECT render_id FROM publication LIMIT 1), 'manual', 'DXarchive03', 'https://www.instagram.com/reel/DXarchive03/', (unixepoch() - 1 * 86400) * 1000, (unixepoch() - 1 * 86400) * 1000 FROM video_project v, network_account a WHERE v.title LIKE 'The station%' AND a.network = 'instagram_reels' AND a.handle = 'spacearchives'; INSERT INTO publication (id, project_id, network, profile_id, account_id, render_id, kind, post_id, url, posted_at, linked_at) SELECT lower(hex(randomblob(4)) || '-' || hex(randomblob(2)) || '-4' || substr(hex(randomblob(2)), 2) || '-8' || substr(hex(randomblob(2)), 2) || '-' || hex(randomblob(6))), v.id, a.network, a.profile_id, a.id, (SELECT render_id FROM publication LIMIT 1), 'manual', 'DXarchive05', 'https://www.instagram.com/p/DXarchive05/', (unixepoch() - 9 * 86400) * 1000, (unixepoch() - 9 * 86400) * 1000 FROM video_project v, network_account a WHERE v.title LIKE 'Voices%' AND a.network = 'instagram_reels' AND a.handle = 'spacearchives'; INSERT INTO publication (id, project_id, network, profile_id, account_id, render_id, kind, post_id, url, posted_at, linked_at) SELECT lower(hex(randomblob(4)) || '-' || hex(randomblob(2)) || '-4' || substr(hex(randomblob(2)), 2) || '-8' || substr(hex(randomblob(2)), 2) || '-' || hex(randomblob(6))), v.id, a.network, a.profile_id, a.id, (SELECT render_id FROM publication LIMIT 1), 'manual', '7301234567890123456', 'https://www.tiktok.com/@spacearchives/video/7301234567890123456', (unixepoch() - 18 * 86400) * 1000, (unixepoch() - 18 * 86400) * 1000 FROM video_project v, network_account a WHERE v.title LIKE 'Who really%' AND a.network = 'tiktok' AND a.handle = 'spacearchives'; INSERT INTO publication (id, project_id, network, profile_id, account_id, render_id, kind, post_id, url, posted_at, linked_at) SELECT lower(hex(randomblob(4)) || '-' || hex(randomblob(2)) || '-4' || substr(hex(randomblob(2)), 2) || '-8' || substr(hex(randomblob(2)), 2) || '-' || hex(randomblob(6))), v.id, a.network, a.profile_id, a.id, (SELECT render_id FROM publication LIMIT 1), 'manual', '7309876543210987654', 'https://www.tiktok.com/@spacearchives/video/7309876543210987654', (unixepoch() - 10 * 86400) * 1000, (unixepoch() - 10 * 86400) * 1000 FROM video_project v, network_account a WHERE v.title LIKE 'The station%' AND a.network = 'tiktok' AND a.handle = 'spacearchives'; UPDATE publication SET post_id = 'DXarchive04', url = 'https://www.instagram.com/reel/DXarchive04/', insights_id = '17900000000000104' WHERE post_id = 'DXarchive02'; DELETE FROM publication WHERE post_id IN ('DXarchive01', 'DXarchive03', 'DXarchive05')"],
+    ["connect", "instagram_reels", "tiktok"],
+    ["remove-keys", "youtube-data"],
+]
+every_look = false
+window = { width = 1260, height = 780 }
+cassettes = ["instagram-gone", "tiktok-no-scope"]
+
+[[journey]]
+id = "lost"
+about = "Syncs with a Reel deleted and TikTok refusing"
+
+[[journey.step]]
+do = "Open Performance"
+click = { name = "Performance", role = "tabitem" }
+until = [
+    { shows = { name = "Sync now", role = "button" } },
+    { query = "SELECT missing_since IS NULL FROM publication WHERE post_id = 'DXarchive04'", is = "0" },
+]
+within = 30
+
+[[journey.step]]
+do = "Show when the posts were read"
+hover = { name = "Sync now", role = "button" }
+only_the_picture = "The pointer lights the button"
+evidence = [{ check = "S11.25" }]
+
+[[journey.step]]
+do = "Pick “The cosmonaut who was erased” on Instagram"
+click = { name = "The cosmonaut who was erased", role = "listitem", nth = 1 }
+until = [{ chosen = { name = "The cosmonaut who was erased", role = "listitem", nth = 1 } }]
+evidence = [{ check = "S11.21", expect = [{ query = "SELECT missing_since IS NULL FROM publication WHERE post_id = 'DXarchive04'", is = "0" }] }]
+
+[[journey.step]]
+do = "Pick “Who really built the first rocket” on TikTok"
+click = { name = "Who really built the first rocket", role = "listitem", nth = 1 }
+until = [{ chosen = { name = "Who really built the first rocket", role = "listitem", nth = 1 } }]
+evidence = [{ check = "S11.25", expect = [{ query = "SELECT state FROM job WHERE kind = 'metrics_sync' ORDER BY rowid DESC LIMIT 1", is = "done" }, { query = "SELECT state FROM job WHERE kind = 'metrics_sync' ORDER BY rowid DESC LIMIT 1", is = "done" }] }]
+
+[[journey.step]]
+do = "Show all its figures"
+hover = { name = "Open post", role = "button" }
+only_the_picture = "The pointer lights the button"
+evidence = [{ check = "S11.25" }]

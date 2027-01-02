@@ -1,0 +1,166 @@
+about = "Dossier: the entries of a research checked against its notes, and confirmed with what was said"
+seed = "showcase"
+prepare = [
+    ["save-keys"],
+    ["change", "UPDATE user_profile SET offer_screen_tours = 0"],
+    ["change", "DELETE FROM budget; DELETE FROM project_budget; DELETE FROM project_key; UPDATE video_project SET spend_cap_micros = 900000000, spend_cap_kind = 'own'"],
+]
+every_look = false
+window = { width = 1260, height = 780 }
+cassettes = [
+    "claude-research-skylab:1",
+    "claude-plan-skylab:1",
+    "claude-entries-skylab:1",
+    "claude-entries-check:1",
+    "firecrawl-papers-lookup",
+    "firecrawl-government-lookup",
+]
+
+[[journey]]
+id = "entries-check"
+about = "Researches, checks the entries and confirms all that nothing holds back"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “The station that fell on Australia”"
+type = "the station that fell"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the station that fell" },
+    { shows = { name = "The station that fell on Australia", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Dossier"
+click = { starts = "Dossier · ", pt = "Dossiê · ", role = "tabitem" }
+until = [{ chosen = { starts = "Dossier · ", pt = "Dossiê · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Start the dossier"
+click = { name = "Start the dossier", role = "button" }
+until = [{ shows = { name = "Add an entry", role = "button" } }]
+
+[[journey.step]]
+do = "Open the Research tab"
+click = { name = "Research", pt = "Pesquisa", role = "button" }
+until = [{ chosen = { name = "Research", pt = "Pesquisa", role = "button" } }]
+
+[[journey.step]]
+do = "Pick Quick"
+click = { name = "Quick · 1 pass", role = "button" }
+until = [{ chosen = { name = "Quick · 1 pass", role = "button" } }]
+
+[[journey.step]]
+do = "Press Research, and wait for the end"
+click = { starts = "Research · ", pt = "Pesquisar · ", role = "button" }
+until = [
+    { query = "SELECT count(*) FROM dossier_entry WHERE video_project_id = (SELECT id FROM video_project WHERE title LIKE 'The station%')", is = "6" },
+    { query = "SELECT state FROM job WHERE kind = 'dossier_research' ORDER BY rowid DESC LIMIT 1", is = "done" },
+]
+within = 90
+
+[[journey.step]]
+do = "Open the entries"
+click = { starts = "Entries", pt = "Entradas", role = "button" }
+until = [{ chosen = { starts = "Entries", pt = "Entradas", role = "button" } }]
+
+[[journey.step]]
+do = "Open what the AI can do"
+click = { name = "AI", role = "button" }
+until = [{ shows = { starts = "Check the entries · ", pt = "Conferir as entradas · ", role = "button" } }]
+evidence = [{ check = "Q794.01", expect = [{ query = "SELECT count(*) FROM content_review WHERE kind = 'dossier' AND video_project_id = (SELECT id FROM video_project WHERE title LIKE 'The station%')", is = "0" }] }]
+
+[[journey.step]]
+do = "Check the entries"
+click = { starts = "Check the entries · ", pt = "Conferir as entradas · ", role = "button" }
+until = [{ asked = "claude-entries-check" }]
+within = 20
+evidence = [{ check = "Q794.01" }]
+
+[[journey.step]]
+do = "Wait for what it says"
+until = [{ query = "SELECT count(*) FROM content_review WHERE kind = 'dossier' AND video_project_id = (SELECT id FROM video_project WHERE title LIKE 'The station%')", is = "6" }]
+within = 40
+evidence = [{ check = "Q794.01", expect = [{ query = "SELECT group_concat(DISTINCT state) FROM dossier_entry WHERE video_project_id = (SELECT id FROM video_project WHERE title LIKE 'The station%')", is = "suggested" }, { query = "SELECT count(*) FROM dossier_entry WHERE video_project_id = (SELECT id FROM video_project WHERE title LIKE 'The station%')", is = "6" }] }]
+
+[[journey.step]]
+do = "Close the card"
+click = { name = "AI", role = "button" }
+until = [{ hides = { starts = "Check them all again · ", pt = "Pedir outra revisão da IA · ", role = "button" } }]
+
+[[journey.step]]
+do = "Show the entries with notes"
+click = { name = "With AI notes", role = "button" }
+until = [{ hides = { name = "The Shire of Esperance sent NASA a fine of 400 Australian dollars for littering.", role = "group" } }]
+evidence = [{ check = "Q794.01" }, { check = "Q794.03" }]
+
+[[journey.step]]
+do = "Show every entry"
+click = { name = "With AI notes", role = "button" }
+until = [{ shows = { name = "The Shire of Esperance sent NASA a fine of 400 Australian dollars for littering.", role = "group" } }]
+
+[[journey.step]]
+do = "Ask to confirm all"
+click = { name = "Confirm all waiting", role = "button" }
+until = [{ shows = { name = "Confirm them", role = "button" } }]
+evidence = [{ check = "Q794.02" }]
+
+[[journey.step]]
+do = "Confirm them"
+click = { name = "Confirm them", role = "button" }
+until = [{ hides = { name = "Confirm them", role = "button" } }]
+evidence = [{ check = "Q794.02", expect = [{ query = "SELECT state FROM dossier_entry WHERE text = 'A port on the south coast of Western Australia, where most of the pieces were found.'", is = "suggested" }, { query = "SELECT state FROM dossier_entry WHERE text = 'The Shire of Esperance sent NASA a fine of 400 Australian dollars for littering.'", is = "suggested" }, { query = "SELECT state FROM dossier_entry WHERE text = 'A more active Sun swelled the upper air, and the air pulled the station down years early.'", is = "confirmed" }] }]
+
+[[journey.step]]
+do = "Put its note aside"
+click = { name = "Dismiss", role = "button", nth = 1 }
+only_the_picture = "The note folds"
+evidence = [{ check = "Q794.02" }]
+
+[[journey.step]]
+do = "Ask to confirm all again"
+click = { name = "Confirm all waiting", role = "button" }
+until = [{ shows = { name = "Confirm them", role = "button" } }]
+evidence = [{ check = "Q794.02" }]
+
+[[journey.step]]
+do = "Confirm it"
+click = { name = "Confirm them", role = "button" }
+until = [{ hides = { name = "Confirm them", role = "button" } }]
+evidence = [{ check = "Q794.02", expect = [{ query = "SELECT state FROM dossier_entry WHERE text = 'A port on the south coast of Western Australia, where most of the pieces were found.'", is = "confirmed" }, { query = "SELECT state FROM dossier_entry WHERE text = 'The Shire of Esperance sent NASA a fine of 400 Australian dollars for littering.'", is = "suggested" }] }]
+
+[[journey]]
+id = "entry-with-a-note"
+about = "Confirms an entry whose serious note is open"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “The probe that never came back”"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Confirm the entry with the note"
+click = { name = "Confirm", role = "button", within = { name = "The craft had travelled 724 million kilometres when it fell silent.", role = "group" } }
+until = [{ query = "SELECT state FROM dossier_entry WHERE text = 'The craft had travelled 724 million kilometres when it fell silent.'", is = "confirmed" }]
+evidence = [{ check = "Q794.02" }]

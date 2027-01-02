@@ -1,0 +1,152 @@
+about = "World, Styles, Narrators and Products: each paid button has its price, and says when it passes a budget"
+seed = "showcase"
+prepare = [
+    ["save-keys"],
+    ["change", "UPDATE user_profile SET offer_screen_tours = 0"],
+    ["change", "DELETE FROM project_key; DELETE FROM project_budget; DELETE FROM budget; INSERT INTO budget (profile_id, provider, monthly_micros) SELECT id, 'gemini', 28605000 FROM user_profile UNION ALL SELECT id, 'claude', 7905000 FROM user_profile"],
+]
+every_look = false
+window = { width = 1260, height = 780 }
+
+[[journey]]
+id = "prices-near-a-budget"
+about = "The paid buttons of the places with the budgets of Gemini and Claude almost spent"
+
+[[journey.step]]
+do = "Open Ideas"
+click = { name = "Ideas", role = "tabitem" }
+until = [{ shows = { name = "Niche", role = "combobox" } }]
+evidence = [{ check = "S12.561" }]
+
+[[journey.step]]
+do = "Open World"
+click = { name = "World", role = "tabitem" }
+until = [{ chosen = { name = "World", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Show what a drawing costs"
+hover = { starts = "Draw picture · ", role = "button" }
+only_the_picture = "The page rolls to it where it was not on screen"
+evidence = [{ check = "S12.561" }]
+
+[[journey.step]]
+do = "Open Styles"
+click = { name = "Styles", role = "tabitem" }
+until = [{ chosen = { name = "Styles", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open its videos"
+click = { name = "Reference videos", role = "tabitem" }
+until = [{ chosen = { name = "Reference videos", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Show what writing again costs"
+hover = { starts = "Write again · ", role = "button" }
+only_the_picture = "The page rolls to it where it was not on screen"
+evidence = [{ check = "S12.561" }]
+
+[[journey.step]]
+do = "Open Narrators"
+click = { name = "Narrators", role = "tabitem" }
+until = [{ chosen = { name = "Narrators", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Show what a portrait costs"
+hover = { starts = "Draw · ", role = "button" }
+only_the_picture = "The page rolls to it where it was not on screen"
+evidence = [{ check = "S12.561" }]
+
+[[journey.step]]
+do = "Open Products"
+click = { name = "Products", role = "tabitem" }
+until = [{ chosen = { name = "Products", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the angles"
+click = { name = "Ad angles", role = "button" }
+until = [{ shows = { starts = "Propose ad angles · ", role = "button" } }]
+
+[[journey.step]]
+do = "Show what proposing costs"
+hover = { starts = "Propose ad angles · ", role = "button" }
+only_the_picture = "The page rolls to it where it was not on screen"
+evidence = [{ check = "S12.561" }]
+
+[[journey]]
+id = "prices-with-no-budget"
+about = "The same with no budget"
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Take the budgets away"
+harness = [
+    "change",
+    "DELETE FROM budget; DELETE FROM project_budget; DELETE FROM project_key; UPDATE video_project SET spend_cap_micros = 900000000, spend_cap_kind = 'own'",
+]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+
+[[journey.step]]
+do = "Open World"
+click = { name = "World", role = "tabitem" }
+until = [{ chosen = { name = "World", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Show what a drawing costs"
+hover = { starts = "Draw picture · ", role = "button" }
+only_the_picture = "The page rolls to it where it was not on screen"
+evidence = [{ check = "S12.561" }]
+
+[[journey.step]]
+do = "Open Styles"
+click = { name = "Styles", role = "tabitem" }
+until = [{ chosen = { name = "Styles", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open its videos"
+click = { name = "Reference videos", role = "tabitem" }
+until = [{ chosen = { name = "Reference videos", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Show what writing again costs"
+hover = { starts = "Write again · ", role = "button" }
+only_the_picture = "The page rolls to it where it was not on screen"
+evidence = [{ check = "S12.561" }]
+
+[[journey.step]]
+do = "Open Narrators"
+click = { name = "Narrators", role = "tabitem" }
+until = [{ chosen = { name = "Narrators", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Show what a portrait costs"
+hover = { starts = "Draw · ", role = "button" }
+only_the_picture = "The page rolls to it where it was not on screen"
+evidence = [{ check = "S12.561" }]
+
+[[journey.step]]
+do = "Open Products"
+click = { name = "Products", role = "tabitem" }
+until = [{ chosen = { name = "Products", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the angles"
+click = { name = "Ad angles", role = "button" }
+until = [{ shows = { starts = "Propose ad angles · ", role = "button" } }]
+
+[[journey.step]]
+do = "Show what proposing costs"
+hover = { starts = "Propose ad angles · ", role = "button" }
+only_the_picture = "The page rolls to it where it was not on screen"
+evidence = [{ check = "S12.561" }]
+
+[[journey.step]]
+do = "Open Ideas"
+click = { name = "Ideas", role = "tabitem" }
+until = [{ shows = { name = "Niche", role = "combobox" } }]
+evidence = [{ check = "S12.561" }]

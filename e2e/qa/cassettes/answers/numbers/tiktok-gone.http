@@ -1,0 +1,15 @@
+HTTP/2 200
+content-type: application/json; charset=utf-8
+
+{
+ "data": {
+  "videos": [],
+  "cursor": 0,
+  "has_more": false
+ },
+ "error": {
+  "code": "ok",
+  "message": "",
+  "log_id": "20261220070000FIXTURE0002"
+ }
+}

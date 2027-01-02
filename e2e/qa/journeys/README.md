@@ -38,7 +38,7 @@ Three more commands for `prepare`, beside `change` (a state of `e2e/qa/states/`)
 
 - `["source-file", "<name>"]` puts a made recording where a journey's file window finds it: two hours, one with no sound, one that no player reads.
 - `["add-source", "<name>", "<channel>", "<link>", "<author>"]` adds that recording to Highlights, as the form would.
-- `["connect", "<network>"]` signs the channel in to a network, with a made account.
+- `["connect", "<network>", …]` signs the accounts of those networks in, with made tokens; `["connect", "all"]` every account there is.
 
 `first-start` is a Bardo never opened, in the look it chooses itself, so its file has `every_look = false` and no evidence with `look` and no `prepare`.
 
@@ -51,8 +51,8 @@ At most one action, then what it brings about:
 | Action | |
 | --- | --- |
 | `click`, `double_click`, `right_click`, `shift_click`, `hover` | A target (below). |
+| `fill = { field, text }` | Clicks the field and replaces what it holds. `\n` in the text presses Enter. |
 | `away = [x, y]`, beside a `click` or a `hover` | So far from the middle of the target, right and down: for what is not in the tree, as a link inside a text of the Guide. Only in a file with `first_look = true`, since the text moves with each look. |
-| `fill = { field, text }` | Clicks the field and replaces what it holds. |
 | `type`, `press` | Text for what has the keyboard; keys (`ctrl+k`, `shift+tab`, `f1`). |
 | `places` | Keys by where they are on the keyboard (scan codes: `["27", "shift+28", "altgr+03"]`), for a layout. |
 | `drag = { from, to }` or `{ from, by = [x, y] }` | |
@@ -75,6 +75,7 @@ At most one action, then what it brings about:
 | `no_file` | no such file is there (any more: a step before it, or its own, must have seen or made one) |
 | `asked`, with `times` | that recording was started since the journey began, so many times |
 | `closed = true` | Bardo ended by itself, with no error |
+| `opened` | Windows opened that for Bardo: part of the title, or of the address, of a browser's or Explorer's window. The runner moves it beside Bardo, so its evidence takes `screen = true`; the journey's end closes it |
 | `window` | Windows has the window so: `"maximized"`, `"minimized"`, `"half"` of the screen, `"moved"` since the step began, or its inner size at 100% (`"640x600"`); `"file"` is Windows' own file window open over it, which `choose_file` then answers |
 
 Paths take `{exports}`, `{projects}`, `{documents}`, `{data}`, `{local}` (what stays on this computer: the browsers known, the showcase's source videos), `{work}` (an empty folder for the run) and `{repository}`, `*` in the last piece and `**/` before it.

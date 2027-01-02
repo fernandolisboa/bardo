@@ -1,0 +1,42 @@
+HTTP/2 200
+content-type: text/event-stream; charset=utf-8
+
+event: response.created
+data: {"type":"response.created","response":{"id":"resp_openaiplanskylab","object":"response","created_at":1765600000,"status":"in_progress","error":null,"incomplete_details":null,"model":"gpt-6.2-sol-2026-11-20","output":[],"store":false,"usage":null},"sequence_number":0}
+
+event: response.output_item.added
+data: {"type":"response.output_item.added","output_index":0,"item":{"id":"msg_openaiplanskylab","type":"message","status":"in_progress","role":"assistant","content":[]},"sequence_number":1}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_openaiplanskylab","output_index":0,"content_index":0,"delta":"{\"questions\": [\"Who found the first piece, and what happened","logprobs":[],"sequence_number":2}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_openaiplanskylab","output_index":0,"content_index":0,"delta":" to it?\", \"Was anybody on the ground hurt?\", \"Did anybody ev","logprobs":[],"sequence_number":3}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_openaiplanskylab","output_index":0,"content_index":0,"delta":"er pay the fine?\"], \"media_terms\": [{\"term\": \"Skylab in orbi","logprobs":[],"sequence_number":4}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_openaiplanskylab","output_index":0,"content_index":0,"delta":"t\", \"shows\": \"The station over the Earth, seen from the last","logprobs":[],"sequence_number":5}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_openaiplanskylab","output_index":0,"content_index":0,"delta":" crew's ship\"}, {\"term\": \"Skylab debris Esperance\", \"shows\":","logprobs":[],"sequence_number":6}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_openaiplanskylab","output_index":0,"content_index":0,"delta":" \"A charred tank in the museum of Esperance\"}, {\"term\": \"Wes","logprobs":[],"sequence_number":7}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_openaiplanskylab","output_index":0,"content_index":0,"delta":"tern Australia outback\", \"shows\": \"Red, empty land from the ","logprobs":[],"sequence_number":8}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_openaiplanskylab","output_index":0,"content_index":0,"delta":"air\"}, {\"term\": \"1979 newspaper\", \"shows\": \"A front page of ","logprobs":[],"sequence_number":9}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_openaiplanskylab","output_index":0,"content_index":0,"delta":"July 1979 about the station\"}]}","logprobs":[],"sequence_number":10}
+
+event: response.output_text.done
+data: {"type":"response.output_text.done","item_id":"msg_openaiplanskylab","output_index":0,"content_index":0,"text":"{\"questions\": [\"Who found the first piece, and what happened to it?\", \"Was anybody on the ground hurt?\", \"Did anybody ever pay the fine?\"], \"media_terms\": [{\"term\": \"Skylab in orbit\", \"shows\": \"The station over the Earth, seen from the last crew's ship\"}, {\"term\": \"Skylab debris Esperance\", \"shows\": \"A charred tank in the museum of Esperance\"}, {\"term\": \"Western Australia outback\", \"shows\": \"Red, empty land from the air\"}, {\"term\": \"1979 newspaper\", \"shows\": \"A front page of July 1979 about the station\"}]}","logprobs":[],"sequence_number":11}
+
+event: response.completed
+data: {"type":"response.completed","response":{"id":"resp_openaiplanskylab","object":"response","created_at":1765600000,"status":"completed","error":null,"incomplete_details":null,"model":"gpt-6.2-sol-2026-11-20","output":[{"id":"msg_openaiplanskylab","type":"message","status":"completed","role":"assistant","content":[{"type":"output_text","text":"{\"questions\": [\"Who found the first piece, and what happened to it?\", \"Was anybody on the ground hurt?\", \"Did anybody ever pay the fine?\"], \"media_terms\": [{\"term\": \"Skylab in orbit\", \"shows\": \"The station over the Earth, seen from the last crew's ship\"}, {\"term\": \"Skylab debris Esperance\", \"shows\": \"A charred tank in the museum of Esperance\"}, {\"term\": \"Western Australia outback\", \"shows\": \"Red, empty land from the air\"}, {\"term\": \"1979 newspaper\", \"shows\": \"A front page of July 1979 about the station\"}]}","annotations":[],"logprobs":[]}]}],"store":false,"usage":{"input_tokens":1380,"input_tokens_details":{"cached_tokens":0,"cache_write_tokens":0},"output_tokens":407,"output_tokens_details":{"reasoning_tokens":280},"total_tokens":1787}},"sequence_number":12}
+

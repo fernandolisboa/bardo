@@ -221,6 +221,8 @@ pub struct MetricsStatus {
     /// Of those, the YouTube posts (scheduled ones too): their public
     /// numbers need the key.
     pub with_key: usize,
+    /// Of the tracked ones, those a sync has read at least once.
+    pub read: usize,
     /// The latest check of any of them.
     pub last_checked: Option<SystemTime>,
 }
@@ -857,6 +859,7 @@ impl Bardo {
             on_start: self.profile.metrics_sync,
             tracked: tracked.len(),
             with_key: tracked.iter().filter(|p| !p.reads_insights()).count(),
+            read: tracked.iter().filter(|p| p.checked_at.is_some()).count(),
             last_checked: tracked.iter().filter_map(|p| p.checked_at).max(),
         }
     }
@@ -1479,13 +1482,18 @@ mod tests {
                 .all(|ids| ids == &["dQw4w9WgXcQ".to_owned()])
         );
         let status = s.app.metrics_sync_status().unwrap();
-        assert_eq!(status.tracked, 1);
+        assert_eq!((status.tracked, status.read), (1, 1));
         assert!(status.last_checked.is_some());
         assert_eq!(
             status.job.unwrap().state(),
             JobState::Done,
             "the latest sync"
         );
+        // One linked since waits for its first sync.
+        let mut waiting = posted(&s, Network::YouTube).unwrap().publication;
+        waiting.checked_at = None;
+        let status = s.app.metrics_status(&[waiting]);
+        assert_eq!((status.tracked, status.read), (1, 0));
     }
 
     #[test]

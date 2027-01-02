@@ -1,0 +1,291 @@
+about = "Videos started from ideas: the line that opens them, their settings, and one deleted"
+seed = "showcase"
+prepare = [
+    ["save-keys"],
+    ["change", "UPDATE user_profile SET offer_screen_tours = 0"],
+    ["change", "DELETE FROM budget; DELETE FROM project_budget; DELETE FROM project_key; UPDATE video_project SET spend_cap_micros = 900000000, spend_cap_kind = 'own'"],
+    ["change", "UPDATE channel SET video_format = 'long', niche = 'sea stories' WHERE name = 'Vozes do Mar'"],
+]
+every_look = false
+window = { width = 1260, height = 780 }
+
+[[journey]]
+id = "approve-by-keyboard"
+about = "Approves an idea with Enter, and opens its video with Enter again"
+
+[[journey.step]]
+do = "Open Ideas"
+click = { name = "Ideas", role = "tabitem" }
+until = [{ shows = { name = "Niche", role = "combobox" } }]
+
+[[journey.step]]
+do = "Edit the second idea"
+click = { name = "Edit", role = "button", nth = 2, pt = "Editar" }
+until = [{ shows = { name = "First line", role = "edit" } }]
+
+[[journey.step]]
+do = "Go back with the keyboard"
+press = "shift+tab"
+only_the_picture = "The ring moves"
+
+[[journey.step]]
+do = "Go back with the keyboard"
+press = "shift+tab"
+only_the_picture = "The ring moves"
+
+[[journey.step]]
+do = "Go back with the keyboard"
+press = "shift+tab"
+only_the_picture = "The ring moves"
+
+[[journey.step]]
+do = "Go back with the keyboard"
+press = "shift+tab"
+only_the_picture = "The ring moves"
+
+[[journey.step]]
+do = "Go back to Approve of the first"
+press = "shift+tab"
+only_the_picture = "The ring is on Approve"
+evidence = [{ check = "Q965.03" }]
+
+[[journey.step]]
+do = "Press Enter"
+press = "enter"
+until = [{ shows = { name = "Open video", pt = "Abrir vídeo", role = "button", within = { name = "The satellite that fell on Canada", role = "group" } } }]
+evidence = [{ check = "Q965.03" }, { check = "Q964.01" }]
+
+[[journey.step]]
+do = "Press Enter again"
+press = "enter"
+until = [{ shows = { starts = "Dossier · ", pt = "Dossiê · ", role = "tabitem" } }]
+evidence = [{ check = "Q965.03" }]
+
+[[journey]]
+id = "approve-with-characters"
+about = "Picks who appears with an instruction not saved, and opens the video"
+
+[[journey.step]]
+do = "Open Ideas"
+click = { name = "Ideas", role = "tabitem" }
+until = [{ shows = { name = "Niche", role = "combobox" } }]
+
+[[journey.step]]
+do = "Approve “The last message from Mars 3”"
+click = { name = "Approve", role = "button", within = { name = "The last message from Mars 3", role = "group" } }
+until = [{ shows = { name = "Open video", pt = "Abrir vídeo", role = "button", within = { name = "The last message from Mars 3", role = "group" } } }]
+
+[[journey.step]]
+do = "Pick Captain Vega"
+click = { name = "+ Captain Vega", role = "button" }
+until = [{ shows = { name = "Instruction for this video", role = "edit" } }]
+evidence = [{ check = "Q964.01" }]
+
+[[journey.step]]
+do = "Fill Instruction for this video"
+fill = { field = { name = "Instruction for this video", role = "edit" }, text = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" }
+until = [{ field = { name = "Instruction for this video", role = "edit" }, is = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" }]
+
+[[journey.step]]
+do = "Open the video with an instruction too long"
+click = { name = "Open video", pt = "Abrir vídeo", role = "button", nth = 1 }
+only_the_picture = "The reason shows at the top of the list"
+evidence = [{ check = "Q964.01" }]
+
+[[journey.step]]
+do = "Fill Instruction for this video"
+fill = { field = { name = "Instruction for this video", role = "edit" }, text = "Shows up only at the end." }
+until = [{ field = { name = "Instruction for this video", role = "edit" }, is = "Shows up only at the end." }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "Open video", pt = "Abrir vídeo", role = "button", nth = 1 }
+until = [{ shows = { name = "Run ahead…", role = "button" } }]
+evidence = [{ check = "Q964.01", expect = [{ query = "SELECT count(*) FROM job WHERE state = 'running'", is = "0" }] }]
+
+[[journey.step]]
+do = "Open who appears"
+click = { name = "Edit", pt = "Editar", role = "button" }
+until = [{ shows = { name = "Instruction for this video", role = "edit" } }]
+evidence = [{ check = "Q964.01", expect = [{ field = { name = "Instruction for this video", role = "edit" }, is = "Shows up only at the end." }] }]
+
+[[journey]]
+id = "idea-video-deleted"
+about = "Approves an idea, deletes its video, and starts another from it"
+
+[[journey.step]]
+do = "Open Ideas"
+click = { name = "Ideas", role = "tabitem" }
+until = [{ shows = { name = "Niche", role = "combobox" } }]
+
+[[journey.step]]
+do = "Approve “Why Skylab came down early”"
+click = { name = "Approve", role = "button", within = { name = "Why Skylab came down early", role = "group" } }
+until = [{ shows = { name = "Open video", pt = "Abrir vídeo", role = "button", within = { name = "Why Skylab came down early", role = "group" } } }]
+evidence = [{ check = "Q964.01" }]
+
+[[journey.step]]
+do = "Open its video"
+click = { name = "Open video", pt = "Abrir vídeo", role = "button", nth = 1 }
+until = [{ shows = { name = "Run ahead…", role = "button" } }]
+
+[[journey.step]]
+do = "Open its menu"
+click = { name = "More actions", role = "button" }
+until = [{ shows = { name = "Delete…", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Press Delete"
+click = { name = "Delete…", role = "menuitem" }
+until = [{ shows = { name = "Cancel", role = "button" } }]
+
+[[journey.step]]
+do = "Type its name"
+type = "Why Skylab came down early"
+only_the_picture = "The name is typed"
+
+[[journey.step]]
+do = "Delete it"
+click = { name = "Delete", role = "button" }
+until = [{ query = "SELECT count(*) FROM video_project WHERE title = 'Why Skylab came down early'", is = "0" }]
+
+[[journey.step]]
+do = "Open Ideas"
+click = { name = "Ideas", role = "tabitem" }
+until = [{ shows = { name = "Niche", role = "combobox" } }]
+
+[[journey.step]]
+do = "Show the card of the idea"
+hover = { name = "Start a video", pt = "Começar um vídeo", role = "button" }
+only_the_picture = "The page rolls to it"
+evidence = [{ check = "Q964.03", expect = [{ hides = { name = "Open video", pt = "Abrir vídeo", role = "button", within = { name = "Why Skylab came down early", role = "group" } } }] }]
+
+[[journey.step]]
+do = "Start another video"
+click = { name = "Start a video", pt = "Começar um vídeo", role = "button" }
+until = [{ shows = { name = "Open video", pt = "Abrir vídeo", role = "button", within = { name = "Why Skylab came down early", role = "group" } } }]
+evidence = [{ check = "Q964.01" }]
+
+[[journey]]
+id = "own-idea-approved"
+about = "Adds an idea for the other channel and one for this, and approves it"
+
+[[journey.step]]
+do = "Open Ideas"
+click = { name = "Ideas", role = "tabitem" }
+until = [{ shows = { name = "Niche", role = "combobox" } }]
+
+[[journey.step]]
+do = "Open the form"
+click = { name = "Write my own idea", role = "button" }
+until = [{ shows = { name = "Add the idea", role = "button" } }]
+evidence = [{ check = "S12.233" }]
+
+[[journey.step]]
+do = "Look at its button"
+hover = { name = "Add the idea", role = "button" }
+only_the_picture = "The form rolls to it where it was not on screen"
+
+[[journey.step]]
+do = "Open its channels"
+click = { name = "Channel", role = "combobox", nth = 2 }
+until = [{ shows = { name = "Vozes do Mar", role = "text" } }]
+
+[[journey.step]]
+do = "Pick Vozes do Mar"
+click = { name = "Vozes do Mar", role = "text" }
+until = [{ hides = { name = "Vozes do Mar", role = "text" } }]
+evidence = [{ check = "S12.233" }]
+
+[[journey.step]]
+do = "Fill Title"
+fill = { field = { name = "Title", role = "edit" }, text = "The ship that came home twice" }
+until = [{ field = { name = "Title", role = "edit" }, is = "The ship that came home twice" }]
+
+[[journey.step]]
+do = "Add it"
+click = { name = "Add the idea", role = "button" }
+until = [{ hides = { name = "Add the idea", role = "button" } }]
+evidence = [
+    { check = "Q859.06", expect = [{ query = "SELECT video_format FROM theme WHERE title = 'The ship that came home twice'", is = "long" }] },
+    { check = "S12.233", expect = [{ query = "SELECT video_format FROM theme WHERE title = 'The ship that came home twice'", is = "long" }] },
+]
+
+[[journey.step]]
+do = "Open the channels"
+click = { name = "Channel", role = "combobox" }
+until = [{ shows = { name = "Vozes do Mar", role = "text" } }]
+
+[[journey.step]]
+do = "Pick Vozes do Mar"
+click = { name = "Vozes do Mar", role = "text" }
+until = [{ hides = { name = "Vozes do Mar", role = "text" } }]
+
+[[journey.step]]
+do = "Approve “The ship that came home twice”"
+click = { name = "Approve", role = "button", within = { name = "The ship that came home twice", role = "group" } }
+until = [{ shows = { name = "Open video", pt = "Abrir vídeo", role = "button", within = { name = "The ship that came home twice", role = "group" } } }]
+evidence = [{ check = "S12.233" }, { check = "S12.234" }]
+
+[[journey.step]]
+do = "Open its video"
+click = { name = "Open video", pt = "Abrir vídeo", role = "button", nth = 1 }
+until = [{ shows = { name = "Run ahead…", role = "button" } }]
+evidence = [{ check = "S12.233" }]
+
+[[journey.step]]
+do = "Open its settings"
+click = { name = "Edit", role = "button", pt = "Editar" }
+until = [{ shows = { name = "Cap", role = "edit" } }]
+
+[[journey.step]]
+do = "Show its cap"
+hover = { name = "Cap", role = "edit" }
+only_the_picture = "The settings roll to it"
+evidence = [{ check = "S7.157", expect = [{ field = { name = "Cap", role = "edit" }, is = "20.00" }] }]
+
+[[journey]]
+id = "caps-by-format"
+about = "Opens the settings of a Short and of a long video: the cap each has"
+
+[[journey.step]]
+do = "Open Ideas"
+click = { name = "Ideas", role = "tabitem" }
+until = [{ shows = { name = "Niche", role = "combobox" } }]
+
+[[journey.step]]
+do = "Approve “The thirteen who never flew”"
+click = { name = "Approve", role = "button", within = { name = "The thirteen who never flew", role = "group" } }
+until = [{ shows = { name = "Open video", pt = "Abrir vídeo", role = "button", within = { name = "The thirteen who never flew", role = "group" } } }]
+
+[[journey.step]]
+do = "Open its video"
+click = { name = "Open video", pt = "Abrir vídeo", role = "button", nth = 1 }
+until = [{ shows = { name = "Run ahead…", role = "button" } }]
+
+[[journey.step]]
+do = "Open its settings"
+click = { name = "Edit", role = "button", pt = "Editar" }
+until = [{ shows = { name = "Cap", role = "edit" } }]
+
+[[journey.step]]
+do = "Show its cap"
+hover = { name = "Cap", role = "edit" }
+only_the_picture = "The settings roll to it"
+evidence = [{ check = "S7.157", expect = [{ field = { name = "Cap", role = "edit" }, is = "5.00" }] }]
+
+[[journey.step]]
+do = "Open “Format”"
+click = { name = "Format", role = "combobox" }
+until = [{ shows = { name = "Long", role = "text" } }]
+
+[[journey.step]]
+do = "Pick “Long”"
+click = { name = "Long", role = "text" }
+until = [{ hides = { name = "Long", role = "text" } }, { field = { name = "Cap", role = "edit" }, is = "20.00" }]
+
+[[journey.step]]
+do = "Show its cap again"
+hover = { name = "Cap", role = "edit" }
+only_the_picture = "The settings roll to it"
+evidence = [{ check = "S7.157", expect = [{ field = { name = "Cap", role = "edit" }, is = "20.00" }] }]

@@ -984,6 +984,14 @@ impl ProjectsScreen {
             },
         ));
         let dossier_media = dossier.read(cx).media().clone();
+        subscriptions.push(cx.subscribe_in(
+            &dossier_media,
+            window,
+            |this, _, _: &DossierChanged, window, cx| {
+                this.load(window, cx);
+                cx.notify();
+            },
+        ));
         subscriptions.push(
             cx.subscribe(&dossier_media, |this, _, event: &PickExcerpt, cx| {
                 if let Some(project) = this.project {
@@ -1745,6 +1753,8 @@ impl ProjectsScreen {
                 // Why a button of the other stage did nothing stays there.
                 let bardo = self.bardo.read(cx);
                 self.error = (self.error).filter(|error| bardo.ways_out(*error).is_empty());
+                self.scenes_error =
+                    (self.scenes_error).filter(|error| bardo.ways_out(*error).is_empty());
             }
             let opened = self.stage != stage && stage == Stage::Publish;
             self.led_to.forget();

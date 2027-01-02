@@ -1,0 +1,40 @@
+about = "The address of a source opens in the browser, and nothing else does"
+seed = "showcase"
+prepare = [["save-keys"], ["change", "UPDATE user_profile SET offer_screen_tours = 0"]]
+every_look = false
+window = { width = 1260, height = 780 }
+
+[[journey]]
+id = "source-opened"
+about = "Opens the source of an entry"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “The probe that never came back”"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Press the words of the entry"
+click = { role = "group", starts = "The craft had travelled", at = [0.3, 0.2] }
+nothing_happens = "the words of an entry open nothing"
+evidence = [{ check = "S12.448" }]
+
+[[journey.step]]
+do = "Open its source"
+click = { name = "https://example.org/archive/mission", role = "hyperlink" }
+until = [{ opened = "example.org/archive/mission" }]
+within = 30
+evidence = [{ check = "S12.448", screen = true }]

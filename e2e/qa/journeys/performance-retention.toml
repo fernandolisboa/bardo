@@ -1,0 +1,322 @@
+about = "Where viewers leave, on the timeline of the editor, on Publish and on Performance"
+seed = "showcase"
+every_look = false
+window = { width = 1260, height = 780 }
+prepare = [
+    ["save-keys"],
+    ["change", "UPDATE user_profile SET offer_screen_tours = 0"],
+    ["change", "DELETE FROM budget; DELETE FROM project_budget; DELETE FROM project_key; UPDATE video_project SET spend_cap_micros = 900000000, spend_cap_kind = 'own'"],
+    ["change", "UPDATE publication SET account_id = (SELECT id FROM network_account WHERE network = 'youtube'); UPDATE publication SET posted_at = (unixepoch() - 86400) * 1000 WHERE post_id = 'e2eArchive3'"],
+    ["render", "youtube"],
+    ["connect", "youtube"],
+]
+cassettes = ["youtube-own-channel", "youtube-posts", "youtube-video-money", "youtube-video-retention"]
+
+[[journey]]
+id = "no-curve-yet"
+about = "The editor of a video with no post has no curve"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “The probe that never came back”"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Edit"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [{ shows = { name = "Undo", role = "button" } }, { hides = { starts = "Light copies ", role = "button" } }]
+within = 240
+
+[[journey.step]]
+do = "Point at Retention"
+hover = { name = "Retention", role = "button" }
+until = [{ shows = { role = "tooltip" } }]
+evidence = [{ check = "S11.34", expect = [{ off = { name = "Retention", role = "button" } }] }]
+
+[[journey.step]]
+do = "Leave the editor"
+click = { name = "Videos", role = "button", nth = 1 }
+until = [{ hides = { name = "Undo", role = "button" } }]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Give it a post of yesterday"
+harness = [
+    "change",
+    "INSERT INTO publication (id, project_id, network, profile_id, account_id, render_id, kind, post_id, url, posted_at, linked_at) SELECT lower(hex(randomblob(4)) || '-' || hex(randomblob(2)) || '-4' || substr(hex(randomblob(2)), 2) || '-8' || substr(hex(randomblob(2)), 2) || '-' || hex(randomblob(6))), v.id, a.network, a.profile_id, a.id, (SELECT render_id FROM publication LIMIT 1), 'manual', 'e2eProbe001', 'https://www.youtube.com/watch?v=e2eProbe001', (unixepoch() - 1 * 86400) * 1000, (unixepoch() - 1 * 86400) * 1000 FROM video_project v, network_account a WHERE v.title LIKE 'The probe%' AND a.network = 'youtube' AND a.handle = 'spacearchives'; UPDATE network_connection SET status = 'reconnect_needed'",
+]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “The probe that never came back”"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Edit"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [{ shows = { name = "Undo", role = "button" } }, { hides = { starts = "Light copies ", role = "button" } }]
+within = 240
+
+[[journey.step]]
+do = "Point at Retention again"
+hover = { name = "Retention", role = "button" }
+until = [{ shows = { role = "tooltip" } }]
+evidence = [{ check = "S11.34", expect = [{ off = { name = "Retention", role = "button" } }] }]
+
+[[journey.step]]
+do = "Leave the editor"
+click = { name = "Videos", role = "button", nth = 1 }
+until = [{ hides = { name = "Undo", role = "button" } }]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Take the post away"
+harness = [
+    "change",
+    "DELETE FROM publication WHERE post_id = 'e2eProbe001'; UPDATE network_connection SET status = 'connected'",
+]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+
+[[journey]]
+id = "post-and-curve"
+about = "Links the post of a Short, and sees where its viewers leave on Publish and on the timeline"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “The probe that never came back”"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" }
+until = [{ chosen = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Export it"
+click = { name = "Export", role = "button" }
+until = [{ shows = { name = "Mark as posted", role = "button" } }]
+within = 30
+
+[[journey.step]]
+do = "Paste the link"
+fill = { field = { name = "Paste the post's link", role = "edit" }, text = "https://youtu.be/e2eProbe001?si=Xk3e2e" }
+only_the_picture = "The field holds the link"
+
+[[journey.step]]
+do = "Mark it as posted"
+click = { name = "Mark as posted", role = "button" }
+until = [{ shows = { name = "Unlink", role = "button" } }]
+within = 30
+evidence = [{ check = "S11.06" }, { check = "S12.780" }, { check = "S11.09" }]
+
+[[journey.step]]
+do = "Show its numbers"
+wheel = { over = { name = "Unlink", role = "button" }, notches = -60 }
+only_the_picture = "The page rolls to them"
+evidence = [{ check = "S11.07" }, { check = "S11.09" }, { check = "S11.40" }, { check = "S12.780" }]
+
+[[journey.step]]
+do = "Open the help"
+click = { name = "Help", pt = "Ajuda", role = "button" }
+until = [{ shows = { name = "User guide", role = "button" } }]
+evidence = [{ check = "S12.780" }]
+
+[[journey.step]]
+do = "Show the sentences of the figures"
+wheel = { over = { name = "More in the guide", role = "button", nth = 1 }, notches = -3 }
+only_the_picture = "The sentences roll inside the menu"
+evidence = [{ check = "S12.780" }]
+
+[[journey.step]]
+do = "Show the sentences that come next"
+wheel = { over = { role = "window", at = [0.87, 0.27] }, notches = -4 }
+only_the_picture = "They roll inside the menu"
+evidence = [{ check = "S12.780" }]
+
+[[journey.step]]
+do = "Show the last of them"
+wheel = { over = { role = "window", at = [0.87, 0.27] }, notches = -60 }
+only_the_picture = "They roll to the end"
+evidence = [{ check = "S12.780" }]
+
+[[journey.step]]
+do = "Close the help"
+press = "escape"
+until = [{ hides = { name = "User guide", role = "button" } }]
+
+[[journey.step]]
+do = "Press Show in editor"
+click = { name = "Show in editor", role = "button" }
+until = [{ chosen = { name = "Retention", role = "button" } }]
+within = 30
+evidence = [{ check = "S11.40" }, { check = "S11.35" }]
+
+[[journey.step]]
+do = "Move the playhead away"
+press = "end"
+only_the_picture = "The playhead is at the end"
+
+[[journey.step]]
+do = "Click the drop in the list"
+click = { name = "1. 0:00–0:01", role = "radiobutton" }
+only_the_picture = "The playhead is at its start, and it is outlined"
+evidence = [{ check = "S11.35" }]
+
+[[journey.step]]
+do = "Turn the cut suggestions on"
+click = { name = "AI cut suggestions", role = "button" }
+until = [{ chosen = { name = "AI cut suggestions", role = "button" } }]
+evidence = [{ check = "S11.36" }]
+
+[[journey.step]]
+do = "Turn Retention on again"
+click = { name = "Retention", role = "button" }
+until = [{ chosen = { name = "Retention", role = "button" } }]
+evidence = [{ check = "S11.36" }]
+
+[[journey.step]]
+do = "Leave the editor"
+click = { name = "Videos", role = "button", nth = 1 }
+until = [{ hides = { name = "Undo", role = "button" } }]
+
+[[journey.step]]
+do = "Open Performance"
+click = { name = "Performance", role = "tabitem" }
+until = [{ chosen = { name = "Performance", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Pick “The probe that never came back”"
+click = { name = "The probe that never came back", role = "listitem", nth = 1 }
+until = [{ chosen = { name = "The probe that never came back", role = "listitem", nth = 1 } }]
+evidence = [{ check = "S11.38" }]
+
+[[journey.step]]
+do = "Show where its viewers leave"
+hover = { name = "Show in editor", role = "button" }
+only_the_picture = "The page rolls to it"
+evidence = [{ check = "S11.38" }]
+
+[[journey.step]]
+do = "Press Show in editor there"
+click = { name = "Show in editor", role = "button" }
+until = [{ chosen = { name = "Retention", role = "button" } }]
+within = 30
+evidence = [{ check = "S11.38" }]
+
+[[journey.step]]
+do = "Press Review & render"
+click = { name = "Review & render", role = "button" }
+until = [{ chosen = { starts = "Render · ", pt = "Render · ", role = "tabitem" } }]
+within = 30
+evidence = [{ check = "S11.38" }]
+
+[[journey.step]]
+do = "Open Edit"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [{ shows = { name = "Undo", role = "button" } }]
+
+[[journey.step]]
+do = "Turn Retention on once more"
+click = { name = "Retention", role = "button" }
+until = [{ chosen = { name = "Retention", role = "button" } }]
+
+[[journey.step]]
+do = "Turn the ducking off"
+click = { name = "Duck music under narration", role = "button" }
+only_the_picture = "The button turns"
+evidence = [{ check = "S11.37" }, { check = "S11.35" }]
+
+[[journey.step]]
+do = "Pick a clip"
+click = { name = "Scene 3", role = "listitem" }
+until = [{ chosen = { name = "Scene 3", role = "listitem" } }]
+
+[[journey.step]]
+do = "Take it off the cut"
+press = "delete"
+until = [{ hides = { name = "Scene 3", role = "listitem" } }]
+evidence = [{ check = "S11.37" }]
+
+[[journey.step]]
+do = "Undo it"
+press = "ctrl+z"
+until = [{ shows = { name = "Scene 3", role = "listitem" } }]
+evidence = [{ check = "S11.37" }]
+
+[[journey.step]]
+do = "Pick it again"
+click = { name = "Scene 3", role = "listitem" }
+until = [{ chosen = { name = "Scene 3", role = "listitem" } }]
+
+[[journey.step]]
+do = "Take it off the cut again"
+press = "delete"
+until = [{ hides = { name = "Scene 3", role = "listitem" } }]
+
+[[journey.step]]
+do = "Leave the editor"
+click = { name = "Videos", role = "button", nth = 1 }
+until = [{ hides = { name = "Undo", role = "button" } }]
+
+[[journey.step]]
+do = "Open Performance"
+click = { name = "Performance", role = "tabitem" }
+until = [{ chosen = { name = "Performance", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Show where viewers leave"
+hover = { name = "Show in editor", role = "button" }
+only_the_picture = "The page rolls to it"
+evidence = [{ check = "S11.39" }]

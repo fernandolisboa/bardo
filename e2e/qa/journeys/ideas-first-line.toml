@@ -1,0 +1,92 @@
+about = "Ideas: with no first line, and from what the channel's videos did"
+seed = "showcase"
+prepare = [
+    ["save-keys"],
+    ["change", "UPDATE user_profile SET offer_screen_tours = 0"],
+    ["change", "DELETE FROM budget; DELETE FROM project_budget; DELETE FROM project_key; UPDATE video_project SET spend_cap_micros = 900000000, spend_cap_kind = 'own'"],
+]
+every_look = false
+window = { width = 1260, height = 780 }
+cassettes = ["claude-ideas-one-mute:1", "claude-ideas-learned:1", "jev-ideas-one-mute:1", "jev-ideas", "jev-ideas-few"]
+
+[[journey]]
+id = "ideas-mute"
+about = "An idea with no first line is asked one thing less, until one is typed"
+
+[[journey.step]]
+do = "Open Ideas"
+click = { name = "Ideas", role = "tabitem" }
+until = [{ shows = { name = "Niche", role = "combobox" } }]
+
+[[journey.step]]
+do = "Press Suggest ideas"
+click = { starts = "Suggest ideas · ", pt = "Sugerir ideias · ", role = "button" }
+until = [{ asked = "claude-ideas-one-mute" }, { asked = "jev-ideas-one-mute" }]
+within = 40
+evidence = [{ check = "Q859.02" }, { check = "S11.31" }]
+
+[[journey.step]]
+do = "Show the card with no first line"
+hover = { name = "Approve", role = "button", within = { name = "The dog they told us had come home", role = "group" } }
+only_the_picture = "The page rolls to it"
+evidence = [{ check = "Q859.02" }]
+
+[[journey.step]]
+do = "Open its details"
+click = { name = "Details", role = "button", within = { name = "The dog they told us had come home", role = "group" } }
+only_the_picture = "The details open"
+evidence = [{ check = "Q859.02" }]
+
+[[journey.step]]
+do = "Close the details"
+press = "escape"
+only_the_picture = "They close"
+
+[[journey.step]]
+do = "Edit it"
+click = { name = "Edit", role = "button", within = { name = "The dog they told us had come home", role = "group" }, pt = "Editar" }
+until = [{ shows = { name = "First line", role = "edit" } }]
+evidence = [{ check = "Q859.02" }]
+
+[[journey.step]]
+do = "Fill First line"
+fill = { field = { name = "First line", role = "edit" }, text = "For forty-five years, the world was told a lie about a dog." }
+until = [{ field = { name = "First line", role = "edit" }, is = "For forty-five years, the world was told a lie about a dog." }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save", role = "button" }
+until = [{ hides = { name = "First line", role = "edit" } }]
+evidence = [{ check = "Q859.02", expect = [{ query = "SELECT count(*) FROM theme WHERE title LIKE 'The dog they%' AND hook_score IS NOT NULL", is = "0" }] }]
+
+[[journey.step]]
+do = "Press Rank again"
+click = { starts = "Rank again · ", pt = "Classificar de novo · ", role = "button" }
+until = [{ query = "SELECT count(*) FROM theme WHERE title LIKE 'The dog they%' AND hook_score IS NOT NULL", is = "1" }]
+within = 40
+
+[[journey.step]]
+do = "Show it ranked"
+hover = { name = "Approve", role = "button", within = { name = "The dog they told us had come home", role = "group" } }
+only_the_picture = "The page rolls to it"
+evidence = [{ check = "Q859.02" }, { check = "S11.31" }]
+
+[[journey]]
+id = "ideas-learned"
+about = "Suggests from what the channel's videos did, and drops the copies"
+
+[[journey.step]]
+do = "Open Ideas"
+click = { name = "Ideas", role = "tabitem" }
+until = [{ shows = { name = "Niche", role = "combobox" } }]
+evidence = [{ check = "Q860.02" }]
+
+[[journey.step]]
+do = "Press Suggest ideas"
+click = { starts = "Suggest ideas · ", pt = "Sugerir ideias · ", role = "button" }
+until = [
+    { asked = "claude-ideas-learned" },
+    { query = "SELECT state FROM job WHERE kind = 'theme_suggestion' ORDER BY rowid DESC LIMIT 1", is = "done" },
+]
+within = 40
+evidence = [{ check = "Q860.01", expect = [{ query = "SELECT count(*) FROM theme WHERE title = 'Voices from Apollo 13'", is = "1" }] }]

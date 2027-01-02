@@ -1,0 +1,194 @@
+about = "With OpenAI writing and no key, what asks for a key names OpenAI"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [
+    ["change", "UPDATE user_profile SET offer_screen_tours = 0"],
+    ["change", "UPDATE user_profile SET text_provider = 'openai'"],
+    ["change", "DELETE FROM project_key"],
+]
+
+[[journey]]
+id = "openai-asked-for"
+about = "Asks for ideas, a script and an answer with no key of OpenAI"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Ideas”"
+type = "Ideas"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Ideas" }]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Ideias”"
+type = "Ideias"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Ideias" }]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Open Ideas"
+press = "enter"
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { name = "Details", role = "button", nth = 1 } },
+]
+
+[[journey.step]]
+do = "Open the side panel"
+click = { name = "Suggest ideas…", role = "button" }
+until = [{ shows = { name = "Niche", role = "combobox" } }]
+only_in = ["narrow"]
+
+[[journey.step]]
+do = "Press Suggest ideas"
+click = { starts = "Suggest ideas · ", pt = "Sugerir ideias · ", role = "button" }
+until = [{ shows = { name = "Open Keys and plans", role = "button" } }]
+evidence = [{ check = "S12.890", look = true }]
+
+[[journey.step]]
+do = "Close the side panel"
+click = { name = "Suggest ideas…", role = "button" }
+until = [{ hides = { name = "Niche", role = "combobox" } }]
+only_in = ["narrow"]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The probe that never came back”"
+type = "The probe that never came back"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "The probe that never came back" }]
+
+[[journey.step]]
+do = "Open The probe that never came back"
+press = "enter"
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open Script"
+click = { starts = "Script · ", pt = "Roteiro · ", role = "tabitem" }
+until = [{ chosen = { starts = "Script · ", pt = "Roteiro · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Press Regenerate"
+click = { starts = "Regenerate · ", pt = "Gerar de novo · ", role = "button" }
+until = [{ shows = { name = "Open Keys and plans", role = "button" } }]
+evidence = [{ check = "S12.890", look = true }]
+
+[[journey.step]]
+do = "Open the Ask panel"
+press = "ctrl+f1"
+until = [{ shows = { name = "Search or ask", role = "edit" } }]
+
+[[journey.step]]
+do = "Ask something"
+fill = { field = { name = "Search or ask", role = "edit" }, text = "how do I make a video?" }
+only_the_picture = "What asking needs shows"
+evidence = [{ check = "S12.890", look = true }]
+
+[[journey]]
+id = "claude-asked-for"
+about = "Lets Claude write again, and asks for the same with no key of Claude"
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Let Claude write"
+harness = ["change", "UPDATE user_profile SET text_provider = 'claude'"]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Ideas”"
+type = "Ideas"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Ideas" }]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Ideias”"
+type = "Ideias"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Ideias" }]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Open Ideas"
+press = "enter"
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { name = "Details", role = "button", nth = 1 } },
+]
+
+[[journey.step]]
+do = "Open the side panel"
+click = { name = "Suggest ideas…", role = "button" }
+until = [{ shows = { name = "Niche", role = "combobox" } }]
+only_in = ["narrow"]
+
+[[journey.step]]
+do = "Press Suggest ideas"
+click = { starts = "Suggest ideas · ", pt = "Sugerir ideias · ", role = "button" }
+until = [{ shows = { name = "Open Keys and plans", role = "button" } }]
+evidence = [{ check = "S12.890", look = true }]
+
+[[journey.step]]
+do = "Close the side panel"
+click = { name = "Suggest ideas…", role = "button" }
+until = [{ hides = { name = "Niche", role = "combobox" } }]
+only_in = ["narrow"]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The probe that never came back”"
+type = "The probe that never came back"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "The probe that never came back" }]
+
+[[journey.step]]
+do = "Open The probe that never came back"
+press = "enter"
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open Script"
+click = { starts = "Script · ", pt = "Roteiro · ", role = "tabitem" }
+until = [{ chosen = { starts = "Script · ", pt = "Roteiro · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Press Regenerate"
+click = { starts = "Regenerate · ", pt = "Gerar de novo · ", role = "button" }
+until = [{ shows = { name = "Open Keys and plans", role = "button" } }]
+evidence = [{ check = "S12.890", look = true }]
+
+[[journey.step]]
+do = "Open the Ask panel"
+press = "ctrl+f1"
+until = [{ shows = { name = "Search or ask", role = "edit" } }]
+
+[[journey.step]]
+do = "Ask something"
+fill = { field = { name = "Search or ask", role = "edit" }, text = "how do I make a video?" }
+only_the_picture = "What asking needs shows"
+evidence = [{ check = "S12.890", look = true }]

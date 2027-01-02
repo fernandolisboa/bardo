@@ -1,0 +1,99 @@
+about = "Performance: YouTube's posts with the public numbers alone"
+seed = "showcase"
+prepare = [["save-keys"], ["change", "UPDATE user_profile SET offer_screen_tours = 0"]]
+every_look = false
+window = { width = 1260, height = 780 }
+cassettes = ["youtube-posts-one-gone:1", "youtube-posts"]
+
+[[journey]]
+id = "public"
+about = "A post not found, one that hides its likes, and the next sync"
+
+[[journey.step]]
+do = "Open Performance"
+click = { name = "Performance", role = "tabitem" }
+until = [{ shows = { name = "Sync now", role = "button" } }]
+within = 30
+evidence = [{ check = "S12.776" }, { check = "S11.12" }]
+
+[[journey.step]]
+do = "Press Sync now"
+click = { name = "Sync now", role = "button" }
+until = [{ asked = "youtube-posts-one-gone", times = 1 }, { shows = { name = "Sync now", role = "button" } }]
+within = 40
+
+[[journey.step]]
+do = "Pick “The station that fell on Australia”"
+click = { name = "The station that fell on Australia", role = "listitem", nth = 1 }
+until = [{ chosen = { name = "The station that fell on Australia", role = "listitem", nth = 1 } }]
+evidence = [
+    { check = "S11.04", expect = [{ query = "SELECT missing_since IS NULL FROM publication WHERE post_id = 'e2eArchive2'", is = "0" }] },
+    { check = "S12.779", expect = [{ query = "SELECT missing_since IS NULL FROM publication WHERE post_id = 'e2eArchive2'", is = "0" }] },
+]
+
+[[journey.step]]
+do = "Show all its figures"
+wheel = { over = { name = "Sync now", role = "button" }, notches = -30 }
+only_the_picture = "The page rolls"
+evidence = [{ check = "S11.04" }]
+
+[[journey.step]]
+do = "Go back to the top"
+wheel = { over = { name = "Open post", role = "button" }, notches = 40 }
+only_the_picture = "The page rolls back"
+
+[[journey.step]]
+do = "Pick “The cosmonaut who was erased”"
+click = { name = "The cosmonaut who was erased", role = "listitem", nth = 1 }
+until = [{ chosen = { name = "The cosmonaut who was erased", role = "listitem", nth = 1 } }]
+evidence = [{ check = "S11.03" }, { check = "S12.778" }]
+
+[[journey.step]]
+do = "Show all its figures"
+wheel = { over = { name = "Sync now", role = "button" }, notches = -30 }
+only_the_picture = "The page rolls"
+evidence = [{ check = "S11.03" }, { check = "S12.778" }]
+
+[[journey.step]]
+do = "Open the help"
+click = { name = "Help", pt = "Ajuda", role = "button" }
+until = [{ shows = { name = "User guide", role = "button" } }]
+evidence = [{ check = "S12.776" }, { check = "S12.778" }]
+
+[[journey.step]]
+do = "Show the last sentences"
+wheel = { over = { name = "More in the guide", role = "button", nth = 1 }, notches = -3 }
+only_the_picture = "The sentences roll inside the menu"
+evidence = [{ check = "S12.778" }, { check = "S11.03" }]
+
+[[journey.step]]
+do = "Show the sentences that come next"
+wheel = { over = { role = "window", at = [0.87, 0.27] }, notches = -2 }
+only_the_picture = "They roll inside the menu"
+evidence = [{ check = "S12.776" }, { check = "S12.778" }]
+
+[[journey.step]]
+do = "Show the last of them"
+wheel = { over = { role = "window", at = [0.87, 0.27] }, notches = -60 }
+only_the_picture = "They roll to the end"
+evidence = [{ check = "S12.776" }, { check = "S12.778" }]
+
+[[journey.step]]
+do = "Close the help"
+press = "escape"
+until = [{ hides = { name = "User guide", role = "button" } }]
+
+[[journey.step]]
+do = "Pick “The station that fell on Australia”"
+click = { name = "The station that fell on Australia", role = "listitem", nth = 1 }
+until = [{ chosen = { name = "The station that fell on Australia", role = "listitem", nth = 1 } }]
+
+[[journey.step]]
+do = "Press Sync now"
+click = { name = "Sync now", role = "button" }
+until = [
+    { asked = "youtube-posts", times = 1 },
+    { query = "SELECT missing_since IS NULL FROM publication WHERE post_id = 'e2eArchive2'", is = "1" },
+]
+within = 40
+evidence = [{ check = "S11.04" }]

@@ -1,0 +1,580 @@
+about = "Settings: the dossier's depth, the media banks, Firecrawl's key and what the policy says"
+seed = "showcase"
+prepare = [
+    ["save-keys"],
+    ["change", "UPDATE user_profile SET offer_screen_tours = 0"],
+    ["remove-keys", "firecrawl"],
+    ["change", "UPDATE channel SET research_depth = NULL"],
+]
+every_look = false
+window = { width = 1260, height = 780 }
+first_look = true
+cassettes = [
+    "commons-pictures:1",
+    "commons-footage:1",
+    "openverse-search:1",
+    "nasa-search:1",
+    "openverse-search-not-sent",
+    "nasa-search-not-sent",
+    "firecrawl-key-check",
+]
+
+[[journey]]
+id = "depth-of-research"
+about = "The depth in Settings, and a channel with its own"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Settings dossier”"
+type = "Settings dossier"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Settings dossier" }]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Configurações dossiê”"
+type = "Configurações dossiê"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Configurações dossiê" }]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Open Settings dossier"
+press = "enter"
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { chosen = { starts = "Full · ", role = "button" } },
+]
+evidence = [{ check = "S12.457" }]
+
+[[journey.step]]
+do = "Pick Exhaustive"
+click = { starts = "Exhaustive · ", role = "button" }
+until = [{ chosen = { starts = "Exhaustive · ", role = "button" } }]
+evidence = [{ check = "S12.457", expect = [{ query = "SELECT research_depth FROM user_profile", is = "exhaustive" }] }]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Open it again"
+bardo = "open"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Settings dossier”"
+type = "Settings dossier"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Settings dossier" }]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Configurações dossiê”"
+type = "Configurações dossiê"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Configurações dossiê" }]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Open Settings dossier"
+press = "enter"
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { chosen = { starts = "Exhaustive · ", role = "button" } },
+]
+evidence = [{ check = "S12.457" }]
+
+[[journey.step]]
+do = "Put Full back"
+click = { starts = "Full · ", role = "button" }
+until = [{ chosen = { starts = "Full · ", role = "button" } }]
+
+[[journey.step]]
+do = "Open Channels"
+click = { name = "Open Channels", role = "button" }
+until = [{ chosen = { name = "Space Archives", role = "listitem" } }]
+evidence = [{ check = "S12.459" }]
+
+[[journey.step]]
+do = "Pick Exhaustive for the channel"
+click = { starts = "Exhaustive · ", role = "button", within = { name = "Dossier research depth", role = "group" } }
+until = [{ chosen = { starts = "Exhaustive · ", role = "button", within = { name = "Dossier research depth", role = "group" } } }]
+evidence = [{ check = "S12.459" }]
+
+[[journey.step]]
+do = "Save the channel"
+click = { name = "Save changes", role = "button" }
+until = [{ off = { name = "Save changes", role = "button" } }]
+evidence = [{ check = "S12.459", expect = [{ query = "SELECT research_depth FROM channel WHERE name = 'Space Archives'", is = "exhaustive" }] }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Settings dossier”"
+type = "Settings dossier"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Settings dossier" }]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Configurações dossiê”"
+type = "Configurações dossiê"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Configurações dossiê" }]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Open Settings dossier"
+press = "enter"
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { chosen = { starts = "Full · ", role = "button" } },
+]
+evidence = [{ check = "S12.459" }]
+
+[[journey.step]]
+do = "Open Channels again"
+click = { name = "Open Channels", role = "button" }
+until = [{ chosen = { name = "Space Archives", role = "listitem" } }]
+evidence = [{ check = "S12.459" }]
+
+[[journey.step]]
+do = "Pick As in Settings"
+click = { name = "As in Settings", role = "button", within = { name = "Dossier research depth", role = "group" } }
+until = [{ chosen = { name = "As in Settings", role = "button", within = { name = "Dossier research depth", role = "group" } } }]
+evidence = [{ check = "S12.459" }]
+
+[[journey.step]]
+do = "Save it again"
+click = { name = "Save changes", role = "button" }
+until = [{ off = { name = "Save changes", role = "button" } }]
+evidence = [{ check = "S12.459", expect = [{ query = "SELECT count(*) FROM channel WHERE research_depth IS NOT NULL", is = "0" }] }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Settings dossier”"
+type = "Settings dossier"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Settings dossier" }]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Configurações dossiê”"
+type = "Configurações dossiê"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Configurações dossiê" }]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Open Settings dossier"
+press = "enter"
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { chosen = { starts = "Full · ", role = "button" } },
+]
+evidence = [{ check = "S12.459" }]
+
+[[journey.step]]
+do = "Read the privacy policy"
+click = { name = "Read the privacy policy", role = "button" }
+until = [{ shows = { name = "What is sent, and to whom", role = "button" } }]
+evidence = [{ check = "S12.457" }]
+
+[[journey]]
+id = "banks-answer"
+about = "The banks in Settings, tested with the network and without it"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Media banks”"
+type = "Media banks"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Media banks" }]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Acervos de mídia”"
+type = "Acervos de mídia"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Acervos de mídia" }]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Open Media banks"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { name = "Pixabay", role = "group" } }]
+evidence = [{ check = "S12.514" }]
+
+[[journey.step]]
+do = "Try to tick Pexels"
+click = { name = "Search this bank", role = "checkbox", within = { name = "Pexels", role = "group" } }
+nothing_happens = "a bank with no key cannot be searched"
+evidence = [{ check = "S12.514" }]
+
+[[journey.step]]
+do = "Show the rest of the banks"
+wheel = { over = { role = "window", at = [0.6, 0.7] }, notches = -6 }
+only_the_picture = "The page rolls"
+evidence = [{ check = "S12.514" }]
+
+[[journey.step]]
+do = "Show the first again"
+wheel = { over = { role = "window", at = [0.6, 0.7] }, notches = 10 }
+only_the_picture = "The page rolls"
+
+[[journey.step]]
+do = "Test Wikimedia Commons"
+click = { name = "Test search", role = "button", within = { name = "Wikimedia Commons", role = "group" } }
+until = [{ asked = "commons-pictures" }]
+within = 30
+evidence = [{ check = "S12.515", video = true }]
+
+[[journey.step]]
+do = "Test Openverse"
+click = { name = "Test search", role = "button", within = { name = "Openverse", role = "group" } }
+until = [{ asked = "openverse-search" }]
+within = 30
+evidence = [{ check = "S12.515", video = true }]
+
+[[journey.step]]
+do = "Test NASA"
+click = { name = "Test search", role = "button", within = { name = "NASA Image and Video Library", role = "group" } }
+until = [{ asked = "nasa-search" }]
+within = 30
+evidence = [{ check = "S12.515", video = true }]
+
+[[journey.step]]
+do = "Test Openverse with no network"
+click = { name = "Test search", role = "button", within = { name = "Openverse", role = "group" } }
+until = [{ asked = "openverse-search-not-sent" }]
+within = 30
+evidence = [{ check = "S12.515", video = true }]
+
+[[journey.step]]
+do = "Test NASA with no network"
+click = { name = "Test search", role = "button", within = { name = "NASA Image and Video Library", role = "group" } }
+until = [{ asked = "nasa-search-not-sent" }]
+within = 30
+evidence = [{ check = "S12.515", video = true }]
+
+[[journey.step]]
+do = "Open another page"
+click = { name = "Motion guides", role = "listitem" }
+until = [{ chosen = { name = "Motion guides", role = "listitem" } }]
+evidence = [{ check = "S12.515" }]
+
+[[journey]]
+id = "firecrawl-key"
+about = "Firecrawl's key, by its steps"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Keys and plans”"
+type = "Keys and plans"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Keys and plans" }]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Chaves e planos”"
+type = "Chaves e planos"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Chaves e planos" }]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Open Keys and plans"
+press = "enter"
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Add key: Firecrawl", role = "button" } },
+]
+evidence = [{ check = "S12.967" }]
+
+[[journey.step]]
+do = "Open its field"
+click = { starts = "Add key: Firecrawl", role = "button" }
+until = [{ shows = { name = "Step by step", role = "button" } }]
+evidence = [{ check = "S12.967" }]
+
+[[journey.step]]
+do = "Open the steps"
+click = { name = "Step by step", role = "button" }
+until = [{ shows = { name = "Back to Keys and plans", role = "button" } }]
+evidence = [{ check = "S12.967" }]
+
+[[journey.step]]
+do = "Paste the key"
+fill = { field = { name = "Firecrawl", role = "edit" }, text = "fc-0123456789abcdef0123456789abcdef" }
+only_the_picture = "The field hides what it holds"
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save key", role = "button" }
+until = [{ shows = { name = "Test key", role = "button" } }]
+evidence = [{ check = "S12.967" }]
+
+[[journey.step]]
+do = "Test it"
+click = { name = "Test key", role = "button" }
+until = [{ asked = "firecrawl-key-check" }]
+within = 30
+evidence = [{ check = "S12.967" }]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Open it again"
+bardo = "open"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “About”"
+type = "About"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "About" }]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Sobre”"
+type = "Sobre"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Sobre" }]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Open About"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Keys and plans”"
+type = "Keys and plans"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Keys and plans" }]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Chaves e planos”"
+type = "Chaves e planos"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Chaves e planos" }]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Open Keys and plans"
+press = "enter"
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Change: Firecrawl", role = "button" } },
+]
+evidence = [{ check = "S12.967" }]
+
+[[journey]]
+id = "policy-of-the-dossier"
+about = "The policy asks again after an update, and says what the dossier sends"
+
+[[journey.step]]
+do = "Put an older policy as the accepted one"
+harness = ["change", "UPDATE user_profile SET privacy_version = 24"]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Open it again"
+bardo = "open"
+until = [{ shows = { name = "Review", role = "button" } }]
+evidence = [{ check = "S12.456" }, { check = "S12.534" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “About”"
+type = "About"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "About" }]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Sobre”"
+type = "Sobre"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Sobre" }]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Open About"
+press = "enter"
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { name = "Accept the privacy policy", role = "button" } },
+]
+evidence = [{ check = "S12.486" }, { check = "S12.494" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “About”"
+type = "About"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "About" }]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Sobre”"
+type = "Sobre"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Sobre" }]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Open About"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Read the policy"
+click = { name = "Read the privacy policy", role = "button" }
+until = [{ shows = { name = "Ask Bardo", role = "button" } }]
+
+[[journey.step]]
+do = "Go to Ask Bardo"
+click = { name = "Ask Bardo", role = "button" }
+only_the_picture = "The page rolls"
+
+[[journey.step]]
+do = "Show Dossier research"
+wheel = { over = { role = "window", at = [0.5, 0.6] }, notches = 78 }
+only_the_picture = "The page rolls"
+evidence = [{ check = "S12.456" }]
+
+[[journey.step]]
+do = "Show Story bible and Dossier check"
+wheel = { over = { role = "window", at = [0.5, 0.6] }, notches = -12 }
+only_the_picture = "The page rolls"
+evidence = [{ check = "S12.486" }, { check = "S12.494" }]
+
+[[journey.step]]
+do = "Open the link of Story bible"
+click = { role = "window", at = [0.633, 0.375] }
+until = [{ shows = { name = "Saving fiction to the World", role = "button" } }]
+evidence = [{ check = "S12.486" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “About”"
+type = "About"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "About" }]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Sobre”"
+type = "Sobre"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Sobre" }]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Open About"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Read the policy"
+click = { name = "Read the privacy policy", role = "button" }
+until = [{ shows = { name = "Ask Bardo", role = "button" } }]
+
+[[journey.step]]
+do = "Go to Ask Bardo"
+click = { name = "Ask Bardo", role = "button" }
+only_the_picture = "The page rolls"
+
+[[journey.step]]
+do = "Show Dossier check"
+wheel = { over = { role = "window", at = [0.5, 0.6] }, notches = 66 }
+only_the_picture = "The page rolls"
+evidence = [{ check = "S12.494" }]
+
+[[journey.step]]
+do = "Show Media banks"
+wheel = { over = { role = "window", at = [0.5, 0.6] }, notches = -8 }
+only_the_picture = "The page rolls"
+evidence = [{ check = "S12.525" }]
+
+[[journey.step]]
+do = "Show Media review"
+wheel = { over = { role = "window", at = [0.5, 0.6] }, notches = -43 }
+only_the_picture = "The page rolls"
+evidence = [{ check = "S12.534" }]
+
+[[journey.step]]
+do = "Go back to Dossier check"
+wheel = { over = { role = "window", at = [0.5, 0.6] }, notches = 51 }
+only_the_picture = "The page rolls back"
+
+[[journey.step]]
+do = "Open the link of the Script stage"
+click = { role = "window", at = [0.695, 0.645] }
+until = [{ shows = { name = "The claims check", role = "button" } }]
+evidence = [{ check = "S12.494" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “About”"
+type = "About"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "About" }]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Sobre”"
+type = "Sobre"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Sobre" }]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Open About"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Accept it"
+click = { name = "Accept the privacy policy", role = "button" }
+until = [
+    { hides = { name = "Accept the privacy policy", role = "button" } },
+    { hides = { name = "Review", role = "button" } },
+]
+evidence = [
+    { check = "S12.456", expect = [{ query = "SELECT privacy_version > 50 FROM user_profile", is = "1" }] },
+    { check = "S12.486", expect = [{ query = "SELECT privacy_version > 50 FROM user_profile", is = "1" }] },
+    { check = "S12.494", expect = [{ query = "SELECT privacy_version > 50 FROM user_profile", is = "1" }] },
+]

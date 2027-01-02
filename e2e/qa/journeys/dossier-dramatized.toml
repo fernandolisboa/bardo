@@ -1,0 +1,193 @@
+about = "Dossier: a story over real facts, and what the check of its script lets by"
+seed = "showcase"
+prepare = [
+    ["save-keys"],
+    ["change", "UPDATE user_profile SET offer_screen_tours = 0"],
+    ["change", "DELETE FROM budget; DELETE FROM project_budget; DELETE FROM project_key; UPDATE video_project SET spend_cap_micros = 900000000, spend_cap_kind = 'own'"],
+    ["change", "DELETE FROM dossier_check"],
+]
+every_look = false
+window = { width = 1260, height = 780 }
+cassettes = [
+    "claude-bible-probe:1",
+    "claude-script-probe-story:1",
+    "claude-dossier-check-story:1",
+    "claude-dossier-check-long:1",
+]
+
+[[journey]]
+id = "story-over-facts"
+about = "Ticks Fiction beside Real facts, writes the story bible and confirms it"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “The probe that never came back”"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open the Research tab"
+click = { name = "Research", pt = "Pesquisa", role = "button" }
+until = [{ chosen = { name = "Research", pt = "Pesquisa", role = "button" } }]
+
+[[journey.step]]
+do = "Tick Fiction"
+click = { name = "Fiction", role = "checkbox" }
+until = [{ shows = { name = "What the story should be (optional)", role = "edit" } }]
+evidence = [{ check = "S7.246" }]
+
+[[journey.step]]
+do = "Write the story bible"
+click = { starts = "Write the story bible · ", pt = "Escrever a bíblia da história · ", role = "button" }
+until = [
+    { query = "SELECT count(*) FROM dossier_entry WHERE video_project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')", is = "10" },
+    { query = "SELECT count(*) FROM cost_record WHERE purpose = 'story_bible'", is = "1" },
+]
+within = 40
+evidence = [{ check = "S7.246" }]
+
+[[journey.step]]
+do = "Open the entries"
+click = { starts = "Entries", pt = "Entradas", role = "button" }
+until = [{ chosen = { starts = "Entries", pt = "Entradas", role = "button" } }]
+evidence = [{ check = "S7.246" }]
+
+[[journey.step]]
+do = "Show what it made up"
+wheel = { over = { name = "More actions", role = "button", nth = 2 }, notches = -10 }
+only_the_picture = "The list rolls"
+evidence = [{ check = "S7.246", expect = [{ query = "SELECT group_concat(text) LIKE '%went silent three days before%' AND count(DISTINCT text) = count(*) FROM dossier_entry WHERE video_project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')", is = "1" }] }]
+
+[[journey.step]]
+do = "Show the rest"
+wheel = { over = { role = "window", at = [0.5, 0.6] }, notches = -60 }
+only_the_picture = "The list rolls"
+evidence = [{ check = "S7.246" }]
+
+[[journey]]
+id = "script-of-the-story"
+about = "Writes the script over the story, and reads what the check inside it flagged"
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Confirm the story"
+harness = [
+    "change",
+    "UPDATE dossier_entry SET state = 'confirmed' WHERE state = 'suggested' AND mark = 'fiction' AND video_project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')",
+]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “The probe that never came back”"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Script"
+click = { starts = "Script · ", pt = "Roteiro · ", role = "tabitem" }
+until = [{ chosen = { starts = "Script · ", pt = "Roteiro · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Press Regenerate"
+click = { starts = "Regenerate · ", pt = "Gerar de novo · ", role = "button" }
+until = [{ shows = { name = "Accept new script", role = "button" } }]
+within = 40
+evidence = [{ check = "S7.250", expect = [{ query = "SELECT count(*) FROM cost_record WHERE purpose = 'dossier_check'", is = "1" }] }]
+
+[[journey.step]]
+do = "Show what was flagged"
+wheel = { over = { role = "window", at = [0.5, 0.6] }, notches = -6 }
+only_the_picture = "The page rolls"
+evidence = [{ check = "S7.250" }]
+
+[[journey.step]]
+do = "Accept it"
+click = { name = "Accept new script", role = "button" }
+until = [{ hides = { name = "Accept new script", role = "button" } }]
+evidence = [{ check = "S7.250", expect = [{ query = "SELECT group_concat(position) FROM dossier_check_statement WHERE entry_id IS NULL", is = "0" }] }]
+
+[[journey]]
+id = "long-script-checked"
+about = "Checks a script of twenty minutes, whose last sentence is the one nothing backs"
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Make the script long"
+harness = [
+    "change",
+    "UPDATE script SET text = 'Nora Pell worked at the antenna. ' || (WITH RECURSIVE n(i, t) AS (SELECT 1, '' UNION ALL SELECT i + 1, t || 'She wrote down the night, and the noise, and the hour of it. ' FROM n WHERE i < 251) SELECT t FROM n WHERE i = 251) || 'In August 1995 the probe called back.' WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back'); DELETE FROM dossier_check",
+]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “The probe that never came back”"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Script"
+click = { starts = "Script · ", pt = "Roteiro · ", role = "tabitem" }
+until = [{ chosen = { starts = "Script · ", pt = "Roteiro · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Press Check against the dossier"
+click = { starts = "Check against the dossier · ", pt = "Conferir com o dossiê · ", role = "button" }
+until = [{ query = "SELECT count(*) FROM cost_record WHERE purpose = 'dossier_check'", is = "2" }]
+within = 40
+evidence = [{ check = "S7.250" }]
+
+[[journey.step]]
+do = "Show its last sentence"
+click = { name = "Show in the text 1", role = "button" }
+only_the_picture = "The text rolls to it"
+evidence = [{ check = "S7.250", expect = [{ query = "SELECT length(text) > 15000 FROM dossier_check", is = "1" }] }]

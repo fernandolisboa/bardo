@@ -1,0 +1,155 @@
+about = "The depth of the research, taken to a clean copy of Bardo in a settings file"
+seed = "showcase"
+prepare = [["save-keys"], ["change", "UPDATE user_profile SET offer_screen_tours = 0"]]
+every_look = false
+window = { width = 1260, height = 780 }
+
+[[journey]]
+id = "depth-taken-over"
+about = "Exports the settings, starts over as another user and brings them in"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Settings dossier”"
+type = "Settings dossier"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Settings dossier" }]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Configurações dossiê”"
+type = "Configurações dossiê"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Configurações dossiê" }]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Open Settings dossier"
+press = "enter"
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { chosen = { starts = "Full · ", role = "button" } },
+]
+
+[[journey.step]]
+do = "Pick Quick"
+click = { starts = "Quick · ", role = "button" }
+until = [{ chosen = { starts = "Quick · ", role = "button" } }]
+evidence = [{ check = "S12.460" }]
+
+[[journey.step]]
+do = "Open Channels"
+click = { name = "Open Channels", role = "button" }
+until = [{ chosen = { name = "Space Archives", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick Vozes do Mar"
+click = { name = "Vozes do Mar", role = "listitem" }
+until = [{ chosen = { starts = "Exhaustive · ", role = "button", within = { name = "Dossier research depth", role = "group" } } }]
+evidence = [{ check = "S12.460" }]
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", role = "tabitem" }
+until = [{ shows = { name = "Keys and plans", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open Backup"
+click = { name = "Backup", role = "listitem" }
+until = [{ chosen = { name = "Backup", role = "listitem" } }]
+
+[[journey.step]]
+do = "Ask for a settings file"
+click = { name = "Export settings…", role = "button" }
+until = [{ shows = { name = "Password again", role = "edit" } }]
+
+[[journey.step]]
+do = "Write a password"
+fill = { field = { name = "Password", role = "edit" }, text = "tide pools at dawn" }
+only_the_picture = "It is hidden by dots"
+
+[[journey.step]]
+do = "Write it again"
+fill = { field = { name = "Password again", role = "edit" }, text = "tide pools at dawn" }
+only_the_picture = "It is hidden by dots"
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save file…", role = "button" }
+until = [{ window = "file" }]
+
+[[journey.step]]
+do = "Say where"
+choose_file = "{work}/depth.bardo-settings"
+until = [{ hides = { name = "Password again", role = "edit" } }, { file = "{work}/depth.bardo-settings" }]
+evidence = [{ check = "S12.460", files = ["{work}/depth.bardo-settings"] }]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Start over, as another user of Windows"
+harness = ["start-over"]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", role = "tabitem", nth = 1 }
+until = [{ shows = { name = "Backup", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open Backup"
+click = { name = "Backup", role = "listitem" }
+until = [{ chosen = { name = "Backup", role = "listitem" } }]
+
+[[journey.step]]
+do = "Ask for a file to bring in"
+click = { name = "Import settings…", role = "button" }
+until = [{ window = "file" }]
+
+[[journey.step]]
+do = "Pick it"
+choose_file = "{work}/depth.bardo-settings"
+until = [{ shows = { name = "Open", role = "button" } }]
+
+[[journey.step]]
+do = "Write its password"
+fill = { field = { name = "Password", role = "edit" }, text = "tide pools at dawn" }
+only_the_picture = "It is hidden by dots"
+
+[[journey.step]]
+do = "Open it"
+click = { name = "Open", role = "button" }
+until = [{ shows = { name = "Import", role = "button" } }]
+within = 30
+evidence = [{ check = "S12.460" }]
+
+[[journey.step]]
+do = "Bring it in"
+click = { name = "Import", role = "button" }
+until = [{ hides = { name = "Import", role = "button" } }]
+within = 30
+evidence = [{ check = "S12.460", expect = [{ query = "SELECT research_depth FROM user_profile", is = "quick" }, { query = "SELECT research_depth FROM channel WHERE name = 'Vozes do Mar'", is = "exhaustive" }] }]
+
+[[journey.step]]
+do = "Open Dossier"
+click = { name = "Dossier", role = "listitem" }
+until = [{ chosen = { name = "Dossier", role = "listitem" } }]
+evidence = [{ check = "S12.460" }]
+
+[[journey.step]]
+do = "Open Channels"
+click = { name = "Open Channels", role = "button" }
+until = [{ chosen = { name = "Space Archives", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick Vozes do Mar"
+click = { name = "Vozes do Mar", role = "listitem" }
+until = [{ chosen = { starts = "Exhaustive · ", role = "button", within = { name = "Dossier research depth", role = "group" } } }]
+evidence = [{ check = "S12.460" }]

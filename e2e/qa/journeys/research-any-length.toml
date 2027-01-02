@@ -1,0 +1,97 @@
+about = "Research: a result of videos of any length, from before the length was picked"
+seed = "showcase"
+prepare = [
+    ["save-keys"],
+    ["change", "UPDATE user_profile SET offer_screen_tours = 0"],
+    ["change", "DELETE FROM budget; DELETE FROM project_budget; DELETE FROM project_key; UPDATE video_project SET spend_cap_micros = 900000000, spend_cap_kind = 'own'"],
+    ["change", "UPDATE niche_research SET format = 'any', fetched_at = (unixepoch() - 3600) * 1000 WHERE niche IN ('space history','lost missions'); UPDATE niche_research SET fetched_at = (unixepoch() - 9 * 86400) * 1000 WHERE niche = 'cold war science'"],
+]
+every_look = false
+window = { width = 1260, height = 780 }
+cassettes = ["youtube-market-short"]
+
+[[journey]]
+id = "any-length-result"
+about = "Reads an older result under both lengths, researches it among Shorts and lets a month pass"
+
+[[journey.step]]
+do = "Open Ideas"
+click = { name = "Ideas", role = "tabitem" }
+until = [{ shows = { name = "Niche", role = "combobox" } }]
+
+[[journey.step]]
+do = "Open Research"
+click = { name = "Research", role = "tabitem", pt = "Pesquisa" }
+until = [{ shows = { name = "Run research", role = "button" } }]
+evidence = [{ check = "Q857.02" }]
+
+[[journey.step]]
+do = "Pick Long"
+click = { name = "Long", role = "button" }
+until = [{ chosen = { name = "Long", role = "button" } }]
+evidence = [{ check = "Q857.02" }]
+
+[[journey.step]]
+do = "Open the ideas"
+click = { name = "Ideas", role = "tabitem", nth = 2 }
+until = [{ shows = { name = "Niche", role = "combobox" } }]
+evidence = [{ check = "Q857.02" }]
+
+[[journey.step]]
+do = "Go back to Research"
+click = { name = "Research", role = "tabitem", pt = "Pesquisa" }
+until = [{ shows = { name = "Run research", role = "button" } }]
+
+[[journey.step]]
+do = "Pick Short"
+click = { name = "Short", role = "button" }
+until = [{ chosen = { name = "Short", role = "button" } }]
+
+[[journey.step]]
+do = "Leave one niche"
+fill = { field = { name = "Niches or keywords", role = "edit" }, text = "space history" }
+until = [{ field = { name = "Niches or keywords", role = "edit" }, is = "space history" }]
+
+[[journey.step]]
+do = "Press Run research"
+click = { name = "Run research", role = "button" }
+until = [
+    { asked = "youtube-market-short", times = 1 },
+    { query = "SELECT count(*) FROM niche_research WHERE format = 'short' AND fetched_at > (unixepoch() - 600) * 1000", is = "1" },
+]
+within = 30
+evidence = [{ check = "Q857.02" }]
+
+[[journey.step]]
+do = "Pick Long again"
+click = { name = "Long", role = "button" }
+until = [{ chosen = { name = "Long", role = "button" } }]
+evidence = [{ check = "Q857.02" }]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Let a month pass"
+harness = ["change", "UPDATE niche_research SET fetched_at = (unixepoch() - 31 * 86400) * 1000"]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+
+[[journey.step]]
+do = "Wait for the daily upkeep"
+until = [{ query = "SELECT count(*) FROM niche_research", is = "0" }]
+within = 60
+
+[[journey.step]]
+do = "Open Ideas"
+click = { name = "Ideas", role = "tabitem" }
+until = [{ shows = { name = "Niche", role = "combobox" } }]
+
+[[journey.step]]
+do = "Open Research"
+click = { name = "Research", role = "tabitem", pt = "Pesquisa" }
+until = [{ shows = { name = "Run research", role = "button" } }]
+evidence = [{ check = "Q857.02" }]

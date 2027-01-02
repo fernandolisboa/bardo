@@ -1,0 +1,439 @@
+about = "Dossier: the media terms, the search of the banks and the candidates"
+seed = "showcase"
+prepare = [
+    ["save-keys"],
+    ["change", "UPDATE user_profile SET offer_screen_tours = 0"],
+    ["change", "DELETE FROM budget; DELETE FROM project_budget; DELETE FROM project_key; UPDATE video_project SET spend_cap_micros = 900000000, spend_cap_kind = 'own'"],
+]
+every_look = false
+window = { width = 1260, height = 780 }
+cassettes = ["commons-thumbnail", "nasa-thumbnail"]
+
+[[journey]]
+id = "media-terms"
+about = "Adds, edits and removes a term, and what is refused"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “The probe that never came back”"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open the Media tab"
+click = { name = "Media", role = "button" }
+until = [{ chosen = { name = "Media", role = "button" } }]
+evidence = [{ check = "S12.504" }, { check = "S12.516" }, { check = "S12.545" }]
+
+[[journey.step]]
+do = "Add a term"
+click = { name = "Add term", role = "button" }
+until = [{ shows = { name = "Term, e.g. Apollo 11 launch", role = "edit" } }]
+evidence = [{ check = "S12.546" }]
+
+[[journey.step]]
+do = "Type only an address"
+fill = { field = { name = "Term, e.g. Apollo 11 launch", role = "edit" }, text = "https://example.org/rocket" }
+until = [{ field = { name = "Term, e.g. Apollo 11 launch", role = "edit" }, is = "https://example.org/rocket" }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Add term", role = "button", nth = 2 }
+only_the_picture = "The reason shows"
+evidence = [{ check = "S12.516", expect = [{ query = "SELECT count(*) FROM dossier_media_term", is = "3" }] }]
+
+[[journey.step]]
+do = "Type a term"
+fill = { field = { name = "Term, e.g. Apollo 11 launch", role = "edit" }, text = "Apollo 11 launch" }
+until = [{ field = { name = "Term, e.g. Apollo 11 launch", role = "edit" }, is = "Apollo 11 launch" }]
+
+[[journey.step]]
+do = "Say what it shows"
+fill = { field = { name = "What it should show (optional)", role = "edit" }, text = "the rocket leaving the pad" }
+until = [{ field = { name = "What it should show (optional)", role = "edit" }, is = "the rocket leaving the pad" }]
+
+[[journey.step]]
+do = "Save the term"
+click = { name = "Add term", role = "button", nth = 2 }
+until = [{ shows = { name = "Apollo 11 launch", role = "button" } }]
+evidence = [{ check = "S12.516" }]
+
+[[journey.step]]
+do = "Type the same"
+fill = { field = { name = "Term, e.g. Apollo 11 launch", role = "edit" }, text = "Apollo 11 launch" }
+until = [{ field = { name = "Term, e.g. Apollo 11 launch", role = "edit" }, is = "Apollo 11 launch" }]
+
+[[journey.step]]
+do = "Save the same"
+click = { name = "Add term", role = "button", nth = 2 }
+only_the_picture = "The reason shows"
+evidence = [{ check = "S12.516", expect = [{ query = "SELECT count(*) FROM dossier_media_term", is = "4" }] }]
+
+[[journey.step]]
+do = "Close the form"
+click = { name = "Cancel", role = "button" }
+until = [{ hides = { name = "Term, e.g. Apollo 11 launch", role = "edit" } }]
+
+[[journey.step]]
+do = "Point at its chip"
+hover = { name = "Apollo 11 launch", role = "button" }
+until = [{ shows = { role = "tooltip" } }]
+evidence = [{ check = "S12.546" }]
+
+[[journey.step]]
+do = "Open the term"
+click = { name = "Apollo 11 launch", role = "button" }
+until = [{ shows = { name = "Remove", role = "button" } }]
+evidence = [{ check = "S12.516" }, { check = "S12.546" }]
+
+[[journey.step]]
+do = "Change it"
+fill = { field = { name = "Term, e.g. Apollo 11 launch", role = "edit" }, text = "Saturn V launch" }
+until = [{ field = { name = "Term, e.g. Apollo 11 launch", role = "edit" }, is = "Saturn V launch" }]
+
+[[journey.step]]
+do = "Save the change"
+click = { name = "Save", role = "button" }
+until = [
+    { shows = { name = "Saturn V launch", role = "button" } },
+    { hides = { name = "Apollo 11 launch", role = "button" } },
+]
+evidence = [{ check = "S12.516" }]
+
+[[journey.step]]
+do = "Open it again"
+click = { name = "Saturn V launch", role = "button" }
+until = [{ shows = { name = "Remove", role = "button" } }]
+
+[[journey.step]]
+do = "Remove it"
+click = { name = "Remove", role = "button" }
+until = [{ hides = { name = "Saturn V launch", role = "button" } }]
+evidence = [{ check = "S12.516" }]
+
+[[journey.step]]
+do = "Point at Search the banks"
+hover = { name = "Search the banks", role = "button" }
+only_the_picture = "A tooltip lists the banks"
+evidence = [{ check = "S12.547" }]
+
+[[journey.step]]
+do = "Point at the price of the review"
+hover = { starts = "Review 2 candidates · ", pt = "Revisar 2 candidatos · ", role = "button" }
+only_the_picture = "The pointer lights the button"
+evidence = [{ check = "S12.547" }, { check = "S12.527" }]
+
+[[journey.step]]
+do = "Open its information"
+click = { name = "About: Reviewing the candidates", role = "button" }
+only_the_picture = "A card opens"
+evidence = [{ check = "S12.547" }, { check = "S12.785" }]
+
+[[journey.step]]
+do = "Close it with Esc"
+press = "escape"
+only_the_picture = "The card closes"
+evidence = [{ check = "S12.547" }]
+
+[[journey.step]]
+do = "Open the form of a term, which takes the keyboard"
+click = { name = "Add term", role = "button" }
+until = [{ shows = { name = "Term, e.g. Apollo 11 launch", role = "edit" } }]
+
+[[journey.step]]
+do = "Click into it"
+click = { name = "Term, e.g. Apollo 11 launch", role = "edit" }
+only_the_picture = "The ring is on it"
+
+[[journey.step]]
+do = "Go on to what it shows"
+press = "tab"
+only_the_picture = "The ring moves"
+
+[[journey.step]]
+do = "Go on to the button that adds it"
+press = "tab"
+only_the_picture = "The ring moves"
+
+[[journey.step]]
+do = "Go on to Cancel"
+press = "tab"
+only_the_picture = "The ring moves"
+
+[[journey.step]]
+do = "Go on to the search"
+press = "tab"
+only_the_picture = "The ring moves"
+
+[[journey.step]]
+do = "Go on to the review"
+press = "tab"
+only_the_picture = "The ring moves"
+
+[[journey.step]]
+do = "Go on to its information"
+press = "tab"
+only_the_picture = "The ring moves"
+
+[[journey.step]]
+do = "Open it with Enter"
+press = "enter"
+only_the_picture = "The card opens"
+evidence = [{ check = "S12.547" }]
+
+[[journey.step]]
+do = "Close it again"
+press = "escape"
+only_the_picture = "The card closes"
+
+[[journey]]
+id = "media-terms-full"
+about = "A dossier with sixty terms takes no other"
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Fill the terms"
+harness = [
+    "change",
+    "WITH RECURSIVE n(i) AS (SELECT 3 UNION ALL SELECT i + 1 FROM n WHERE i < 59) INSERT INTO dossier_media_term (video_project_id, position, term) SELECT (SELECT id FROM video_project WHERE title LIKE 'The probe that%'), i, 'mission patch ' || i FROM n",
+]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “The probe that never came back”"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open the Media tab"
+click = { name = "Media", role = "button" }
+until = [{ chosen = { name = "Media", role = "button" } }]
+
+[[journey.step]]
+do = "Point at the head of the page"
+hover = { name = "Help", pt = "Ajuda", role = "button" }
+only_the_picture = "The pointer lights a button"
+evidence = [{ check = "S12.516", expect = [{ query = "SELECT count(*) FROM dossier_media_term", is = "60" }] }]
+
+[[journey]]
+id = "media-cards"
+about = "The cards: what each says, previews, a rejection, a look edited"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “The probe that never came back”"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open the Media tab"
+click = { name = "Media", role = "button" }
+until = [{ chosen = { name = "Media", role = "button" } }]
+
+[[journey.step]]
+do = "Show the cards' feet"
+wheel = { over = { name = "Search the banks", role = "button" }, notches = -8 }
+only_the_picture = "The page rolls"
+evidence = [{ check = "S12.549" }, { check = "S12.550" }]
+
+[[journey.step]]
+do = "Open the menu of card 1"
+click = { name = "More actions", role = "button", nth = 2 }
+until = [
+    { shows = { name = "Preview", role = "menuitem" } },
+    { shows = { name = "Open its page", role = "menuitem" } },
+    { shows = { name = "Edit look", role = "menuitem" } },
+]
+evidence = [{ check = "S12.550" }]
+
+[[journey.step]]
+do = "Preview it"
+click = { name = "Preview", role = "menuitem" }
+until = [{ shows = { name = "Close", role = "button" } }]
+evidence = [{ check = "S12.519" }]
+
+[[journey.step]]
+do = "Close it"
+click = { name = "Close", role = "button" }
+until = [{ hides = { name = "Close", role = "button" } }]
+
+[[journey.step]]
+do = "Open the menu of card 1"
+click = { name = "More actions", role = "button", nth = 2 }
+until = [{ shows = { name = "Open its page", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Open its page"
+click = { name = "Open its page", role = "menuitem" }
+until = [{ opened = "commons.wikimedia.org" }]
+within = 30
+evidence = [{ check = "S12.519", screen = true }]
+
+[[journey.step]]
+do = "Open the menu of the NASA footage"
+click = { name = "More actions", role = "button", nth = 5 }
+until = [{ shows = { name = "Preview", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Preview the footage"
+click = { name = "Preview", role = "menuitem" }
+until = [{ shows = { name = "Close", role = "button" } }]
+evidence = [{ check = "S12.519" }]
+
+[[journey.step]]
+do = "Show the still"
+hover = { name = "Close", role = "button" }
+only_the_picture = "The page rolls to it"
+evidence = [{ check = "S12.519" }]
+
+[[journey.step]]
+do = "Close the still"
+click = { name = "Close", role = "button" }
+until = [{ hides = { name = "Close", role = "button" } }]
+
+[[journey.step]]
+do = "Reject the first"
+click = { name = "Reject", role = "button", nth = 1 }
+only_the_picture = "It leaves the grid"
+evidence = [{ check = "S12.521", expect = [{ query = "SELECT count(*) FROM media_candidate WHERE state = 'rejected'", is = "2" }] }]
+
+[[journey.step]]
+do = "Show the rejected"
+click = { name = "Show 2 rejected", role = "button" }
+until = [{ shows = { name = "Hide the rejected", role = "button" } }]
+evidence = [{ check = "S12.521" }]
+
+[[journey.step]]
+do = "Show the end of the grid"
+wheel = { over = { name = "Hide the rejected", role = "button" }, notches = -6 }
+only_the_picture = "The page rolls"
+evidence = [{ check = "S12.521" }, { check = "S12.551" }]
+
+[[journey.step]]
+do = "Hide them"
+click = { name = "Hide the rejected", role = "button" }
+until = [{ shows = { name = "Show 2 rejected", role = "button" } }]
+
+[[journey.step]]
+do = "Open the menu of card 1"
+click = { name = "More actions", role = "button", nth = 2 }
+until = [{ shows = { name = "Edit look", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Edit its look"
+click = { name = "Edit look", role = "menuitem" }
+until = [{ shows = { name = "How it looks, in English", role = "edit" } }]
+evidence = [{ check = "S12.530" }]
+
+[[journey.step]]
+do = "Name a painter"
+fill = { field = { name = "How it looks, in English", role = "edit" }, text = "A dish at dusk, in the manner of Van Gogh." }
+until = [{ field = { name = "How it looks, in English", role = "edit" }, is = "A dish at dusk, in the manner of Van Gogh." }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save", role = "button" }
+until = [{ hides = { name = "How it looks, in English", role = "edit" } }]
+
+[[journey.step]]
+do = "Roll to the card"
+wheel = { over = { role = "window", at = [0.6, 0.6] }, notches = 3 }
+only_the_picture = "The page rolls back"
+evidence = [{ check = "S12.530" }]
+
+[[journey.step]]
+do = "Open the menu of card 1"
+click = { name = "More actions", role = "button", nth = 2 }
+until = [{ shows = { name = "Edit look", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Edit it again"
+click = { name = "Edit look", role = "menuitem" }
+until = [{ shows = { name = "How it looks, in English", role = "edit" } }]
+
+[[journey.step]]
+do = "Name a person of the dossier"
+fill = { field = { name = "How it looks, in English", role = "edit" }, text = "Ada Harwick at her desk, https://example.org/ada, warm light." }
+until = [{ field = { name = "How it looks, in English", role = "edit" }, is = "Ada Harwick at her desk, https://example.org/ada, warm light." }]
+
+[[journey.step]]
+do = "Save the person"
+click = { name = "Save", role = "button" }
+until = [{ hides = { name = "How it looks, in English", role = "edit" } }]
+evidence = [{ check = "S12.530", expect = [{ query = "SELECT count(*) FROM media_candidate WHERE look_line LIKE '%example.org%'", is = "0" }] }]
+
+[[journey.step]]
+do = "Roll to the card"
+wheel = { over = { role = "window", at = [0.6, 0.6] }, notches = 3 }
+only_the_picture = "The page rolls back"
+evidence = [{ check = "S12.530" }]
+
+[[journey.step]]
+do = "Open the menu of card 1"
+click = { name = "More actions", role = "button", nth = 2 }
+until = [{ shows = { name = "Edit look", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Edit it once more"
+click = { name = "Edit look", role = "menuitem" }
+until = [{ shows = { name = "How it looks, in English", role = "edit" } }]
+
+[[journey.step]]
+do = "Type more than it takes"
+fill = { field = { name = "How it looks, in English", role = "edit" }, text = "a pale dish against a long evening sky, a pale dish against a long evening sky, a pale dish against a long evening sky, a pale dish against a long evening sky, a pale dish against a long evening sky, a pale dish against a long evening sky, " }
+only_the_picture = "The field holds it"
+
+[[journey.step]]
+do = "Save what is too long"
+click = { name = "Save", role = "button" }
+only_the_picture = "The reason shows"
+evidence = [{ check = "S12.530" }]
+
+[[journey.step]]
+do = "Roll to the card"
+wheel = { over = { role = "window", at = [0.6, 0.6] }, notches = 3 }
+only_the_picture = "The page rolls back"
+evidence = [{ check = "S12.530" }]

@@ -1,0 +1,346 @@
+about = "Dossier: the story bible of a loose video that is all fiction"
+seed = "showcase"
+prepare = [
+    ["save-keys"],
+    ["change", "UPDATE user_profile SET offer_screen_tours = 0"],
+    ["change", "DELETE FROM budget; DELETE FROM project_budget; DELETE FROM project_key; UPDATE video_project SET spend_cap_micros = 900000000, spend_cap_kind = 'own'"],
+]
+every_look = false
+window = { width = 1260, height = 780 }
+cassettes = ["claude-bible-moon-slow:1", "claude-bible-moon-more:1"]
+
+[[journey]]
+id = "bible-write"
+about = "Writes a story bible with a wish, then more of it over what was confirmed"
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Close the project"
+click = { name = "No project", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “Why the Moon drifts away”"
+type = "why the moon"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "why the moon" },
+    { shows = { name = "Why the Moon drifts away", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Dossier"
+click = { starts = "Dossier · ", pt = "Dossiê · ", role = "tabitem" }
+until = [{ chosen = { starts = "Dossier · ", pt = "Dossiê · ", role = "tabitem" } }]
+evidence = [{ check = "S12.445" }]
+
+[[journey.step]]
+do = "Tick Fiction"
+click = { name = "Fiction", role = "checkbox" }
+only_the_picture = "The box is ticked and the button wakes"
+evidence = [{ check = "S12.445" }]
+
+[[journey.step]]
+do = "Start the dossier"
+click = { name = "Start the dossier", role = "button" }
+until = [{ shows = { name = "Add an entry", role = "button" } }]
+evidence = [{ check = "S12.445" }]
+
+[[journey.step]]
+do = "Add an entry"
+click = { name = "Add an entry", role = "button" }
+until = [{ shows = { name = "Save and confirm", role = "button" } }]
+
+[[journey.step]]
+do = "Pick Point"
+click = { name = "Point", role = "button", within = { name = "Kind", role = "group" } }
+until = [{ hides = { name = "Name", role = "edit" } }]
+
+[[journey.step]]
+do = "Type it"
+fill = { field = { name = "What it says", role = "edit", pt = "O que diz" }, text = "The dome is cold." }
+until = [{ field = { name = "What it says", role = "edit", pt = "O que diz" }, is = "The dome is cold." }]
+
+[[journey.step]]
+do = "Open the Research tab"
+click = { name = "Research", pt = "Pesquisa", role = "button" }
+until = [{ chosen = { name = "Research", pt = "Pesquisa", role = "button" } }]
+evidence = [{ check = "S12.487" }, { check = "S12.462" }]
+
+[[journey.step]]
+do = "Fill What the story should be (optional)"
+fill = { field = { name = "What the story should be (optional)", role = "edit" }, text = "the last keeper of the laser on the mountain" }
+until = [{ field = { name = "What the story should be (optional)", role = "edit" }, is = "the last keeper of the laser on the mountain" }]
+
+[[journey.step]]
+do = "Show what it costs"
+hover = { starts = "Write the story bible · ", pt = "Escrever a bíblia da história · ", role = "button" }
+only_the_picture = "The pointer lights the button"
+evidence = [{ check = "S12.487" }, { check = "S12.558" }, { check = "S7.245" }]
+
+[[journey.step]]
+do = "Press Write the story bible"
+click = { starts = "Write the story bible · ", pt = "Escrever a bíblia da história · ", role = "button" }
+until = [{ asked = "claude-bible-moon-slow" }, { shows = { name = "Stop", pt = "Parar", role = "button" } }]
+
+[[journey.step]]
+do = "Look at what the card says"
+hover = { name = "Help", pt = "Ajuda", role = "button" }
+only_the_picture = "The pointer lights a button, and the page has settled"
+evidence = [{ check = "S12.488" }]
+
+[[journey.step]]
+do = "Open the Entries tab"
+click = { name = "Entries", role = "button" }
+until = [{ chosen = { name = "Entries", role = "button" } }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save and confirm", role = "button" }
+only_the_picture = "A line says why not"
+evidence = [{ check = "S12.488", expect = [{ query = "SELECT count(*) FROM dossier_entry WHERE video_project_id = (SELECT id FROM video_project WHERE title LIKE 'Why the Moon%')", is = "0" }] }]
+
+[[journey.step]]
+do = "Close the form"
+click = { name = "Cancel", role = "button" }
+until = [{ hides = { name = "Save and confirm", role = "button" } }]
+
+[[journey.step]]
+do = "Wait for the end"
+until = [{ shows = { name = "Confirm all waiting", role = "button" } }]
+within = 70
+evidence = [
+    { check = "S12.488", expect = [{ query = "SELECT count(*) FROM dossier_entry WHERE video_project_id = (SELECT id FROM video_project WHERE title LIKE 'Why the Moon%')", is = "9" }, { query = "SELECT count(*) FROM cost_record WHERE purpose = 'story_bible'", is = "1" }] },
+    { check = "S7.245", expect = [{ query = "SELECT count(*) FROM dossier_entry WHERE video_project_id = (SELECT id FROM video_project WHERE title LIKE 'Why the Moon%')", is = "9" }, { query = "SELECT count(*) FROM cost_record WHERE purpose = 'story_bible'", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Show the last ones"
+wheel = { over = { name = "An observatory on a bare mountain, with one telescope, one laser and a stove.", role = "group" }, notches = -30 }
+only_the_picture = "The page rolls"
+evidence = [{ check = "S12.488" }, { check = "S7.245" }]
+
+[[journey.step]]
+do = "Open the research"
+click = { name = "Research", pt = "Pesquisa", role = "button" }
+until = [{ shows = { starts = "Write more of the story bible · ", pt = "Escrever mais da bíblia da história · ", role = "button" } }]
+evidence = [{ check = "S12.488" }]
+
+[[journey.step]]
+do = "Show the run"
+wheel = { over = { starts = "Write more of the story bible · ", pt = "Escrever mais da bíblia da história · ", role = "button" }, notches = -30 }
+only_the_picture = "The page rolls"
+evidence = [{ check = "S12.488" }, { check = "S7.245" }]
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem" }
+until = [{ shows = { name = "Budgets", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Show what the video cost"
+wheel = { over = { name = "Project", role = "combobox" }, notches = -30 }
+only_the_picture = "The page rolls"
+evidence = [{ check = "S12.488" }, { check = "S7.245" }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Close the project"
+click = { name = "No project", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “Why the Moon drifts away”"
+type = "why the moon"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "why the moon" },
+    { shows = { name = "Why the Moon drifts away", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open the entries"
+click = { starts = "Entries", pt = "Entradas", role = "button" }
+until = [{ chosen = { starts = "Entries", pt = "Entradas", role = "button" } }]
+
+[[journey.step]]
+do = "Confirm the keeper"
+click = { name = "Confirm", role = "button", within = { name = "The last keeper of the laser on the mountain. She counts the Moon's distance every night and tells nobody the number.", role = "group" } }
+until = [{ hides = { name = "Confirm", role = "button", within = { name = "The last keeper of the laser on the mountain. She counts the Moon's distance every night and tells nobody the number.", role = "group" } } }]
+evidence = [{ check = "S12.571" }, { check = "S12.491" }]
+
+[[journey.step]]
+do = "Confirm the dome"
+click = { name = "Confirm", role = "button", within = { name = "An observatory on a bare mountain, with one telescope, one laser and a stove.", role = "group" } }
+until = [{ hides = { name = "Confirm", role = "button", within = { name = "An observatory on a bare mountain, with one telescope, one laser and a stove.", role = "group" } } }]
+evidence = [{ check = "S12.571" }, { check = "S12.491" }]
+
+[[journey.step]]
+do = "Save the keeper to the library"
+click = { name = "Save to global library", role = "button", within = { name = "The last keeper of the laser on the mountain. She counts the Moon's distance every night and tells nobody the number.", role = "group" } }
+until = [{ hides = { name = "Save to global library", role = "button", within = { name = "The last keeper of the laser on the mountain. She counts the Moon's distance every night and tells nobody the number.", role = "group" } } }]
+evidence = [{ check = "S12.571" }, { check = "S12.491" }]
+
+[[journey.step]]
+do = "Open who appears"
+click = { name = "Edit", pt = "Editar", role = "button" }
+until = [{ shows = { name = "Remove", role = "button" } }]
+evidence = [{ check = "S12.491" }]
+
+[[journey.step]]
+do = "Take her out of the video"
+click = { name = "Remove", role = "button" }
+until = [{ hides = { name = "Remove", role = "button" } }]
+evidence = [{ check = "S12.491" }]
+
+[[journey.step]]
+do = "Close the settings"
+click = { name = "Close", role = "button" }
+until = [{ hides = { name = "Save graphics", role = "button" } }]
+
+[[journey.step]]
+do = "Open Global library"
+click = { name = "Global library", role = "tabitem" }
+until = [{ chosen = { name = "Global library", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open its World"
+click = { name = "World", role = "tabitem", nth = 2 }
+until = [{ chosen = { name = "World", role = "tabitem", nth = 2 } }]
+evidence = [{ check = "S12.491" }]
+
+[[journey.step]]
+do = "Pick the keeper"
+click = { name = "Ilse Varrow", role = "listitem" }
+until = [{ chosen = { name = "Ilse Varrow", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open the menu of the keeper"
+click = { name = "Item actions", role = "button" }
+until = [{ shows = { name = "Delete…", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Ask to delete her"
+click = { name = "Delete…", role = "menuitem" }
+until = [{ shows = { name = "Cancel", role = "button" } }]
+
+[[journey.step]]
+do = "Delete her"
+click = { name = "Delete", role = "button" }
+until = [{ query = "SELECT count(*) FROM character WHERE name = 'Ilse Varrow'", is = "0" }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Close the project"
+click = { name = "No project", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “Why the Moon drifts away”"
+type = "why the moon"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "why the moon" },
+    { shows = { name = "Why the Moon drifts away", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look at the keeper, no longer saved"
+hover = { name = "Save to global library", role = "button", within = { name = "The last keeper of the laser on the mountain. She counts the Moon's distance every night and tells nobody the number.", role = "group" } }
+only_the_picture = "The page rolls to her"
+evidence = [{ check = "S12.491" }]
+
+[[journey.step]]
+do = "Save the dome to the library"
+click = { name = "Save to global library", role = "button", within = { name = "An observatory on a bare mountain, with one telescope, one laser and a stove.", role = "group" } }
+until = [{ hides = { name = "Save to global library", role = "button", within = { name = "An observatory on a bare mountain, with one telescope, one laser and a stove.", role = "group" } } }]
+evidence = [{ check = "S12.491" }]
+
+[[journey.step]]
+do = "Open the menu of the dome"
+click = { name = "More actions", role = "button", within = { name = "An observatory on a bare mountain, with one telescope, one laser and a stove.", role = "group" } }
+until = [{ shows = { name = "Edit", role = "menuitem", pt = "Editar" } }]
+
+[[journey.step]]
+do = "Edit it"
+click = { name = "Edit", role = "menuitem", pt = "Editar" }
+until = [{ shows = { name = "Save and confirm", role = "button" } }]
+
+[[journey.step]]
+do = "Mark it as a real fact"
+click = { name = "Real facts", role = "button", within = { name = "Mark", role = "group", pt = "Marca" } }
+until = [{ chosen = { name = "Real facts", role = "button", within = { name = "Mark", role = "group", pt = "Marca" } } }]
+
+[[journey.step]]
+do = "Save it as a fact"
+click = { name = "Save and confirm", role = "button" }
+until = [{ hides = { name = "Save and confirm", role = "button" } }]
+evidence = [{ check = "S12.491" }]
+
+[[journey.step]]
+do = "Open the research again"
+click = { name = "Research", pt = "Pesquisa", role = "button" }
+until = [{ shows = { starts = "Write more of the story bible · ", pt = "Escrever mais da bíblia da história · ", role = "button" } }]
+
+[[journey.step]]
+do = "Press Write more"
+click = { starts = "Write more of the story bible · ", pt = "Escrever mais da bíblia da história · ", role = "button" }
+until = [{ asked = "claude-bible-moon-more" }]
+evidence = [{ check = "S7.247" }]
+
+[[journey.step]]
+do = "Wait for the end"
+until = [{ query = "SELECT count(*) FROM dossier_entry WHERE video_project_id = (SELECT id FROM video_project WHERE title LIKE 'Why the Moon%')", is = "12" }]
+within = 30
+evidence = [{ check = "S7.247" }]
+
+[[journey.step]]
+do = "Open the entries"
+click = { starts = "Entries", pt = "Entradas", role = "button" }
+until = [{ chosen = { starts = "Entries", pt = "Entradas", role = "button" } }]
+evidence = [{ check = "S7.247" }]
+
+[[journey.step]]
+do = "Show the persons"
+wheel = { over = { name = "An observatory on a bare mountain, with one telescope, one laser and a stove.", role = "group" }, notches = -30 }
+only_the_picture = "The page rolls"
+evidence = [{ check = "S7.247" }]
