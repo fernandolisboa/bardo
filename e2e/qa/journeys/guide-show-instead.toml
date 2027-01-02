@@ -33,10 +33,12 @@ do = "Go to Your products"
 click = { name = "Your products", role = "button" }
 only_the_picture = "the page rolls to the section"
 
+# The link is words of the text, with no name of its own: this is where it is on
+# Windows. Linux wraps the lines elsewhere, and stops here.
 [[journey.step]]
 do = "Follow its “show me”"
 click = { name = "Search or ask", role = "edit" }
-away = [181, 82]
+away = [257, 89]
 until = [{ shows = { name = "Show it on Global library › Products", role = "button" } }]
 evidence = [{ check = "S12.417" }]
 

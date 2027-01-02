@@ -86,7 +86,7 @@ evidence = [{ check = "Q607.06" }]
 [[journey.step]]
 do = "Point at one of the same company"
 hover = { starts = "GPT-6.3 Astra", role = "menuitem" }
-until = [{ chosen = { starts = "GPT-6.3 Astra", role = "menuitem" } }]
+only_the_picture = "the pointer is on it: what is off does not light up"
 
 [[journey.step]]
 do = "Try it"

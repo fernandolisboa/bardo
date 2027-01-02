@@ -1988,6 +1988,8 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
 
 ### Render and Publish
 
+- **Typing a publish date no longer closes Bardo** (#1091): on Windows, a
+  year typed a digit at a time closed it at the third one.
 - **Watch the video on Render, Publish and a highlight's page** (#905):
   Render plays the video as it is now for the network picked, in its shape
   and with its captions and credits, without rendering anything; once that

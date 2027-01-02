@@ -2098,6 +2098,8 @@ as versões anteriores estão só no `CHANGELOG.md`.
 
 ### Render e Publicação
 
+- **Digitar a data de um post não fecha mais o Bardo** (#1091): no Windows,
+  digitar o ano algarismo por algarismo fechava o app no terceiro.
 - **Assista ao vídeo no Render, na Publicação e na página de um corte**
   (#905): o Render toca o vídeo como está agora para a rede escolhida, no
   formato dela e com as legendas e os créditos, sem renderizar nada; quando

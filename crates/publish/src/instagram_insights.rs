@@ -262,7 +262,7 @@ fn timestamp(text: &str) -> Option<SystemTime> {
             text.insert(split, ':');
         }
     }
-    text.parse::<jiff::Timestamp>().ok().map(SystemTime::from)
+    bardo_domain::parse_rfc3339(&text)
 }
 
 /// An id as Meta hands them out: digits only, so it goes in an address as
