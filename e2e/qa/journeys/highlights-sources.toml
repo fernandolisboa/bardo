@@ -1,6 +1,6 @@
 about = "The source videos of Highlights (#705): the form, what a link fills in, and what each network is asked. Every answer is a recording."
 seed = "showcase"
-window = { width = 1260, height = 780 }
+window = { width = 1260, height = 900 }
 every_look = false
 cassettes = ["oembed-youtube:2", "oembed-youtube-private:1", "oembed-youtube-gone:1", "oembed-vimeo:2", "oembed-x:1", "oembed-tiktok:1"]
 

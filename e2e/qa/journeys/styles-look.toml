@@ -145,9 +145,24 @@ evidence = [
 ]
 
 [[journey.step]]
+do = "Open its reference videos, whose tab fits here"
+click = { name = "Reference videos", role = "tabitem" }
+only_in = ["narrow"]
+not_in = ["palco", "caderno"]
+until = [{ chosen = { name = "Reference videos", role = "tabitem" } }]
+evidence = [
+    { check = "S12.610", expect = [{ chosen = { name = "Reference videos", role = "tabitem" } }], look = true },
+    { check = "S12.612", expect = [{ chosen = { name = "Reference videos", role = "tabitem" } }], look = true },
+    { check = "S12.615", expect = [{ chosen = { name = "Reference videos", role = "tabitem" } }], look = true },
+    { check = "S12.752", expect = [{ chosen = { name = "Reference videos", role = "tabitem" } }], look = true },
+    { check = "S12.475", expect = [{ chosen = { name = "Reference videos", role = "tabitem" } }], look = true },
+]
+
+[[journey.step]]
 do = "Open the menu of the tabs that did not fit"
 click = { name = "More tabs", role = "button" }
 only_in = ["narrow"]
+not_in = ["bancada"]
 until = [{ shows = { name = "Reference videos", role = "menuitem" } }]
 evidence = [{ check = "S12.610", look = true }]
 
@@ -155,6 +170,7 @@ evidence = [{ check = "S12.610", look = true }]
 do = "Open its reference videos"
 click = { name = "Reference videos", role = "menuitem" }
 only_in = ["narrow"]
+not_in = ["bancada"]
 until = [{ shows = { name = "Details", nth = 1, role = "button" } }]
 evidence = [
     { check = "S12.610", look = true },
@@ -346,6 +362,11 @@ do = "Roll through its sections"
 only_the_picture = "the page rolls"
 wheel = { over = { name = "Learned style", role = "combobox" }, notches = -8 }
 evidence = [{ check = "S12.397", look = true }]
+
+[[journey.step]]
+do = "Point away from where the search opens"
+only_the_picture = "the pointer moves"
+hover = { role = "window", at = [0.01, 0.99] }
 
 [[journey.step]]
 do = "Open the search"

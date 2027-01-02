@@ -1,6 +1,6 @@
 about = "Whom a highlight credits (#709): the source's author corrected after two videos were rendered, one with a credit of its own; and a video that credits nobody. Free: nothing is sent."
 seed = "showcase"
-window = { width = 1260, height = 780 }
+window = { width = 1260, height = 900 }
 prepare = [["save-keys"]]
 every_look = false
 cassettes = []

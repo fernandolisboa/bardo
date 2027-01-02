@@ -1,6 +1,6 @@
 about = "Highlights in every look (#705 to #716): the sources and their forms, the transcript, the moments found, the options and the results, and the stage of a highlight."
 seed = "showcase"
-window = { width = 1260, height = 780 }
+window = { width = 1260, height = 900 }
 prepare = [["save-keys"]]
 
 [[journey]]
@@ -31,8 +31,8 @@ evidence = [{ check = "Q705.11", look = true }]
 
 [[journey.step]]
 do = "The end of its form"
-only_the_picture = "the form moves up"
-wheel = { over = { name = "Title", role = "edit" }, notches = -8 }
+only_the_picture = "its last fields are in view"
+hover = { name = "Read until", role = "edit" }
 evidence = [{ check = "Q705.11", look = true }]
 
 [[journey.step]]
@@ -43,8 +43,8 @@ evidence = [{ check = "Q705.11", look = true }]
 
 [[journey.step]]
 do = "The end of its form"
-only_the_picture = "the form moves up"
-wheel = { over = { name = "Title", role = "edit" }, notches = -8 }
+only_the_picture = "its last fields are in view"
+hover = { name = "Read until", role = "edit" }
 evidence = [{ check = "Q705.11", look = true }]
 
 [[journey.step]]
@@ -55,8 +55,8 @@ evidence = [{ check = "Q705.11", look = true }]
 
 [[journey.step]]
 do = "The end of its form"
-only_the_picture = "the form moves up"
-wheel = { over = { name = "Title", role = "edit" }, notches = -8 }
+only_the_picture = "its last fields are in view"
+hover = { name = "Read until", role = "edit" }
 evidence = [{ check = "Q705.11", look = true }]
 
 [[journey]]

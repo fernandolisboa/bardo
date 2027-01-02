@@ -105,6 +105,11 @@ wheel = { over = { name = "Estilo aprendido", role = "combobox" }, notches = -8 
 evidence = [{ check = "S12.397" }]
 
 [[journey.step]]
+do = "Point away from where the search opens"
+only_the_picture = "the pointer moves"
+hover = { role = "window", at = [0.01, 0.99] }
+
+[[journey.step]]
 do = "Open the search"
 press = "ctrl+k"
 until = [{ shows = { name = "Buscar ou ir para…", role = "edit" } }]
@@ -243,6 +248,11 @@ wheel = { over = { name = "Estilo aprendido", role = "combobox" }, notches = -8 
 evidence = [{ check = "S12.397" }]
 
 [[journey.step]]
+do = "Point away from where the search opens"
+only_the_picture = "the pointer moves"
+hover = { role = "window", at = [0.01, 0.99] }
+
+[[journey.step]]
 do = "Open the search"
 press = "ctrl+k"
 until = [{ shows = { name = "Buscar ou ir para…", role = "edit" } }]
@@ -379,6 +389,11 @@ do = "Roll through its sections"
 only_the_picture = "the page rolls"
 wheel = { over = { name = "Estilo aprendido", role = "combobox" }, notches = -8 }
 evidence = [{ check = "S12.397" }]
+
+[[journey.step]]
+do = "Point away from where the search opens"
+only_the_picture = "the pointer moves"
+hover = { role = "window", at = [0.01, 0.99] }
 
 [[journey.step]]
 do = "Open the search"

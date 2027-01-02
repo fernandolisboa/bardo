@@ -77,6 +77,11 @@ only_the_picture = "The page rolls to it where it was not on screen"
 evidence = [{ check = "Q794.07", look = true }]
 
 [[journey.step]]
+do = "Go to the dismissed one"
+hover = { name = "1 dismissed", role = "button" }
+only_the_picture = "The page rolls to it"
+
+[[journey.step]]
 do = "Open the dismissed one"
 click = { name = "1 dismissed", role = "button" }
 until = [{ shows = { name = "Bring back", role = "button" } }]
@@ -232,6 +237,11 @@ click = { name = "Cancel", role = "button" }
 until = [{ hides = { name = "Declare", role = "button" } }]
 
 [[journey.step]]
+do = "Take the pointer off where the search lists"
+hover = { name = "Help", pt = "Ajuda", role = "button" }
+only_the_picture = "The button lights"
+
+[[journey.step]]
 do = "Open the search"
 press = "ctrl+k"
 until = [{ shows = { name = "Search or go to…", role = "edit" } }]
@@ -251,7 +261,7 @@ only_in = ["pt-BR"]
 [[journey.step]]
 do = "Open Media banks"
 press = "enter"
-until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { name = "Pixabay", role = "group" } }]
 evidence = [{ check = "S12.513", look = true }]
 
 [[journey.step]]
@@ -265,6 +275,11 @@ do = "Show the licenses"
 wheel = { over = { role = "window", at = [0.5, 0.7] }, notches = -60 }
 only_the_picture = "The page rolls"
 evidence = [{ check = "S12.513", look = true }]
+
+[[journey.step]]
+do = "Take the pointer off where the search lists"
+hover = { name = "Help", pt = "Ajuda", role = "button" }
+only_the_picture = "The button lights"
 
 [[journey.step]]
 do = "Open the search"

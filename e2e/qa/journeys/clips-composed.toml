@@ -28,7 +28,12 @@ until = [{ chosen = { name = "Transcript", role = "tabitem" } }]
 do = "Read one source"
 click = { starts = "Read the video", role = "button" }
 within = 120
-until = [{ asked = "heard-club-held" }]
+until = [{ asked = "heard-club-held" }, { shows = { name = "Stop", role = "button" } }]
+
+[[journey.step]]
+do = "The list is at rest"
+only_the_picture = "the pointer is on the other source"
+hover = { name = "two-hours.mp4", role = "listitem" }
 
 [[journey.step]]
 do = "Pick the source"
@@ -42,9 +47,9 @@ within = 120
 until = [{ asked = "heard-hour-held" }]
 
 [[journey.step]]
-do = "Go to the Overview"
-click = { name = "Overview", role = "tabitem" }
-until = [{ shows = { name = "The probe that never came back", role = "button" } }]
+do = "Go to Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "New video", role = "button" } }]
 
 [[journey.step]]
 do = "Open the video"

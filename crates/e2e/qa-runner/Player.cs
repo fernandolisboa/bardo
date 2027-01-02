@@ -342,9 +342,28 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
                 if (rolls == 0 && Differ(untouched, Pixels()))
                 {
                     Hand.Wheel(over, -notches);
-                    Thread.Sleep(120);
-                    // It stood at its end, and only a light had changed.
-                    if (Spot(One(target), target) != before) Hand.Wheel(over, notches);
+                    var moved = false;
+                    for (var tries = 0; tries < 25 && !moved; tries++)
+                    {
+                        Thread.Sleep(100);
+                        // A long list lets go of the rows that left its box.
+                        var now = Tree.Find(Seen().All(), target);
+                        moved = now.Count != 1 || Spot(now[0], target) != spot;
+                    }
+                    // Nothing had rolled, something else moved (a job's
+                    // circle, a tooltip, a bar that came in): that took it out
+                    // of its place, and the tree says a moment later that it
+                    // is back.
+                    if (moved)
+                    {
+                        Hand.Wheel(over, notches);
+                        for (var tries = 0; tries < 25 && moved; tries++)
+                        {
+                            Thread.Sleep(100);
+                            var now = Tree.Find(Seen().All(), target);
+                            moved = now.Count != 1 || Spot(now[0], target) != spot;
+                        }
+                    }
                 }
                 break;
             }

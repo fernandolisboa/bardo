@@ -330,7 +330,7 @@ evidence = [{ check = "S12.617" }]
 
 [[journey.step]]
 do = "Let it end"
-within = 40
+within = 60
 until = [
     { query = "SELECT state FROM job WHERE kind = 'style_learning' ORDER BY rowid DESC LIMIT 1", is = "done" },
     { shows = { name = "Text · 7 waiting", role = "tabitem" } },

@@ -1,6 +1,6 @@
 about = "Clips in every look (#297, #318, #494, #773, #792, #879, #968): the clip that opens, the scene's camera and model, a clip paid for already, the chat about a clip, and its notes."
 seed = "showcase"
-window = { width = 1260, height = 780 }
+window = { width = 1260, height = 900 }
 prepare = [["save-keys"], ["put", "clips-for-the-looks"]]
 
 [[journey]]

@@ -1,6 +1,6 @@
 about = "The AI check of a draft and of its final (#792): the final keeps the draft's notes, and nothing checks it again by itself. Every answer is a recording."
 seed = "showcase"
-window = { width = 1260, height = 780 }
+window = { width = 1260, height = 900 }
 prepare = [["save-keys"], ["put", "no-caps", "clip-drafts-checked", "scenes-table"]]
 every_look = false
 cassettes = ["byteplus-clip-draft-second:1", "byteplus-clip-final-second:1", "claude-clips-draft:1"]

@@ -133,7 +133,7 @@ Guide pages may use `bardo:show/` links too: the slice that adds the link uses i
 
 ## Without Claude
 
-With no Claude key, no network, or a failed answer, the field still works: the ranked sections are the result, each opening its page at its section. The *Ask Bardo* row says what is missing (*Add a Claude key to ask*, with the link, and that a project's own key is not used for help; *Could not reach Claude*, with *Try again*). Nothing about Ask Bardo is needed to read the guide.
+With no Claude key, no network, or a failed answer, the field still works: the ranked sections are the result, each opening its page at its section. The *Ask Bardo* row says what is missing (*Add your Claude key to ask*, with the link, and that a project's own key is not used for help; *Could not reach Claude*, with *Try again*). Nothing about Ask Bardo is needed to read the guide.
 
 ## Where it shows
 

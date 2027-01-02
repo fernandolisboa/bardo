@@ -110,6 +110,11 @@ only_the_picture = "The page rolls"
 evidence = [{ check = "S12.529" }]
 
 [[journey.step]]
+do = "Point at what hides those with a watermark"
+hover = { name = "Show 2 hidden for a watermark", role = "button" }
+only_the_picture = "The button lights"
+
+[[journey.step]]
 do = "Show those with a watermark"
 click = { name = "Show 2 hidden for a watermark", role = "button" }
 until = [{ shows = { name = "Hide watermarked ones", role = "button" } }]

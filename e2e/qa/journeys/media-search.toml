@@ -126,7 +126,7 @@ evidence = [{ check = "S12.516" }]
 [[journey.step]]
 do = "Point at Search the banks"
 hover = { name = "Search the banks", role = "button" }
-only_the_picture = "A tooltip lists the banks"
+until = [{ shows = { role = "tooltip" } }]
 evidence = [{ check = "S12.547" }]
 
 [[journey.step]]

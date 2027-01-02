@@ -73,7 +73,7 @@ evidence = [{ check = "Q716.02", expect = [{ field = { name = "Title", role = "e
 
 [[journey.step]]
 do = "Open the channels"
-click = { name = "Channel", role = "combobox" }
+click = { name = "Channel", pt = "Canal", role = "combobox" }
 until = [{ shows = { name = "Space Archives", role = "text" } }]
 
 [[journey.step]]

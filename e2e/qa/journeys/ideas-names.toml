@@ -12,6 +12,13 @@ id = "ages"
 about = "Rests on the age of videos made a day, two and more ago, and on a title that is cut"
 
 [[journey.step]]
+do = "Open the navigation"
+click = { name = "Open the navigation", role = "button" }
+until = [{ shows = { name = "Ideas", role = "tabitem" } }]
+only_in = ["narrow"]
+not_in = ["bancada", "palco"]
+
+[[journey.step]]
 do = "Open Ideas"
 click = { name = "Ideas", role = "tabitem" }
 until = [{ shows = { name = "Details", role = "button", nth = 1 } }]
@@ -29,10 +36,15 @@ only_the_picture = "The row lights"
 evidence = [{ check = "Q879.03" }]
 
 [[journey.step]]
+do = "Point elsewhere"
+hover = { role = "window", at = [0.3, 0.065] }
+only_the_picture = "The row goes dark"
+
+[[journey.step]]
 do = "Rest on “Who really built the first rocket, and who was written out of it”"
 hover = { name = "Who really built the first rocket, and who was written out of it", role = "radiobutton" }
-only_the_picture = "Its whole title shows"
-evidence = [{ check = "Q879.03" }]
+until = [{ shows = { role = "tooltip" } }]
+evidence = [{ check = "Q879.03" }, { check = "Q964.02" }, { check = "Q964.04" }]
 
 [[journey.step]]
 do = "Point elsewhere"

@@ -82,9 +82,9 @@ hover = { starts = "Make 1 video", role = "button" }
 evidence = [{ check = "Q711.01" }, { check = "Q875.04" }]
 
 [[journey.step]]
-do = "Go to the Overview"
-click = { name = "Overview", role = "tabitem" }
-until = [{ shows = { name = "The probe that never came back", role = "button" } }]
+do = "Go to Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "New video", role = "button" } }]
 
 [[journey.step]]
 do = "Open the video"

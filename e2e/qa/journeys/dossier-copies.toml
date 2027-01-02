@@ -446,7 +446,7 @@ until = [{ window = "file" }]
 [[journey.step]]
 do = "Pick it"
 choose_file = "{work}/archives.zip"
-until = [{ shows = { name = "Import", role = "button" } }]
+until = [{ shows = { name = "Teal", role = "radiobutton" } }]
 within = 60
 evidence = [{ check = "S12.453" }, { check = "S12.511" }]
 

@@ -88,6 +88,7 @@ until = [{ field = { name = "Instruction for this video", role = "edit" }, is = 
 
 [[journey.step]]
 do = "Open the video with an instruction too long"
+within = 60
 click = { name = "Open video", pt = "Abrir vídeo", role = "button", nth = 1 }
 only_the_picture = "The reason shows at the top of the list"
 evidence = [{ check = "Q964.01" }]
@@ -188,7 +189,7 @@ only_the_picture = "The form rolls to it where it was not on screen"
 
 [[journey.step]]
 do = "Open its channels"
-click = { name = "Channel", role = "combobox", nth = 2 }
+click = { name = "Channel", pt = "Canal", role = "combobox", nth = 2 }
 until = [{ shows = { name = "Vozes do Mar", role = "text" } }]
 
 [[journey.step]]
@@ -213,7 +214,7 @@ evidence = [
 
 [[journey.step]]
 do = "Open the channels"
-click = { name = "Channel", role = "combobox" }
+click = { name = "Channel", pt = "Canal", role = "combobox" }
 until = [{ shows = { name = "Vozes do Mar", role = "text" } }]
 
 [[journey.step]]

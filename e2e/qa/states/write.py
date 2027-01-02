@@ -648,3 +648,5 @@ state("captain-file-back", "The files of the captain's poses are in the World fo
       f"SELECT COUNT(rename_in(o.folder || '/World', '../away-' || p.file, p.file)) FROM {POSE};")
 state("no-found-media", "Nothing was found in the banks: no thumbnail of theirs is asked for again in a Bardo that never had it.",
       "DELETE FROM media_candidate;")
+state("tours-quiet", "New tours are not pointed out: the help button is its icon and is called Help, whatever the room it has.",
+      "UPDATE user_profile SET offer_screen_tours = 0;")

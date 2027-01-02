@@ -76,7 +76,7 @@ until = [{ hides = { name = "Search or go to…", role = "edit" } }]
 [[journey.step]]
 do = "Open the rest of its header"
 hover = { contains = " more: ", role = "button" }
-only_the_picture = "Its card shows"
+until = [{ shows = { role = "tooltip" } }]
 evidence = [{ check = "Q879.22" }]
 
 [[journey.step]]

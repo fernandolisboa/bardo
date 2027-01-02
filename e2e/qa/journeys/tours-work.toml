@@ -7,6 +7,13 @@ id = "tour-ideas-research"
 about = "The tours of Ideas and of Research"
 
 [[journey.step]]
+do = "Open the navigation"
+click = { name = "Open the navigation", role = "button" }
+until = [{ shows = { name = "Ideas", role = "tabitem" } }]
+only_in = ["narrow"]
+not_in = ["bancada", "palco"]
+
+[[journey.step]]
 do = "Open Ideas"
 click = { name = "Ideas", role = "tabitem" }
 until = [{ shows = { name = "Details", role = "button", nth = 1 } }]
@@ -134,6 +141,15 @@ until = [
     { hides = { name = "Search or go to…", role = "edit" } },
     { chosen = { name = "Performance", role = "tabitem" } },
 ]
+not_in = ["narrow"]
+
+[[journey.step]]
+do = "Open Performance"
+press = "enter"
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+]
+only_in = ["narrow"]
 
 [[journey.step]]
 do = "Start the tour of the screen"
@@ -172,9 +188,23 @@ press = "escape"
 until = [{ hides = { name = "Back", pt = "Voltar", role = "button" } }]
 
 [[journey.step]]
+do = "Open the navigation"
+click = { name = "Open the navigation", role = "button" }
+until = [{ shows = { name = "Videos", role = "tabitem" } }]
+only_in = ["narrow"]
+not_in = ["bancada", "palco"]
+
+[[journey.step]]
 do = "Open Videos"
 click = { name = "Videos", role = "tabitem" }
 until = [{ chosen = { name = "Videos", role = "tabitem" } }]
+not_in = ["narrow"]
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+only_the_picture = "Its screen opens, and a closed navigation shows no place as open"
+only_in = ["narrow"]
 
 [[journey.step]]
 do = "Start the tour of the screen"
@@ -235,9 +265,23 @@ id = "tour-narrators-templates"
 about = "The tours of Narrators and of Templates"
 
 [[journey.step]]
+do = "Open the navigation"
+click = { name = "Open the navigation", role = "button" }
+until = [{ shows = { name = "Narrators", role = "tabitem" } }]
+only_in = ["narrow"]
+not_in = ["bancada", "palco"]
+
+[[journey.step]]
 do = "Open Narrators"
 click = { name = "Narrators", role = "tabitem" }
 until = [{ chosen = { name = "Narrators", role = "tabitem" } }]
+not_in = ["narrow"]
+
+[[journey.step]]
+do = "Open Narrators"
+click = { name = "Narrators", role = "tabitem" }
+only_the_picture = "Its screen opens, and a closed navigation shows no place as open"
+only_in = ["narrow"]
 
 [[journey.step]]
 do = "Start the tour of the screen"
@@ -288,9 +332,23 @@ press = "escape"
 until = [{ hides = { name = "Back", pt = "Voltar", role = "button" } }]
 
 [[journey.step]]
+do = "Open the navigation"
+click = { name = "Open the navigation", role = "button" }
+until = [{ shows = { name = "Templates", pt = "Modelos de prompt", role = "tabitem" } }]
+only_in = ["narrow"]
+not_in = ["bancada", "palco"]
+
+[[journey.step]]
 do = "Open Templates"
 click = { name = "Templates", role = "tabitem", pt = "Modelos de prompt" }
 until = [{ chosen = { name = "Templates", role = "tabitem", pt = "Modelos de prompt" } }]
+not_in = ["narrow"]
+
+[[journey.step]]
+do = "Open Templates"
+click = { name = "Templates", role = "tabitem", pt = "Modelos de prompt" }
+only_the_picture = "Its screen opens, and a closed navigation shows no place as open"
+only_in = ["narrow"]
 
 [[journey.step]]
 do = "Start the tour of the screen"
@@ -337,6 +395,13 @@ until = [{ hides = { name = "Back", pt = "Voltar", role = "button" } }]
 [[journey]]
 id = "tour-channels-accounts"
 about = "The tours of Channels and of Accounts"
+
+[[journey.step]]
+do = "Open the navigation"
+click = { name = "Open the navigation", role = "button" }
+until = [{ shows = { name = "Channels and accounts", role = "tabitem" } }]
+only_in = ["narrow"]
+not_in = ["bancada", "palco"]
 
 [[journey.step]]
 do = "Open Channels and accounts"
@@ -446,9 +511,23 @@ id = "tour-costs-jobs"
 about = "The tours of Costs and of the panel of jobs"
 
 [[journey.step]]
+do = "Open the navigation"
+click = { name = "Open the navigation", role = "button" }
+until = [{ shows = { name = "Costs", role = "tabitem" } }]
+only_in = ["narrow"]
+not_in = ["bancada", "palco"]
+
+[[journey.step]]
 do = "Open Costs"
 click = { name = "Costs", role = "tabitem" }
 until = [{ chosen = { name = "Costs", role = "tabitem" } }]
+not_in = ["narrow"]
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem" }
+only_the_picture = "Its screen opens, and a closed navigation shows no place as open"
+only_in = ["narrow"]
 
 [[journey.step]]
 do = "Start the tour of the screen"
@@ -497,6 +576,13 @@ evidence = [{ check = "S12.50", look = true }]
 do = "Leave it"
 press = "escape"
 until = [{ hides = { name = "Back", pt = "Voltar", role = "button" } }]
+
+[[journey.step]]
+do = "Open the navigation"
+click = { name = "Open the navigation", role = "button" }
+until = [{ shows = { name = "Jobs", role = "tabitem" } }]
+only_in = ["narrow"]
+not_in = ["bancada", "palco"]
 
 [[journey.step]]
 do = "Open the jobs"

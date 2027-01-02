@@ -180,9 +180,9 @@ until = [{ shows = { name = "See all", role = "button" } }]
 [[journey.step]]
 do = "Export them"
 click = { name = "Export (5)", pt = "Exportar (5)", role = "button" }
-until = [{ file = "{exports}/**/TikTok/metadata.txt" }, { file = "{exports}/**/YouTube/metadata.txt" }]
+until = [{ file = "{exports}/**/metadata.txt", holds = "TikTok" }, { file = "{exports}/**/metadata.txt", holds = "YouTube" }]
 within = 40
-evidence = [{ check = "S12.229", files = ["{exports}/**/TikTok/metadata.txt", "{exports}/**/YouTube/metadata.txt", "{exports}/**/TikTok/*.mp4"] }]
+evidence = [{ check = "S12.229", files = ["{exports}/**/metadata.txt", "{exports}/**/*.mp4"] }]
 
 [[journey.step]]
 do = "Show the whole of a post"

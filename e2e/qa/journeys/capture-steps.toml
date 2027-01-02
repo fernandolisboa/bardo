@@ -126,6 +126,11 @@ only_the_picture = "the page rolls to it"
 evidence = [{ check = "Q972.02" }]
 
 [[journey.step]]
+do = "Go back to the marks"
+hover = { contains = " · Take 3 · ", role = "button" }
+only_the_picture = "the page rolls to them"
+
+[[journey.step]]
 do = "Go to take 3 by its mark"
 click = { contains = " · Take 3 · ", role = "button" }
 only_the_picture = "the line under the wave names another take"
@@ -160,6 +165,11 @@ do = "Point at what the last take cannot do yet"
 hover = { name = "Approve", role = "button", within = { name = "Take 3", role = "group" } }
 until = [{ shows = { role = "tooltip" } }]
 evidence = [{ check = "Q972.05" }]
+
+[[journey.step]]
+do = "Go back to the first take"
+hover = { name = "Approve", role = "button", within = { name = "Take 1", role = "group" } }
+only_the_picture = "the page rolls to it"
 
 [[journey.step]]
 do = "Approve its control video"
@@ -201,6 +211,11 @@ click = { starts = "Make test take", role = "button" }
 until = [{ shows = { name = "Make it anyway", role = "button" } }]
 
 [[journey.step]]
+do = "Point at yes, once the page stands still"
+hover = { name = "Make it anyway", role = "button" }
+only_the_picture = "the button lights up"
+
+[[journey.step]]
 do = "Say yes past the cap"
 click = { name = "Make it anyway", role = "button" }
 within = 120
@@ -238,6 +253,11 @@ click = { starts = "Make draft", role = "button", within = { name = "Take 1", ro
 until = [{ shows = { name = "Make it anyway", role = "button" } }]
 
 [[journey.step]]
+do = "Point at yes, once the page stands still"
+hover = { name = "Make it anyway", role = "button" }
+only_the_picture = "the button lights up"
+
+[[journey.step]]
 do = "Say yes past the cap"
 click = { name = "Make it anyway", role = "button" }
 within = 120
@@ -268,6 +288,11 @@ evidence = [{ check = "Q972.05" }]
 do = "Make the final"
 click = { starts = "Make final", role = "button", within = { name = "Take 1", role = "group" } }
 until = [{ shows = { name = "Make it anyway", role = "button" } }]
+
+[[journey.step]]
+do = "Point at yes, once the page stands still"
+hover = { name = "Make it anyway", role = "button" }
+only_the_picture = "the button lights up"
 
 [[journey.step]]
 do = "Say yes past the cap"

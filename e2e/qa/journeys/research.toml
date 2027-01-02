@@ -171,7 +171,7 @@ until = [{ shows = { name = "Run research", role = "button" } }]
 
 [[journey.step]]
 do = "Open the channels"
-click = { name = "Channel", role = "combobox" }
+click = { name = "Channel", pt = "Canal", role = "combobox" }
 until = [{ shows = { name = "Vozes do Mar", role = "text" } }]
 
 [[journey.step]]

@@ -91,6 +91,16 @@ fill = { field = { name = "Cover", role = "edit" }, text = "9:99" }
 until = [{ field = { name = "Cover", role = "edit" }, is = "9:99" }]
 
 [[journey.step]]
+do = "Move to the hint's link"
+only_the_picture = "the ring is on the link under the field"
+press = "tab"
+
+[[journey.step]]
+do = "Leave the field, so its hint no longer moves what is under it"
+press = "tab"
+until = [{ hides = { name = "More in the guide", role = "hyperlink", nth = 3 } }]
+
+[[journey.step]]
 do = "Ask for the upload"
 only_the_picture = "the error comes under the field, and nothing is sent"
 click = { starts = "Upload and publish", pt = "Upload and publish", role = "button" }

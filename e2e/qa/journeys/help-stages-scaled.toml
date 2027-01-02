@@ -1,7 +1,7 @@
 about = "The help of three stages at 150%"
 seed = "showcase"
 window = { width = 1280, height = 720, scale = 150 }
-prepare = [["save-keys"], ["put", "no-caps", "probe-long", "probe-credited"], ["render", "youtube"]]
+prepare = [["save-keys"], ["put", "no-caps", "tours-quiet", "probe-long", "probe-credited"], ["render", "youtube"]]
 
 [[journey]]
 id = "help-brief-scaled"
@@ -28,15 +28,7 @@ until = [{ hides = { name = "Search or go to…", role = "edit" } }]
 
 [[journey.step]]
 do = "Open the help of the brief"
-click = { name = "Tour this stage", pt = "Tour desta etapa", role = "button" }
-not_in = ["narrow"]
-until = [{ shows = { name = "More in the guide", pt = "Mais no guia", role = "button" } }]
-evidence = [{ check = "S12.797", look = true, expect = [{ shows = { name = "More in the guide", pt = "Mais no guia", role = "button" } }] }]
-
-[[journey.step]]
-do = "Open the help of the brief"
 click = { name = "Help", pt = "Ajuda", role = "button" }
-only_in = ["narrow"]
 until = [{ shows = { name = "More in the guide", pt = "Mais no guia", role = "button" } }]
 evidence = [{ check = "S12.797", look = true, expect = [{ shows = { name = "More in the guide", pt = "Mais no guia", role = "button" } }] }]
 
@@ -93,15 +85,7 @@ until = [{ chosen = { starts = "Capture · ", pt = "Captura · ", role = "tabite
 
 [[journey.step]]
 do = "Open the help of the capture"
-click = { name = "Tour this stage", pt = "Tour desta etapa", role = "button" }
-not_in = ["narrow"]
-until = [{ shows = { name = "More in the guide", pt = "Mais no guia", role = "button" } }]
-evidence = [{ check = "S12.797", look = true, expect = [{ shows = { name = "More in the guide", pt = "Mais no guia", role = "button" } }] }]
-
-[[journey.step]]
-do = "Open the help of the capture"
 click = { name = "Help", pt = "Ajuda", role = "button" }
-only_in = ["narrow"]
 until = [{ shows = { name = "More in the guide", pt = "Mais no guia", role = "button" } }]
 evidence = [{ check = "S12.797", look = true, expect = [{ shows = { name = "More in the guide", pt = "Mais no guia", role = "button" } }] }]
 
@@ -170,15 +154,7 @@ until = [{ chosen = { starts = "Publish · ", pt = "Publicação · ", role = "t
 
 [[journey.step]]
 do = "Open the help of the post"
-click = { name = "Tour this stage", pt = "Tour desta etapa", role = "button" }
-not_in = ["narrow"]
-until = [{ shows = { name = "More in the guide", pt = "Mais no guia", role = "button" } }]
-evidence = [{ check = "S12.797", look = true, expect = [{ shows = { name = "More in the guide", pt = "Mais no guia", role = "button" } }] }]
-
-[[journey.step]]
-do = "Open the help of the post"
 click = { name = "Help", pt = "Ajuda", role = "button" }
-only_in = ["narrow"]
 until = [{ shows = { name = "More in the guide", pt = "Mais no guia", role = "button" } }]
 evidence = [{ check = "S12.797", look = true, expect = [{ shows = { name = "More in the guide", pt = "Mais no guia", role = "button" } }] }]
 

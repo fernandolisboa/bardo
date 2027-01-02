@@ -216,7 +216,7 @@ host = "api.anthropic.com"
 path = "/v1/messages"
 body = { "/model" = "claude-opus-{version}", "/output_config/format/schema/properties/render_line" = { present = true } }
 answer = "e2e/qa/cassettes/answers/styles/writing-again.http"
-wait_ms = 6000
+wait_ms = 20000
 
 [[cassette]]
 id = "claude-style-writing-pt"

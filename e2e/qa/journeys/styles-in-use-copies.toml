@@ -197,7 +197,7 @@ click = { name = "Import a project package…", role = "menuitem" }
 [[journey.step]]
 do = "Pick it"
 choose_file = "{work}/archives.bardo-project"
-until = [{ shows = { name = "Name", role = "edit" } }]
+until = [{ shows = { name = "Teal", role = "radiobutton" } }]
 
 [[journey.step]]
 do = "Roll to the end of the form"

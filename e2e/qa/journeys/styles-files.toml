@@ -1,6 +1,7 @@
 about = "Learned styles that leave Bardo and come back: item files, a project package, and a board that stays behind"
 seed = "showcase"
 window = { width = 1260, height = 780 }
+cassettes = ["commons-thumbnail", "commons-picture-file", "nasa-picture-file", "pixabay-thumbnail", "seeded-footage-thumbnail"]
 every_look = false
 
 [[journey]]
@@ -170,7 +171,7 @@ click = { name = "Import a project package…", role = "menuitem" }
 [[journey.step]]
 do = "Pick the package"
 choose_file = "{work}/archives.zip"
-until = [{ shows = { name = "Import", role = "button" } }]
+until = [{ shows = { name = "Teal", role = "radiobutton" } }]
 evidence = [{ check = "S12.393" }, { check = "S12.377" }]
 
 [[journey.step]]

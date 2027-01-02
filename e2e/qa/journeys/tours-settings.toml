@@ -87,6 +87,13 @@ id = "tour-keys-appearance"
 about = "The tours of Keys and plans and of Appearance"
 
 [[journey.step]]
+do = "Open the navigation"
+click = { name = "Open the navigation", role = "button" }
+until = [{ shows = { name = "Settings", role = "tabitem" } }]
+only_in = ["narrow"]
+not_in = ["bancada", "palco"]
+
+[[journey.step]]
 do = "Open Settings"
 click = { name = "Settings", role = "tabitem" }
 until = [{ shows = { name = "Keys and plans", role = "listitem" } }]

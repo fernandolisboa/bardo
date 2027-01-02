@@ -3,7 +3,7 @@ seed = "showcase"
 window = { width = 1260, height = 780 }
 prepare = [["save-keys"], ["put", "clips-none", "scenes-table"]]
 every_look = false
-cassettes = ["kling-key-rejected:1", "kling-clip-held:1", "kling-key-rejected-second:1", "kling-clip-held-second:1", "kling-clip-third:1", "kling-clip-fourth-held:1", "kling-key-rejected-third:1", "kling-clip-fifth:1", "kling-clip-sixth-held:1", "byteplus-clip-queued:1", "byteplus-clip-again:1"]
+cassettes = ["kling-key-rejected:1", "kling-clip-held:1", "kling-key-rejected-second:1", "kling-clip-held-second:1", "kling-clip-third:1", "kling-clip-fourth-held:1", "kling-key-rejected-third:1", "kling-clip-fifth:1"]
 
 [[journey]]
 id = "the-first-finds-it"

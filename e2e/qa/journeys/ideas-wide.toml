@@ -16,32 +16,32 @@ evidence = [{ check = "Q1021.02" }]
 [[journey.step]]
 do = "Discard an idea"
 click = { name = "Discard", role = "button", nth = 1 }
-until = [{ query = "SELECT count(*) FROM theme WHERE status = 'suggested' AND niche = 'space history'", is = "5" }]
+until = [{ query = "SELECT count(*) FROM theme WHERE status = 'suggested' AND niche = 'space history'", is = "5" }, { hides = { name = "Discard", role = "button", nth = 6 } }]
 
 [[journey.step]]
 do = "Discard an idea"
 click = { name = "Discard", role = "button", nth = 1 }
-until = [{ query = "SELECT count(*) FROM theme WHERE status = 'suggested' AND niche = 'space history'", is = "4" }]
+until = [{ query = "SELECT count(*) FROM theme WHERE status = 'suggested' AND niche = 'space history'", is = "4" }, { hides = { name = "Discard", role = "button", nth = 5 } }]
 
 [[journey.step]]
 do = "Discard an idea"
 click = { name = "Discard", role = "button", nth = 1 }
-until = [{ query = "SELECT count(*) FROM theme WHERE status = 'suggested' AND niche = 'space history'", is = "3" }]
+until = [{ query = "SELECT count(*) FROM theme WHERE status = 'suggested' AND niche = 'space history'", is = "3" }, { hides = { name = "Discard", role = "button", nth = 4 } }]
 
 [[journey.step]]
 do = "Discard an idea"
 click = { name = "Discard", role = "button", nth = 1 }
-until = [{ query = "SELECT count(*) FROM theme WHERE status = 'suggested' AND niche = 'space history'", is = "2" }]
+until = [{ query = "SELECT count(*) FROM theme WHERE status = 'suggested' AND niche = 'space history'", is = "2" }, { hides = { name = "Discard", role = "button", nth = 3 } }]
 
 [[journey.step]]
 do = "Discard an idea"
 click = { name = "Discard", role = "button", nth = 1 }
-until = [{ query = "SELECT count(*) FROM theme WHERE status = 'suggested' AND niche = 'space history'", is = "1" }]
+until = [{ query = "SELECT count(*) FROM theme WHERE status = 'suggested' AND niche = 'space history'", is = "1" }, { hides = { name = "Discard", role = "button", nth = 2 } }]
 
 [[journey.step]]
 do = "Discard an idea"
 click = { name = "Discard", role = "button", nth = 1 }
-until = [{ query = "SELECT count(*) FROM theme WHERE status = 'suggested' AND niche = 'space history'", is = "0" }]
+until = [{ query = "SELECT count(*) FROM theme WHERE status = 'suggested' AND niche = 'space history'", is = "0" }, { hides = { name = "Discard", role = "button", nth = 1 } }]
 
 [[journey.step]]
 do = "Show what leads now"
