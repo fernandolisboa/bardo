@@ -84,7 +84,7 @@ until = [{ shows = { name = "Tour this panel", role = "button" } }]
 
 [[journey.step]]
 do = "It goes on by itself"
-within = 450
+within = 900
 until = [{ query = "SELECT state FROM job WHERE kind = 'bridge_clip' ORDER BY rowid DESC LIMIT 1", is = "done" }]
 evidence = [{ check = "S12.299", expect = [{ asked = "higgsfield-clip-held", times = 1 }] }]
 

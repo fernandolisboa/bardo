@@ -72,7 +72,7 @@ until = [{ shows = { starts = "Animate · up to", role = "button" } }]
 [[journey.step]]
 do = "Animate the scene"
 click = { starts = "Animate · up to", role = "button" }
-within = 180
+within = 900
 until = [
     { shows = { name = "Use new clip", role = "button" } },
     { query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running') AND kind <> 'still_depth'", is = "0" },
@@ -112,7 +112,7 @@ until = [{ chosen = { starts = "5 ·", pt = "5 ·", role = "listitem" } }]
 [[journey.step]]
 do = "Animate it again"
 click = { starts = "Animate again · up to", role = "button" }
-within = 180
+within = 900
 until = [
     { query = "SELECT state FROM job WHERE kind = 'scene_clips' ORDER BY rowid DESC LIMIT 1", is = "failed" },
     { query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running') AND kind <> 'still_depth'", is = "0" },

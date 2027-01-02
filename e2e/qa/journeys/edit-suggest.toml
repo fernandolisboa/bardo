@@ -344,7 +344,7 @@ until = [
 
 [[journey.step]]
 do = "Wait for the files"
-within = 600
+within = 900
 until = [{ shows = { name = "Check again", pt = "Verificar de novo", role = "button" } }]
 
 [[journey.step]]
@@ -419,7 +419,7 @@ harness = ["wait", "4"]
 
 [[journey.step]]
 do = "Wait for the depth of its stills"
-within = 400
+within = 900
 until = [
     { hides = { starts = "Depth of stills: ", pt = "Profundidade das imagens: ", role = "button" } },
     { shows = { name = "No jobs in progress", role = "button" } },

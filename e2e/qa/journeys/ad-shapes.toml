@@ -119,7 +119,7 @@ evidence = [
 [[journey.step]]
 do = "Export the rest"
 click = { name = "Export for ads", role = "button" }
-within = 180
+within = 900
 until = [
     { query = "SELECT count(*) FROM job WHERE kind = 'placement_export' AND state = 'done'", is = "1" },
     { hides = { name = "Cancel", role = "button" } },

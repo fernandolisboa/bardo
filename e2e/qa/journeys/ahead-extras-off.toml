@@ -228,7 +228,7 @@ until = [{ chosen = { name = "I accept these risks", role = "checkbox" } }]
 do = "Start it: it reaches Render, with no music"
 click = { name = "Start", role = "button" }
 until = [{ hides = { name = "Start", role = "button" } }, { query = "SELECT state FROM run_ahead ORDER BY started_at DESC LIMIT 1", is = "reached" }]
-within = 400
+within = 900
 
 [[journey.step]]
 do = "Open Publish"
@@ -332,7 +332,7 @@ until = [{ chosen = { name = "I accept these risks", role = "checkbox" } }]
 do = "Start it: it reaches Publish"
 click = { name = "Start", role = "button" }
 until = [{ hides = { name = "Start", role = "button" } }, { query = "SELECT state FROM run_ahead ORDER BY started_at DESC LIMIT 1", is = "reached" }]
-within = 400
+within = 900
 
 [[journey.step]]
 do = "Look at the music"

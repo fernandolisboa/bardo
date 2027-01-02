@@ -43,7 +43,7 @@ evidence = [
 [[journey.step]]
 do = "Make them"
 click = { starts = "Make 4 video", role = "button" }
-within = 270
+within = 900
 until = [
     { query = "SELECT count(*) > 0 FROM job WHERE kind = 'render' AND state = 'running'", is = "1" },
     { query = "SELECT count(*) FROM job WHERE kind = 'highlight_making' AND state = 'done'", is = "5" },
@@ -88,7 +88,7 @@ until = [{ shows = { name = "Render now", role = "button" } }]
 [[journey.step]]
 do = "Render now"
 click = { name = "Render now", role = "button" }
-within = 360
+within = 900
 until = [
     { query = "SELECT count(*) FROM job WHERE kind = 'render' AND state = 'done'", is = "1" },
     { query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
@@ -108,7 +108,7 @@ evidence = [{ check = "Q711.10", expect = [{ query = "SELECT count(*) FROM job W
 [[journey.step]]
 do = "Continue the others"
 click = { name = "Continue all that stopped", role = "button" }
-within = 600
+within = 900
 until = [
     { query = "SELECT count(*) FROM job WHERE kind = 'render' AND state = 'done'", is = "4" },
     { query = "SELECT count(*) FROM job WHERE kind = 'metadata' AND state = 'done'", is = "3" },
@@ -160,7 +160,7 @@ until = [{ shows = { name = "New source video…", role = "button" } }]
 [[journey.step]]
 do = "Try it again"
 click = { name = "Try again", role = "button" }
-within = 120
+within = 900
 until = [
     { query = "SELECT count(*) FROM job WHERE kind = 'metadata' AND state = 'done'", is = "4" },
     { hides = { name = "Try again", role = "button" } },

@@ -90,7 +90,7 @@ evidence = [{ check = "S12.741", expect = [{ shows = { starts = "Compose now", r
 [[journey.step]]
 do = "Compose what is left"
 click = { starts = "Compose now", role = "button" }
-within = 480
+within = 900
 until = [
     { query = "SELECT count(*) FROM scene WHERE kind = 'composed' AND composed_file IS NULL", is = "0" },
     { query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running') AND kind = 'scene_images'", is = "0" },

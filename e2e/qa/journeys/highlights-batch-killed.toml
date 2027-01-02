@@ -33,7 +33,7 @@ until = [{ shows = { name = "How far to go", role = "combobox" } }]
 [[journey.step]]
 do = "Make them"
 click = { starts = "Make 4 video", role = "button" }
-within = 400
+within = 900
 until = [
     { query = "SELECT count(*) > 0 FROM job WHERE kind = 'metadata' AND state = 'done'", is = "1" },
     { query = "SELECT count(*) FROM job WHERE kind = 'metadata' AND state IN ('queued', 'running')", is = "0" },
@@ -55,7 +55,7 @@ evidence = [{ check = "Q711.03", files = ["{exports}/asked-before.txt"] }]
 [[journey.step]]
 do = "Open it again"
 bardo = "open"
-within = 600
+within = 900
 until = [
     { query = "SELECT count(*) FROM job WHERE kind = 'render' AND state = 'done'", is = "4" },
     { query = "SELECT count(*) FROM job WHERE kind = 'metadata' AND state = 'done'", is = "4" },

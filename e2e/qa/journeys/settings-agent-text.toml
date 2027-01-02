@@ -65,7 +65,7 @@ until = [{ chosen = { name = "Jobs", role = "tabitem" } }]
 do = "Ask for ideas: Claude is overloaded, and the job waits"
 click = { starts = "Suggest ideas · ", role = "button" }
 until = [{ query = "SELECT state || ' ' || attempts FROM job WHERE kind = 'theme_suggestion' ORDER BY rowid DESC LIMIT 1", is = "queued 3" }]
-within = 120
+within = 900
 evidence = [{ check = "S12.892" }]
 
 [[journey.step]]

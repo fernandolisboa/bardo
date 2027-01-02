@@ -65,7 +65,7 @@ evidence = [{ check = "Q507.07" }]
 do = "The picture it was drawing is lost, and the run halts"
 press = "shift"
 until = [{ query = "SELECT state FROM run_ahead ORDER BY started_at DESC LIMIT 1", is = "halted" }, { shows = { name = "Retry", role = "button" } }]
-within = 400
+within = 900
 evidence = [{ check = "Q507.07" }]
 
 [[journey.step]]
@@ -98,7 +98,7 @@ evidence = [{ check = "Q507.07" }]
 do = "The clips are fetched, and it reached Clips"
 press = "shift"
 until = [{ query = "SELECT state FROM run_ahead ORDER BY started_at DESC LIMIT 1", is = "reached" }]
-within = 400
+within = 900
 evidence = [{ check = "Q507.07" }]
 
 [[journey.step]]

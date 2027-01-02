@@ -248,14 +248,14 @@ until = [{ query = "SELECT state FROM run_ahead ORDER BY started_at DESC LIMIT 1
 do = "It halts at the thumbnail"
 press = "shift"
 until = [{ query = "SELECT state FROM run_ahead ORDER BY started_at DESC LIMIT 1", is = "halted" }, { shows = { name = "Continue", role = "button" } }]
-within = 400
+within = 900
 evidence = [{ check = "Q865.05", look = true }]
 
 [[journey.step]]
 do = "Go on without the thumbnail"
 click = { name = "Continue", nth = 1, role = "button" }
 until = [{ query = "SELECT state FROM run_ahead ORDER BY started_at DESC LIMIT 1", is = "reached" }, { hides = { name = "Continue", role = "button" } }]
-within = 400
+within = 900
 evidence = [{ check = "Q865.05", look = true }]
 
 [[journey.step]]

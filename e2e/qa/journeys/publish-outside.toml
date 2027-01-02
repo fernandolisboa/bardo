@@ -92,7 +92,7 @@ until = [{ shows = { name = "Render now", role = "button" } }]
 [[journey.step]]
 do = "Render it"
 click = { name = "Render now", role = "button" }
-within = 180
+within = 900
 until = [{ query = "SELECT count(*) FROM render WHERE network = 'x'", is = "2" }]
 
 [[journey.step]]

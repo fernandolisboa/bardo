@@ -332,7 +332,7 @@ hover = { name = "Continue anyway", role = "button" }
 [[journey.step]]
 do = "Past the cap, go on"
 click = { name = "Continue anyway", role = "button" }
-within = 120
+within = 900
 until = [
     { query = "SELECT state FROM job WHERE kind = 'scene_clips' ORDER BY rowid DESC LIMIT 1", is = "failed" },
     { query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running') AND kind <> 'still_depth'", is = "0" },

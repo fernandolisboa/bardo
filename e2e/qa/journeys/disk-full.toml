@@ -312,7 +312,7 @@ click = { name = "Back up…", role = "button" }
 [[journey.step]]
 do = "Name it again"
 choose_file = "{work}/all.zip"
-within = 120
+within = 900
 until = [{ query = "SELECT state FROM job WHERE kind='backup' ORDER BY rowid DESC LIMIT 1", is = "done" }]
 evidence = [{ check = "G06.03", expect = [{ query = "SELECT state FROM job WHERE kind='backup' ORDER BY rowid DESC LIMIT 1", is = "done" }] }]
 

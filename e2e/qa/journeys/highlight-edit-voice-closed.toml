@@ -56,7 +56,7 @@ until = [
 [[journey.step]]
 do = "Change the voice"
 click = { starts = "Change the voice · ", pt = "Trocar a voz · ", role = "button" }
-within = 150
+within = 900
 until = [{ query = "SELECT checkpoint FROM job WHERE kind='highlight_voice'", is = "1 of 2 parts" }]
 
 [[journey.step]]

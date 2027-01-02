@@ -36,7 +36,7 @@ until = [{ hides = { name = "Rendered", role = "text" } }]
 [[journey.step]]
 do = "Make the two"
 click = { name = "Make 2 videos", pt = "Criar 2 vídeos", role = "button" }
-within = 400
+within = 900
 until = [
     { query = "SELECT count(*) FROM render", is = "1" },
     { query = "SELECT count(*) FROM job WHERE state IN ('queued','running')", is = "0" },

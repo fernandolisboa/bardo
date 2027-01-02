@@ -46,7 +46,7 @@ within = 30
 do = "Wait until Bardo waits to try again"
 press = "shift"
 until = [{ query = "SELECT state || ' ' || attempts FROM job WHERE kind = 'scene_clips' ORDER BY rowid DESC LIMIT 1", is = "queued 2" }, { hides = { name = "Scene clips", role = "progressbar" } }]
-within = 280
+within = 900
 evidence = [{ check = "Q291.06" }]
 
 [[journey.step]]

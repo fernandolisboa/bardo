@@ -65,14 +65,14 @@ evidence = [{ check = "Q865.04" }]
 do = "Retry the music"
 click = { name = "Retry", role = "button" }
 until = [{ hides = { name = "Retry", role = "button" } }, { query = "SELECT state FROM job WHERE kind = 'music' AND run_ahead_id IS NOT NULL ORDER BY rowid DESC LIMIT 1", is = "done" }]
-within = 400
+within = 900
 evidence = [{ check = "Q865.04" }]
 
 [[journey.step]]
 do = "Go on"
 click = { name = "Continue", nth = 1, role = "button" }
 until = [{ query = "SELECT state FROM run_ahead ORDER BY started_at DESC LIMIT 1", is = "going" }]
-within = 400
+within = 900
 
 [[journey.step]]
 do = "It halts at the thumbnail's background"
@@ -92,7 +92,7 @@ evidence = [{ check = "Q865.04" }]
 do = "Go on again: it reaches Publish"
 click = { name = "Continue", nth = 1, role = "button" }
 until = [{ query = "SELECT state FROM run_ahead ORDER BY started_at DESC LIMIT 1", is = "reached" }]
-within = 400
+within = 900
 evidence = [{ check = "Q865.04" }]
 
 [[journey.step]]

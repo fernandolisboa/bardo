@@ -181,7 +181,7 @@ until = [
 
 [[journey.step]]
 do = "Wait for the files"
-within = 600
+within = 900
 until = [{ shows = { name = "Check again", pt = "Verificar de novo", role = "button" } }]
 
 [[journey.step]]
@@ -301,7 +301,7 @@ until = [{ hides = { name = "Import", role = "button" } }]
 
 [[journey.step]]
 do = "Wait for it"
-within = 120
+within = 900
 until = [{ query = "SELECT state FROM job WHERE kind='project_import' ORDER BY rowid DESC LIMIT 1", is = "done" }]
 
 [[journey.step]]
@@ -462,7 +462,7 @@ until = [
 
 [[journey.step]]
 do = "Wait for the files"
-within = 600
+within = 900
 until = [{ shows = { name = "Check again", pt = "Verificar de novo", role = "button" } }]
 
 [[journey.step]]

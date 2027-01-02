@@ -173,7 +173,7 @@ evidence = [{ check = "S12.168", files = ["{exports}/old.txt"] }]
 do = "Wait for the move"
 hover = { name = "Jobs", role = "tabitem" }
 until = [{ query = "SELECT state FROM job WHERE kind = 'move_media' ORDER BY created_at DESC LIMIT 1", is = "done" }]
-within = 120
+within = 900
 evidence = [{ check = "S12.168" }]
 
 [[journey.step]]

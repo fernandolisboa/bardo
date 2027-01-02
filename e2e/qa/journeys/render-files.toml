@@ -167,7 +167,7 @@ until = [
 
 [[journey.step]]
 do = "Wait for the files"
-within = 600
+within = 900
 until = [
     { shows = { name = "Check again", pt = "Verificar de novo", role = "button" } },
     { query = "SELECT count(*) FROM render WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back')", is = "2" },

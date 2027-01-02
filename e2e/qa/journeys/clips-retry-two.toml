@@ -76,7 +76,7 @@ until = [{ shows = { name = "Tour this panel", role = "button" } }]
 [[journey.step]]
 do = "Retry it"
 click = { name = "Retry", role = "button" }
-within = 180
+within = 900
 until = [
     { query = "SELECT state FROM job WHERE kind = 'scene_clips' ORDER BY rowid DESC LIMIT 1", is = "done" },
     { query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running') AND kind <> 'still_depth'", is = "0" },

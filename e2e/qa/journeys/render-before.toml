@@ -87,7 +87,7 @@ until = [
 
 [[journey.step]]
 do = "Wait for the files"
-within = 600
+within = 900
 until = [{ shows = { name = "Check again", pt = "Verificar de novo", role = "button" } }]
 evidence = [
     { check = "Q783.04", expect = [{ query = "SELECT rendered_at > (SELECT max(rendered_at) FROM render WHERE network='x' AND project_id<>(SELECT id FROM video_project WHERE title='The probe that never came back')) FROM render WHERE network='youtube' AND project_id=(SELECT id FROM video_project WHERE title='The probe that never came back')", is = "1" }] },

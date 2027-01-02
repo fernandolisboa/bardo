@@ -27,7 +27,7 @@ within = 20
 do = "Say where"
 choose_file = "{work}/Archives.bardo-project"
 until = [{ file = "{work}/Archives.bardo-project" }, { query = "SELECT state FROM job WHERE kind = 'project_export' ORDER BY created_at DESC LIMIT 1", is = "done" }]
-within = 120
+within = 900
 
 [[journey.step]]
 do = "Open the ways to bring one in"

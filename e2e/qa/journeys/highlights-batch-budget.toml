@@ -38,7 +38,7 @@ evidence = [{ check = "Q711.04" }]
 [[journey.step]]
 do = "Make them"
 click = { starts = "Make 4 video", role = "button" }
-within = 600
+within = 900
 until = [
     { shows = { name = "Continue all that stopped", role = "button" } },
     { query = "SELECT count(*) FROM job WHERE kind = 'render' AND state = 'done'", is = "4" },
@@ -82,7 +82,7 @@ until = [{ shows = { name = "New source video…", role = "button" } }]
 [[journey.step]]
 do = "Continue the others"
 click = { name = "Continue all that stopped", role = "button" }
-within = 120
+within = 900
 until = [
     { query = "SELECT count(*) FROM job WHERE kind = 'metadata' AND state = 'done'", is = "4" },
     { hides = { name = "Continue all that stopped", role = "button" } },

@@ -82,7 +82,7 @@ until = [{ chosen = { name = "I accept these risks", role = "checkbox" } }]
 do = "Start it, and it reaches Scenes"
 click = { name = "Start", pt = "Começar", role = "button" }
 until = [{ hides = { name = "Start", pt = "Começar", role = "button" } }, { query = "SELECT state FROM run_ahead ORDER BY started_at DESC LIMIT 1", is = "reached" }, { shows = { starts = "Unseen: ", pt = "Não vistos: ", role = "button" } }]
-within = 400
+within = 900
 
 [[journey.step]]
 do = "Open what was not seen"

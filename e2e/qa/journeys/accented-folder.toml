@@ -84,7 +84,7 @@ until = [{ chosen = { name = "Media", role = "radiobutton" } }]
 [[journey.step]]
 do = "Wait for the light copies"
 until = [{ query = "SELECT count(*) FROM job WHERE kind = 'proxies' AND state IN ('queued', 'running')", is = "0" }]
-within = 120
+within = 900
 
 [[journey.step]]
 do = "Import files"

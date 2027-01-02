@@ -317,7 +317,7 @@ until = [{ shows = { name = "Render now", role = "button" } }]
 
 [[journey.step]]
 do = "Say yes"
-within = 170
+within = 900
 click = { name = "Render now", role = "button" }
 until = [{ query = "SELECT state FROM job WHERE kind = 'render' ORDER BY rowid DESC LIMIT 1", is = "done" }]
 

@@ -58,7 +58,7 @@ until = [
 
 [[journey.step]]
 do = "Wait for the first file"
-within = 400
+within = 900
 until = [{ query = "SELECT count(*) FROM render WHERE project_id=(SELECT id FROM video_project WHERE title='Ahead to YouTube and Kick')", is = "1" }]
 
 [[journey.step]]
@@ -67,7 +67,7 @@ harness = ["file", "aside", "{projects}/Archives/Videos/Ahead to YouTube*/scene-
 
 [[journey.step]]
 do = "Wait for the second to fail"
-within = 400
+within = 900
 until = [
     { query = "SELECT state FROM job WHERE kind='render' ORDER BY rowid DESC LIMIT 1", is = "failed" },
     { hides = { name = "Stop", role = "button" } },

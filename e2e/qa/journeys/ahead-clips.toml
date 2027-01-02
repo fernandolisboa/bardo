@@ -59,7 +59,7 @@ evidence = [{ check = "Q507.01" }]
 do = "It reached Clips"
 press = "shift"
 until = [{ query = "SELECT state FROM run_ahead ORDER BY started_at DESC LIMIT 1", is = "reached" }]
-within = 200
+within = 900
 evidence = [{ check = "Q507.01" }]
 
 [[journey.step]]

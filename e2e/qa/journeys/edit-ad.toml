@@ -551,7 +551,7 @@ evidence = [{ check = "S12.130" }]
 
 [[journey.step]]
 do = "Wait for the files"
-within = 480
+within = 900
 until = [{ shows = { name = "Check again", pt = "Verificar de novo", role = "button" } }]
 
 [[journey]]

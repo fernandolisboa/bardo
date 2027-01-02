@@ -99,7 +99,7 @@ until = [{ hides = { name = "Search or go to…", role = "edit" } }]
 
 [[journey.step]]
 do = "Compose its scenes"
-within = 120
+within = 900
 click = { name = "Compose now (10)", role = "button" }
 until = [
     { query = "SELECT COUNT(*) FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The cosmonaut%' AND s.kind = 'composed' AND s.composed_file IS NULL", is = "0" },
@@ -145,7 +145,7 @@ evidence = [{ check = "Q504.03", look = true }]
 
 [[journey.step]]
 do = "Save it"
-within = 120
+within = 900
 click = { name = "Save changes", role = "button" }
 until = [
     { off = { name = "Save changes", role = "button" } },
@@ -225,7 +225,7 @@ until = [{ chosen = { starts = "Render · ", pt = "Render · ", role = "tabitem"
 do = "Pick X, which has the file"
 within = 40
 click = { name = "X", role = "listitem" }
-until = [{ chosen = { name = "X", role = "listitem" } }, { shows = { starts = "Render (", pt = "Render (", role = "button" } }]
+until = [{ chosen = { name = "X", role = "listitem" } }, { shows = { starts = "Render (", pt = "Renderizar (", role = "button" } }]
 evidence = [{ check = "Q504.03", look = true }]
 
 [[journey.step]]

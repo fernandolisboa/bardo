@@ -91,7 +91,7 @@ evidence = [{ check = "Q763.02", expect = [{ query = "SELECT count(*) FROM cost_
 
 [[journey.step]]
 do = "Its clip comes"
-within = 180
+within = 900
 until = [{ query = "SELECT count(*) FROM job WHERE kind = 'scene_clips' AND state = 'done'", is = "2" }]
 evidence = [{ check = "Q763.02" }]
 

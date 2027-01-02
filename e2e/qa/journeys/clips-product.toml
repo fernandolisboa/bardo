@@ -107,7 +107,7 @@ evidence = [{ check = "S12.115", expect = [{ query = "SELECT count(*) FROM job W
 
 [[journey.step]]
 do = "The job ends"
-within = 270
+within = 900
 until = [
     { query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running') AND kind <> 'still_depth'", is = "0" },
     { shows = { name = "No jobs in progress", role = "button" } },

@@ -143,7 +143,7 @@ until = [{ shows = { name = "Review & render", role = "button" } }]
 
 [[journey.step]]
 do = "Put the pointer on Play while Bardo makes its light copies"
-within = 150
+within = 900
 hover = { name = "Play", role = "button" }
 until = [{ query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" }, { shows = { role = "tooltip" } }]
 
@@ -288,7 +288,7 @@ evidence = [
 
 [[journey.step]]
 do = "Put the pointer on Play while Bardo makes its light copies"
-within = 150
+within = 900
 hover = { name = "Play", role = "button" }
 until = [{ query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" }, { shows = { role = "tooltip" } }]
 

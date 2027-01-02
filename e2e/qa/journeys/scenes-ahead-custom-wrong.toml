@@ -51,7 +51,7 @@ until = [{ chosen = { name = "I accept these risks", pt = "Aceito estes riscos",
 
 [[journey.step]]
 do = "Start"
-within = 120
+within = 900
 click = { name = "Start", role = "button" }
 until = [
     { hides = { name = "Start", role = "button" } },

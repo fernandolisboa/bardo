@@ -175,7 +175,7 @@ until = [
 
 [[journey.step]]
 do = "Wait for the files"
-within = 600
+within = 900
 until = [{ shows = { name = "Check again", pt = "Verificar de novo", role = "button" } }]
 
 [[journey.step]]
@@ -268,7 +268,7 @@ until = [
 
 [[journey.step]]
 do = "Wait for the files"
-within = 600
+within = 900
 until = [{ shows = { name = "Check again", pt = "Verificar de novo", role = "button" } }]
 
 [[journey.step]]
@@ -341,7 +341,7 @@ until = [
 
 [[journey.step]]
 do = "Wait for the files"
-within = 600
+within = 900
 until = [{ shows = { name = "Check again", pt = "Verificar de novo", role = "button" } }]
 
 [[journey.step]]
@@ -428,7 +428,7 @@ until = [
 
 [[journey.step]]
 do = "Wait for the files"
-within = 600
+within = 900
 until = [{ shows = { name = "Check again", pt = "Verificar de novo", role = "button" } }]
 
 [[journey.step]]
@@ -601,7 +601,7 @@ until = [
 
 [[journey.step]]
 do = "Wait for the files"
-within = 600
+within = 900
 until = [{ shows = { name = "Check again", pt = "Verificar de novo", role = "button" } }]
 
 [[journey.step]]

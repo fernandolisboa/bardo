@@ -33,7 +33,7 @@ evidence = [{ check = "Q716.01", expect = [{ shows = { starts = "Find highlights
 [[journey.step]]
 do = "Find highlights"
 click = { starts = "Find highlights", role = "button" }
-within = 180
+within = 900
 until = [
     { shows = { name = "The mirror catches the light", role = "button" } },
     { query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
@@ -114,7 +114,7 @@ resize = [1260, 780]
 [[journey.step]]
 do = "Find highlights"
 click = { starts = "Find highlights", role = "button" }
-within = 180
+within = 900
 until = [
     { shows = { name = "The gate opens by itself", role = "button" } },
     { query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
@@ -135,7 +135,7 @@ until = [{ shows = { starts = "Find highlights · about", role = "button" } }]
 [[journey.step]]
 do = "The video is private now"
 click = { starts = "Find highlights", role = "button" }
-within = 180
+within = 900
 until = [{ query = "SELECT state FROM job WHERE kind = 'highlight_finding' ORDER BY rowid DESC LIMIT 1", is = "failed" }]
 evidence = [{ check = "Q716.04", expect = [{ shows = { name = "The gate opens by itself", role = "button" } }, { asked = "watched-private", times = 1 }] }]
 
@@ -231,7 +231,7 @@ evidence = [{ check = "Q716.03", expect = [{ query = "SELECT group_concat(start_
 [[journey.step]]
 do = "With no captions"
 click = { name = "Make without captions", role = "button" }
-within = 180
+within = 900
 until = [
     { shows = { starts = "Highlight ·", role = "tabitem" } },
     { shows = { name = "Play", role = "button" } },

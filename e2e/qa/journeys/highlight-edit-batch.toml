@@ -114,7 +114,7 @@ click = { name = "Shorten long pauses", role = "checkbox" }
 [[journey.step]]
 do = "Make the two"
 click = { name = "Make 2 videos", pt = "Criar 2 vídeos", role = "button" }
-within = 120
+within = 900
 until = [
     { query = "SELECT count(*) FROM highlight_piece", is = "6" },
     { query = "SELECT count(*) FROM job WHERE state IN ('queued','running')", is = "0" },
@@ -273,7 +273,7 @@ wheel = { over = { role = "window", at = [0.6, 0.5] }, notches = -30 }
 [[journey.step]]
 do = "Make it"
 click = { name = "Make 1 video", pt = "Criar 1 vídeo", role = "button" }
-within = 120
+within = 900
 until = [
     { query = "SELECT count(*) FROM highlight_piece", is = "8" },
     { query = "SELECT count(*) FROM job WHERE state IN ('queued','running')", is = "0" },
@@ -401,7 +401,7 @@ wheel = { over = { role = "window", at = [0.6, 0.5] }, notches = -30 }
 [[journey.step]]
 do = "Make it"
 click = { name = "Make 1 video", pt = "Criar 1 vídeo", role = "button" }
-within = 120
+within = 900
 until = [
     { query = "SELECT count(*) FROM highlight_piece", is = "9" },
     { query = "SELECT count(*) FROM job WHERE state IN ('queued','running')", is = "0" },

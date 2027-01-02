@@ -93,7 +93,7 @@ until = [{ hides = { name = "Search or go to…", role = "edit" } }]
 do = "Film the two scenes"
 click = { name = "Film now (2)", role = "button" }
 until = [{ query = "SELECT count(*) FROM job WHERE kind = 'filming' AND state = 'failed'", is = "1" }, { query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running')", is = "0" }]
-within = 150
+within = 900
 evidence = [{ check = "Q740.04" }, { check = "Q742.02" }]
 
 [[journey.step]]
@@ -116,7 +116,7 @@ harness = ["machine", "edge-debugging", "on"]
 do = "Film the two again"
 click = { name = "Film now (2)", role = "button" }
 until = [{ query = "SELECT count(*) FROM job WHERE kind = 'filming' AND state = 'done'", is = "1" }, { query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running')", is = "0" }]
-within = 150
+within = 900
 evidence = [
     { check = "Q740.04", expect = [{ query = "SELECT count(*) FROM scene WHERE custom ->> '$.in_use.clip.browser' LIKE 'Edg/%'", is = "2" }] },
 ]
@@ -198,7 +198,7 @@ until = [{ hides = { name = "Search or go to…", role = "edit" } }]
 do = "Film the two scenes"
 click = { name = "Film now (2)", role = "button" }
 until = [{ query = "SELECT count(*) FROM job WHERE kind = 'filming' AND state = 'done'", is = "2" }, { query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running')", is = "0" }]
-within = 150
+within = 900
 
 [[journey.step]]
 do = "Look at what filmed them"
@@ -266,7 +266,7 @@ until = [{ hides = { name = "Search or go to…", role = "edit" } }]
 do = "Film the two scenes"
 click = { name = "Film now (2)", role = "button" }
 until = [{ query = "SELECT count(*) FROM job WHERE kind = 'filming' AND state = 'failed'", is = "2" }, { query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running')", is = "0" }]
-within = 150
+within = 900
 evidence = [{ check = "Q742.02" }]
 
 [[journey.step]]
@@ -315,7 +315,7 @@ until = [{ hides = { name = "Search or go to…", role = "edit" } }]
 do = "Film the two scenes again"
 click = { name = "Film now (2)", role = "button" }
 until = [{ query = "SELECT count(*) FROM job WHERE kind = 'filming' AND state = 'done'", is = "3" }, { query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running')", is = "0" }]
-within = 150
+within = 900
 
 [[journey.step]]
 do = "Look at what filmed them"

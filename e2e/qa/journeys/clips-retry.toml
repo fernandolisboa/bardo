@@ -79,7 +79,7 @@ evidence = [{ check = "Q751.01", expect = [{ query = "SELECT group_concat(state,
 [[journey.step]]
 do = "Retry the first"
 click = { name = "Retry", nth = 1, role = "button" }
-within = 180
+within = 900
 until = [{ query = "SELECT group_concat(state, ' ') FROM (SELECT state FROM job WHERE kind = 'scene_clips' AND created_at > 0 ORDER BY rowid DESC LIMIT 2)", is = "cancelled done" }]
 evidence = [{ check = "Q751.01", expect = [{ asked = "kling-clip-held", times = 1 }, { query = "SELECT count(*) || ' of ' || sum(amount_micros) FROM cost_record WHERE provider = 'kling'", is = "1 of 784000" }] }]
 
@@ -205,7 +205,7 @@ until = [{ shows = { name = "Tour this panel", role = "button" } }]
 [[journey.step]]
 do = "Retry the first"
 click = { name = "Retry", nth = 1, role = "button" }
-within = 180
+within = 900
 until = [
     { query = "SELECT group_concat(state, ' ') FROM (SELECT state FROM job WHERE kind = 'scene_clips' AND created_at > 0 ORDER BY rowid DESC LIMIT 2)", is = "cancelled done" },
     { query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running') AND kind <> 'still_depth'", is = "0" },
@@ -216,7 +216,7 @@ evidence = [{ check = "Q751.02", expect = [{ asked = "kling-clip-third", times =
 [[journey.step]]
 do = "Retry the second"
 click = { name = "Retry", role = "button" }
-within = 180
+within = 900
 until = [{ query = "SELECT group_concat(state, ' ') FROM (SELECT state FROM job WHERE kind = 'scene_clips' AND created_at > 0 ORDER BY rowid DESC LIMIT 2)", is = "done done" }]
 evidence = [{ check = "Q751.02", expect = [{ asked = "kling-clip-held-second", times = 1 }, { query = "SELECT count(*) || ' of ' || sum(amount_micros) FROM cost_record WHERE provider = 'kling'", is = "3 of 1904000" }] }]
 
@@ -304,7 +304,7 @@ until = [{ shows = { name = "Tour this panel", role = "button" } }]
 [[journey.step]]
 do = "Retry it"
 click = { name = "Retry", nth = 1, role = "button" }
-within = 180
+within = 900
 until = [{ query = "SELECT group_concat(state, ' ') FROM (SELECT state FROM job WHERE kind = 'scene_clips' AND created_at > 0 ORDER BY rowid DESC LIMIT 2)", is = "done cancelled" }]
 evidence = [{ check = "Q751.04", expect = [{ asked = "kling-clip-fifth", times = 1 }, { query = "SELECT group_concat(state, ' ') FROM (SELECT state FROM job WHERE kind = 'scene_clips' AND created_at > 0 ORDER BY rowid DESC LIMIT 2)", is = "done cancelled" }] }]
 

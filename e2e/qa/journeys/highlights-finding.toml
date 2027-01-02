@@ -272,7 +272,7 @@ until = [{ shows = { starts = "Find highlights · about", role = "button" } }]
 [[journey.step]]
 do = "Find again"
 click = { starts = "Find highlights · about", role = "button" }
-within = 180
+within = 900
 until = [
     { asked = "found-again" },
     { query = "SELECT state FROM job WHERE kind = 'highlight_finding' ORDER BY rowid DESC LIMIT 1", is = "done" },

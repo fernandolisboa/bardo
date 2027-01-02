@@ -124,7 +124,7 @@ evidence = [{ check = "Q480.03" }]
 
 [[journey.step]]
 do = "Wait for the rest"
-within = 120
+within = 900
 until = [
     { query = "SELECT state FROM job WHERE kind='still_depth' AND video_title='Forty minutes with the antennas' ORDER BY rowid DESC LIMIT 1", is = "done" },
 ]

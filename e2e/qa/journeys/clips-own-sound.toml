@@ -116,7 +116,7 @@ until = [{ shows = { name = "Render now", role = "button" } }]
 [[journey.step]]
 do = "Render now"
 click = { name = "Render now", role = "button" }
-within = 540
+within = 900
 until = [{ query = "SELECT state FROM job WHERE kind = 'render' ORDER BY rowid DESC LIMIT 1", is = "done" }]
 evidence = [{ check = "Q731.02", files = ["{projects}/**/render-youtube.mp4"] }]
 

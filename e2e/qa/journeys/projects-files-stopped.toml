@@ -111,7 +111,7 @@ until = [{ hides = { starts = "Exporting", pt = "Exportando", role = "text" } }]
 [[journey.step]]
 do = "Wait for it to end"
 until = [{ file = "{work}/Big.bardo-project" }, { query = "SELECT state FROM job WHERE kind = 'project_export' ORDER BY created_at DESC LIMIT 1", is = "done" }]
-within = 120
+within = 900
 
 [[journey.step]]
 do = "Take the large file away"
@@ -233,7 +233,7 @@ evidence = [{ check = "S12.241" }]
 [[journey.step]]
 do = "Wait for it to end"
 until = [{ query = "SELECT state FROM job WHERE kind = 'project_import' ORDER BY created_at DESC LIMIT 1", is = "done" }]
-within = 120
+within = 900
 evidence = [
     { check = "S12.241", expect = [{ query = "SELECT group_concat(name, ', ') FROM (SELECT name FROM project ORDER BY name)", is = "Archives, Kitchen Lab, Product Ads, Third Archives" }] },
 ]

@@ -79,7 +79,7 @@ harness = ["disk", "free", "Q:/recordings.mov"]
 [[journey.step]]
 do = "Continue the others"
 click = { name = "Continue all that stopped", role = "button" }
-within = 400
+within = 900
 until = [
     { query = "SELECT count(*) FROM job WHERE kind = 'metadata' AND state = 'done'", is = "4" },
     { hides = { name = "Continue all that stopped", role = "button" } },

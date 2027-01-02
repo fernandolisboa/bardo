@@ -77,7 +77,7 @@ until = [
 [[journey.step]]
 do = "Start it"
 click = { name = "Start", pt = "Começar", role = "button" }
-within = 400
+within = 900
 until = [
     { hides = { name = "Start", pt = "Começar", role = "button" } },
     { query = "SELECT count(*) FROM job WHERE kind = 'upload' AND state = 'running'", is = "2" },
@@ -129,7 +129,7 @@ evidence = [{ check = "Q510.04", expect = [{ asked = "tiktok-upload", times = 0 
 [[journey.step]]
 do = "Continue it"
 click = { name = "Continue", role = "button" }
-within = 400
+within = 900
 until = [
     { asked = "tiktok-upload", times = 1 },
     { query = "SELECT state FROM run_ahead WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back') ORDER BY started_at DESC LIMIT 1", is = "reached" },

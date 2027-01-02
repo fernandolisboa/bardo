@@ -91,7 +91,7 @@ within = 900
 until = [
     { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
     { query = "SELECT COUNT(*) FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The cosmonaut%' AND s.kind = 'composed' AND s.composed_file IS NULL", is = "0" },
-    { shows = { starts = "Render (", pt = "Render (", role = "button" } },
+    { shows = { starts = "Render (", pt = "Renderizar (", role = "button" } },
 ]
 evidence = [
     { check = "Q504.07", expect = [{ query = "SELECT COUNT(*) FROM cost_record WHERE job_id IN (SELECT id FROM job WHERE kind = 'scene_images' AND video_title LIKE 'The cosmonaut%')", is = "0" }] },

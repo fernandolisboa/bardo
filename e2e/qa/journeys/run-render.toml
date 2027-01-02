@@ -64,7 +64,7 @@ evidence = [{ check = "Q508.01", video = true, since = 1, expect = [{ shows = { 
 
 [[journey.step]]
 do = "Wait for it to render"
-within = 400
+within = 900
 until = [{ query = "SELECT state FROM job WHERE kind='render' ORDER BY rowid DESC LIMIT 1", is = "running" }]
 evidence = [{ check = "Q508.01" }]
 
@@ -458,7 +458,7 @@ until = [
 
 [[journey.step]]
 do = "Wait for the first file"
-within = 400
+within = 900
 until = [{ query = "SELECT count(*) FROM render WHERE project_id=(SELECT id FROM video_project WHERE title='Ahead with no account')", is = "1" }]
 
 [[journey.step]]

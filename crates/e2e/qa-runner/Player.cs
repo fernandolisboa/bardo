@@ -713,7 +713,14 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
         else if (step.ShiftClick is { } shifted) Hand.ShiftClick(At(shifted));
         else if (step.Hover is { } hover)
         {
-            Hand.Move(Off(At(hover)));
+            // A hand is never one move: where the page has just rolled, the first
+            // finds what stood there, and the next what it is on.
+            var on = Off(At(hover));
+            Hand.Move(on);
+            Thread.Sleep(50);
+            Hand.Move(new(on.X + 1, on.Y));
+            Thread.Sleep(50);
+            Hand.Move(on);
             // A tooltip comes half a second after the pointer, the highlight at once.
             Thread.Sleep(800);
         }

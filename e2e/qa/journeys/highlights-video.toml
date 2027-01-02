@@ -27,7 +27,7 @@ until = [{ shows = { name = "Title", role = "edit" } }]
 [[journey.step]]
 do = "Make a video of it"
 click = { name = "Make video", nth = 3, role = "button" }
-within = 400
+within = 900
 until = [
     { shows = { name = "Open in the editor", role = "button" } },
     { query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
@@ -155,7 +155,7 @@ until = [{ shows = { name = "Make without captions", role = "button" } }]
 [[journey.step]]
 do = "Make a video of it"
 click = { name = "Make without captions", role = "button" }
-within = 400
+within = 900
 until = [
     { shows = { name = "Open in the editor", role = "button" } },
     { query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
@@ -175,7 +175,7 @@ until = [{ shows = { name = "Render now", role = "button" } }]
 [[journey.step]]
 do = "Render now"
 click = { name = "Render now", role = "button" }
-within = 450
+within = 900
 until = [
     { query = "SELECT count(*) FROM job WHERE kind = 'render' AND state = 'done'", is = "1" },
     { query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },

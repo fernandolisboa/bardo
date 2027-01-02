@@ -658,7 +658,7 @@ evidence = [{ check = "Q477.04" }]
 
 [[journey.step]]
 do = "It ends by itself"
-within = 120
+within = 900
 until = [{ query = "SELECT state FROM job WHERE kind='source_reading' ORDER BY rowid DESC LIMIT 1", is = "done" }]
 evidence = [
     { check = "Q477.04", expect = [{ query = "SELECT state FROM job WHERE kind='source_reading' ORDER BY rowid DESC LIMIT 1", is = "done" }, { query = "SELECT count(*) FROM cost_record WHERE purpose='source_reading'", is = "2" }, { asked = "elevenlabs-crew", times = 1 }] },

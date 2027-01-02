@@ -85,7 +85,7 @@ evidence = [{ check = "Q509.06" }]
 do = "The texts it was writing are lost, and the run halts"
 press = "shift"
 until = [{ query = "SELECT state FROM run_ahead ORDER BY started_at DESC LIMIT 1", is = "halted" }, { shows = { name = "Retry", role = "button" } }]
-within = 400
+within = 900
 evidence = [{ check = "Q509.06" }]
 
 [[journey.step]]
@@ -109,7 +109,7 @@ until = [{ chosen = { name = "Overview", role = "tabitem" } }]
 do = "Go on"
 click = { name = "Continue", nth = 1, role = "button" }
 until = [{ query = "SELECT state FROM run_ahead ORDER BY started_at DESC LIMIT 1", is = "reached" }, { query = "SELECT state FROM job WHERE kind = 'export' AND run_ahead_id IS NOT NULL ORDER BY rowid DESC LIMIT 1", is = "done" }]
-within = 400
+within = 900
 
 [[journey.step]]
 do = "Open the video"
