@@ -700,7 +700,7 @@ impl JobHandler for MediaDownloadHandler {
         std::fs::create_dir_all(&self.downloads)
             .map_err(|error| JobFailure::new(JobFailureKind::Files, error.to_string()))?;
         let part = self.downloads.join(format!("{}.part", cx.id()));
-        let written = std::fs::File::create(&part)
+        let written = bardo_storage::SteadyFile::create(&part)
             .map_err(|error| JobFailure::new(JobFailureKind::Files, error.to_string()))
             .and_then(|file| {
                 let mut file = std::io::BufWriter::new(file);

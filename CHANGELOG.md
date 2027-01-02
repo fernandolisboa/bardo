@@ -865,6 +865,12 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   does only once the folder is back or the project leaves the archive.
 - **OpenAI's model shows by its name** (#1039): when OpenAI answered with
   the day of its version, the code of the model was shown in its place.
+- **The window no longer freezes while a large file is written** (#1082):
+  during the export of a project with gigabytes of media, anything Bardo
+  saved, a click on **Cancel** included, could wait for half a minute with
+  the window stopped. Packages, backups, moved folders, exports and copied
+  videos now go to the disk a little at a time, and a save waits only
+  moments.
 - **A job's progress bar says which job it is** (#1039): a screen reader
   read a percentage with no name.
 - **A job that failed for good no longer says it is retrying** (#798): when

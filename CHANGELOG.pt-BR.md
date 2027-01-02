@@ -909,6 +909,12 @@ as versões anteriores estão só no `CHANGELOG.md`.
   que só acontece quando a pasta volta ou o projeto sai do arquivo.
 - **O modelo da OpenAI aparece pelo nome** (#1039): quando a OpenAI
   respondia com o dia da versão, o código do modelo aparecia no lugar.
+- **A janela não congela mais enquanto um arquivo grande é gravado**
+  (#1082): durante a exportação de um projeto com gigabytes de mídia,
+  tudo o que o Bardo salvava, até um clique em **Cancelar**, podia esperar
+  meio minuto com a janela parada. Pacotes, backups, pastas movidas,
+  exportações e vídeos copiados agora vão para o disco aos poucos, e salvar
+  espera só alguns instantes.
 - **A barra de progresso de uma tarefa diz de qual tarefa é** (#1039): o
   leitor de tela lia uma porcentagem sem nome.
 - **Uma tarefa que falhou de vez não diz mais que está tentando de novo**

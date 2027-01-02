@@ -11,6 +11,7 @@ use std::sync::{Arc, Mutex, OnceLock};
 use bardo_domain::{ProjectFileError, ProjectFiles, VideoFolders, VideoProjectId};
 
 use crate::StorageError;
+use crate::steady::{self, SteadyFile};
 
 /// `%LOCALAPPDATA%\Bardo\projects` on Windows (the platform's local data
 /// directory elsewhere), under `Bardo Dev` for a copy built from source.
@@ -129,7 +130,7 @@ fn put_back(waiting: &Path, folder: &Path) -> std::io::Result<()> {
         if std::fs::rename(&from, &to).is_err() {
             let mut partial = to.clone().into_os_string();
             partial.push(".partial");
-            std::fs::copy(&from, &partial)?;
+            steady::copy(&from, Path::new(&partial))?;
             std::fs::rename(&partial, &to)?;
             std::fs::remove_file(&from)?;
         }
@@ -180,7 +181,7 @@ impl ProjectFiles for LocalProjectFiles {
         };
         // Written beside it, then renamed over it: never half a file.
         let partial = folder.join(format!("{name}.partial"));
-        let mut file = std::fs::File::create(&partial).map_err(|e| error(name, e))?;
+        let mut file = SteadyFile::create(&partial).map_err(|e| error(name, e))?;
         file.write_all(bytes)
             .and_then(|()| file.sync_all())
             .map_err(|e| error(name, e))?;
@@ -217,7 +218,7 @@ impl ProjectFiles for LocalProjectFiles {
         let partial = folder.join(format!("{name}.partial"));
         let copied = std::fs::File::open(source)
             .and_then(|mut original| {
-                let mut copy = std::fs::File::create(&partial)?;
+                let mut copy = SteadyFile::create(&partial)?;
                 std::io::copy(&mut original, &mut copy)?;
                 copy.sync_all()
             })

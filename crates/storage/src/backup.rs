@@ -22,6 +22,7 @@ use rusqlite::Connection;
 use rusqlite::backup::{Backup, StepResult};
 use serde::{Deserialize, Serialize};
 
+use crate::steady::{self, SteadyFile};
 use crate::{
     BUSY_TIMEOUT, Database, SCHEMA_VERSION, StorageError, from_unix_millis, to_unix_millis,
 };
@@ -607,7 +608,7 @@ impl LocalBackups {
                 fs::create_dir_all(parent)?;
             }
             let mut entry = archive.by_index(index).map_err(zip_error)?;
-            let mut out = BufWriter::new(File::create(&target)?);
+            let mut out = BufWriter::new(SteadyFile::create(&target)?);
             copier.copy(&mut entry, &mut out)?;
             out.into_inner()
                 .map_err(|error| error.into_error())?
@@ -807,7 +808,7 @@ fn write_archive(
     copier: &mut Copier<'_, '_>,
 ) -> Result<(), BackupError> {
     use zip::write::SimpleFileOptions;
-    let mut zip = zip::ZipWriter::new(BufWriter::new(File::create(part)?));
+    let mut zip = zip::ZipWriter::new(BufWriter::new(SteadyFile::create(part)?));
     let deflated = SimpleFileOptions::default()
         .compression_method(zip::CompressionMethod::Deflated)
         .last_modified_time(zip_time(info.created_at));
@@ -1509,7 +1510,7 @@ fn copy_all(from: &Path, to: &Path) -> io::Result<()> {
         }
         Ok(())
     } else {
-        fs::copy(from, to).map(|_| ())
+        steady::copy(from, to)
     }
 }
 

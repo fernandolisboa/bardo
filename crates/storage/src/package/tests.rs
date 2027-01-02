@@ -450,6 +450,7 @@ fn a_package_comes_into_a_clean_profile_with_new_ids_and_its_media() {
     let packages = LocalPackages::new(Arc::clone(&db));
     let project = ProjectId::new();
     let folder = source.folder("Imported");
+    crate::steady::LEFT_IN_THE_CACHE.set(0);
     let imported = packages
         .import(
             &PackageImport {
@@ -465,6 +466,8 @@ fn a_package_comes_into_a_clean_profile_with_new_ids_and_its_media() {
             &mut |_, _| true,
         )
         .unwrap();
+    // Small files too (#1082): a thousand of them pile up like a large one.
+    assert_eq!(crate::steady::LEFT_IN_THE_CACHE.get(), 0);
     assert_eq!(imported.name, "Bakery");
     assert_eq!(imported.skipped_posts, 0);
 
