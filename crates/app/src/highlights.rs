@@ -1394,12 +1394,11 @@ pub fn keeps_answers(job: &Job) -> bool {
 /// Why a search failed, for its own screen. Google refuses a link to a
 /// video it cannot open with an error that names no kind, so the user is
 /// told what that usually is; its own words are in the details.
-pub fn finding_failure(job: &Job, kind: JobFailureKind) -> Text {
-    let at_link = FindingPayload::of(job).is_some_and(|payload| payload.video().is_some());
-    match kind {
-        JobFailureKind::UnexpectedAnswer if at_link => Text::HighlightLinkUnread,
-        kind => crate::readings::reading_failure(kind),
+pub fn finding_failure(failure: &JobFailure) -> Text {
+    if failure.detail.starts_with(watching::LINK_REFUSED) {
+        return Text::HighlightLinkUnread;
     }
+    crate::readings::reading_failure(failure.kind)
 }
 
 fn text_failure(failure: &ProviderFailure) -> JobFailure {

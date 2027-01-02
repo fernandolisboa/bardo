@@ -1176,7 +1176,7 @@ impl HighlightsScreen {
         let failure = job.failure().filter(|_| job.state() == JobState::Failed);
         let said = [
             Some(Text::HighlightFindFailed),
-            failure.map(|failure| finding_failure(job, failure.kind)),
+            failure.map(finding_failure),
             keeps_answers(job).then_some(Text::HighlightFindKept),
         ]
         .into_iter()

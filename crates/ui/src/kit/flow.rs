@@ -155,7 +155,51 @@ fn marks_kept(
         text.replace_range(space..=space, "\n");
         kept = text.into();
     }
-    kept
+    match style.line_clamp {
+        Some(most) if kept != *text => held_to(most, &kept, style, room, window),
+        _ => kept,
+    }
+}
+
+/// `text` cut to `most` lines in `room`, with "…" where it was cut. GPUI's
+/// clamp counts the lines it wraps and not the breaks [`marks_kept`] made.
+fn held_to(
+    most: usize,
+    text: &SharedString,
+    style: &TextStyle,
+    room: Pixels,
+    window: &Window,
+) -> SharedString {
+    let free = TextStyle {
+        line_clamp: None,
+        ..style.clone()
+    };
+    let lines = |text: &SharedString| -> usize {
+        shaped(text, &free, room, window)
+            .iter()
+            .map(|line| line.wrap_boundaries().len() + 1)
+            .sum()
+    };
+    if lines(text) <= most {
+        return text.clone();
+    }
+    // The most words that fit, by halves: each try is laid out.
+    let ends: Vec<usize> = text.match_indices([' ', '\n']).map(|(at, _)| at).collect();
+    let cut = |words: usize| SharedString::from(format!("{}…", text[..ends[words]].trim_end()));
+    let (mut fits, mut over) = (0, ends.len());
+    while fits + 1 < over {
+        let middle = (fits + over) / 2;
+        if lines(&cut(middle)) <= most {
+            fits = middle;
+        } else {
+            over = middle;
+        }
+    }
+    if ends.is_empty() {
+        text.clone()
+    } else {
+        cut(fits)
+    }
 }
 
 /// The space before the word that a line's end parts from its "?": one of
@@ -439,6 +483,27 @@ mod tests {
                 assert_eq!(starts(&kept), 0, "{width}: {kept}");
             }
             assert!(parted > 0, "GPUI parts one at some width");
+            // Under a clamp, the breaks it makes add no line.
+            let text = SharedString::from("What of the pieces? ".repeat(12));
+            let clamped = TextStyle {
+                line_clamp: Some(3),
+                ..style.clone()
+            };
+            let mut cut = 0;
+            for width in 100..500 {
+                let room = fixed(width as f32);
+                let kept = marks_kept(&text, &clamped, room, window);
+                if kept == text {
+                    continue;
+                }
+                let lines: usize = shaped(&kept, &style, room, window)
+                    .iter()
+                    .map(|line| line.wrap_boundaries().len() + 1)
+                    .sum();
+                assert!(lines <= 3, "{width}: {lines} lines");
+                cut += usize::from(kept.ends_with('…'));
+            }
+            assert!(cut > 0);
         });
     }
 

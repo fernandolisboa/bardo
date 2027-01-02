@@ -2941,8 +2941,6 @@ impl Bardo {
     }
 }
 
-/// Portuguese system locales (`pt-BR`, `pt_BR`, `pt`) start in pt-BR;
-/// everything else starts in en-US.
 /// What a job that did `missing` fewer of `total` says first, in English as
 /// every failure's details: "The clip was not made.", "2 of 3 images were
 /// not drawn."
@@ -2954,6 +2952,8 @@ fn fallen_short(missing: usize, total: u64, one: &str, done: &str) -> String {
     }
 }
 
+/// Portuguese system locales (`pt-BR`, `pt_BR`, `pt`) start in pt-BR;
+/// everything else starts in en-US.
 fn language_for_locale(locale: Option<&str>) -> UiLanguage {
     match locale {
         Some(tag) if tag.get(..2).is_some_and(|p| p.eq_ignore_ascii_case("pt")) => UiLanguage::PtBr,

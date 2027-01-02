@@ -282,8 +282,8 @@ pub struct CutFacts {
     pub duration: Duration,
     pub aspect: AspectRatio,
     pub captions_shown: bool,
-    /// It has words for its captions to show; a video with no speech has
-    /// none.
+    /// It has words for its captions to show: there are none where nobody
+    /// speaks, nor where what is said was not read.
     pub has_captions: bool,
     /// Its narration plays with no music under it, and not on purpose
     /// ([`Timeline::lacks_music`](crate::Timeline::lacks_music)); never of a

@@ -493,6 +493,20 @@ fn a_recorded_analysis_of_a_link_becomes_suggestions_with_one_request() {
 }
 
 #[test]
+fn an_answer_cut_short_is_not_told_as_a_link_that_cannot_be_read() {
+    let (mut s, _) = recorded(recording!("analyse-max-tokens"));
+    let id = s.linked();
+    let job = s.watch(id);
+    assert_eq!(job.state(), JobState::Failed);
+    let failure = job.failure().unwrap();
+    assert_eq!(
+        finding_failure(failure),
+        Text::JobFailureKindName(failure.kind)
+    );
+    assert_eq!(s.costs(CostPurpose::HighlightFinding).len(), 1);
+}
+
+#[test]
 fn a_recorded_refusal_of_a_private_video_is_told_in_googles_words() {
     let (mut s, _) = recorded(recording!("analyse-youtube-private"));
     let id = s.linked();
@@ -507,13 +521,6 @@ fn a_recorded_refusal_of_a_private_video_is_told_in_googles_words() {
     let failure = job.failure().unwrap();
     assert!(failure.detail.contains(said), "{}", failure.detail);
     // The screen says what such a refusal usually is.
-    assert_eq!(
-        finding_failure(&job, failure.kind),
-        Text::HighlightLinkUnread
-    );
-    assert_eq!(
-        finding_failure(&job, JobFailureKind::ProviderUnavailable),
-        Text::JobFailureKindName(JobFailureKind::ProviderUnavailable)
-    );
+    assert_eq!(finding_failure(failure), Text::HighlightLinkUnread);
     assert!(s.costs(CostPurpose::HighlightFinding).is_empty());
 }

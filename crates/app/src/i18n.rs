@@ -16760,9 +16760,11 @@ impl Catalog {
     /// none of them before it, and "up to $1.40" no "about".
     fn drop_hedge(&self, out: &mut String, value: &str) {
         let sign = self.before_value(Text::MoneyFormat);
+        // An amount and no more, so a name that begins so is left alone.
         let says = |text: Text| {
             (value.strip_prefix(self.before_value(text)))
-                .is_some_and(|amount| amount.starts_with(sign))
+                .and_then(|amount| amount.strip_prefix(sign))
+                .is_some_and(|n| n.chars().all(|c| c.is_ascii_digit() || ".,".contains(c)))
         };
         let hedges: &[Text] = if says(Text::MoneyUnder) {
             &[
@@ -16939,7 +16941,7 @@ impl Catalog {
     /// A budget or a cap inside a sentence: a figure somebody set, so one
     /// under a cent is told as it is, `$0.004`, and never `under $0.01`.
     pub fn limit(&self, amount: Money) -> String {
-        if amount < Money::from_micros(5_000) {
+        if amount < Money::from_cents(1) {
             return self.price(amount);
         }
         self.money(amount)
@@ -25233,6 +25235,7 @@ pub(crate) mod tests {
         assert_eq!(pt.money(Money::from_micros(1)), "menos de US$\u{a0}0,01");
         // A budget somebody set is a figure, however small.
         assert_eq!(en.limit(Money::from_micros(2_000)), "$0.002");
+        assert_eq!(en.limit(Money::from_micros(7_000)), "$0.007");
         assert_eq!(en.limit(Money::from_cents(250)), "$2.50");
     }
 
@@ -25871,6 +25874,9 @@ pub(crate) mod tests {
             assert!(!rest.contains(about.trim_end()), "{rest}");
             let named = catalog.format(Text::EstimateAbout, &[("amount", whole)]);
             assert_eq!(named, format!("{about}{whole}"));
+            let name = format!("{money} club");
+            let named = catalog.format(Text::EstimateAbout, &[("amount", &name)]);
+            assert_eq!(named, format!("{about}{name}"));
         }
     }
 

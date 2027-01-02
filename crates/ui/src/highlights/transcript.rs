@@ -2136,7 +2136,7 @@ mod tests {
     #[test]
     fn a_large_picture_leaves_the_words_in_sight() {
         let wide = 16. / 9.;
-        // 640 x 600: the buttons go beside it.
+        // A low window whose record has room for the buttons beside it.
         let (width, height, under) = picture_size(LARGE, wide, 560., 600., NARROW_CONTROLS);
         assert!(!under && height == 150. && width < 560. - NARROW_CONTROLS);
         // With no room beside it, it gives some of its height to them.
