@@ -139,7 +139,7 @@ wheel = { over = { name = "0:03", role = "hyperlink" }, notches = -3 }
 
 [[journey.step]]
 do = "Click on a word"
-click = { name = "The first one took me two years. I dropped it on the last day, and it broke in three pieces on the garage floor.", role = "button", at = [0.4, 0.5] }
+click = { name = "The first one took me two years. I dropped it on the last day, and it broke in three pieces on the garage floor.", role = "button", at = [0.4, 0.3] }
 until = [{ shows = { name = "Pause", role = "button" } }]
 evidence = [{ check = "Q706.02", video = true }, { check = "Q707.09", video = true }]
 
@@ -330,7 +330,7 @@ wheel = { over = { name = "0:03", role = "hyperlink" }, notches = -3 }
 
 [[journey.step]]
 do = "Drag over a few words"
-drag = { from = { name = "The first one took me two years. I dropped it on the last day, and it broke in three pieces on the garage floor.", role = "button", at = [0.2, 0.5] }, to = { name = "The first one took me two years. I dropped it on the last day, and it broke in three pieces on the garage floor.", role = "button", at = [0.6, 0.5] } }
+drag = { from = { name = "The first one took me two years. I dropped it on the last day, and it broke in three pieces on the garage floor.", role = "button", at = [0.2, 0.3] }, to = { name = "The first one took me two years. I dropped it on the last day, and it broke in three pieces on the garage floor.", role = "button", at = [0.6, 0.3] } }
 until = [{ shows = { name = "Clear the selection", role = "button" } }]
 evidence = [{ check = "Q707.09", expect = [{ off = { name = "Mark as a highlight", role = "button" } }] }]
 
@@ -378,7 +378,7 @@ wheel = { over = { role = "window", at = [0.7, 0.6] }, notches = -3 }
 
 [[journey.step]]
 do = "Click on its first words"
-click = { name = "The first one took me two years. I dropped it on the last day, and it broke in three pieces on the garage floor.", role = "button", at = [0.1, 0.5] }
+click = { name = "The first one took me two years. I dropped it on the last day, and it broke in three pieces on the garage floor.", role = "button", at = [0.1, 0.3] }
 until = [{ shows = { name = "Pause", role = "button" } }]
 evidence = [{ check = "Q707.09" }]
 

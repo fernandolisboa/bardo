@@ -556,7 +556,8 @@ until = [{ chosen = { name = "Products", role = "listitem" } }]
 
 [[journey.step]]
 do = "Ask to be shown New product"
-click = { name = "Filling the sheet", role = "button", at = [-1.69, -0.64] }
+# The link “show me” in the text, where Windows breaks its lines: on Linux it stands elsewhere, and this step stops there.
+click = { name = "Filling the sheet", role = "button", at = [-1.478, 0.1] }
 until = [{ shows = { name = "Got it", role = "button" } }]
 evidence = [{ check = "S12.415" }]
 
@@ -577,7 +578,7 @@ until = [{ hides = { name = "New project…", role = "button" } }]
 
 [[journey.step]]
 do = "Ask again"
-click = { name = "Filling the sheet", role = "button", at = [-1.69, -0.64] }
+click = { name = "Filling the sheet", role = "button", at = [-1.478, 0.1] }
 until = [{ shows = { name = "Got it", role = "button" } }, { chosen = { name = "Products", role = "tabitem" } }]
 evidence = [{ check = "S12.418" }]
 

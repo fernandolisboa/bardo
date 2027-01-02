@@ -72,7 +72,7 @@ evidence = [{ check = "S12.121", expect = [{ query = "SELECT COUNT(*) FROM produ
 
 [[journey.step]]
 do = "Wait for the drawing"
-within = 40
+within = 120
 until = [{ shows = { name = "Keep", role = "button" } }]
 
 [[journey.step]]

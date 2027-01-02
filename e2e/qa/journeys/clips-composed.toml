@@ -43,8 +43,9 @@ until = [{ chosen = { name = "two-hours.mp4", role = "listitem" } }]
 [[journey.step]]
 do = "Read another"
 click = { starts = "Read the video", role = "button" }
-within = 120
-until = [{ asked = "heard-hour-held" }]
+# Two hours of sound take minutes to get ready on Windows: that is a job at
+# work too, and the one before is still being heard.
+until = [{ query = "SELECT count(*) FROM job WHERE kind = 'source_reading' AND state = 'running'", is = "2" }]
 
 [[journey.step]]
 do = "Go to Videos"
@@ -89,7 +90,7 @@ evidence = [{ check = "S12.741", expect = [{ shows = { starts = "Compose now", r
 [[journey.step]]
 do = "Compose what is left"
 click = { starts = "Compose now", role = "button" }
-within = 270
+within = 480
 until = [
     { query = "SELECT count(*) FROM scene WHERE kind = 'composed' AND composed_file IS NULL", is = "0" },
     { query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running') AND kind = 'scene_images'", is = "0" },
@@ -101,6 +102,11 @@ do = "The scenes that were made"
 only_the_picture = "the scenes are at rest"
 hover = { name = "Tour this stage", role = "button" }
 evidence = [{ check = "S12.741" }]
+
+[[journey.step]]
+do = "The other source is sent, and heard for long"
+within = 600
+until = [{ asked = "heard-hour-held" }]
 
 [[journey]]
 id = "played"

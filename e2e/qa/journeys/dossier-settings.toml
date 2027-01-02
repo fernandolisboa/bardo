@@ -394,12 +394,12 @@ id = "policy-of-the-dossier"
 about = "The policy asks again after an update, and says what the dossier sends"
 
 [[journey.step]]
-do = "Put an older policy as the accepted one"
-harness = ["change", "UPDATE user_profile SET privacy_version = 24"]
-
-[[journey.step]]
 do = "Close Bardo"
 bardo = "close"
+
+[[journey.step]]
+do = "Put an older policy as the accepted one"
+harness = ["change", "UPDATE user_profile SET privacy_version = 24"]
 
 [[journey.step]]
 do = "Open it again"

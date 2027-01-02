@@ -53,6 +53,11 @@ only_the_picture = "The page rolls to it where it was not on screen"
 evidence = [{ check = "Q868.01", look = true }]
 
 [[journey.step]]
+do = "Go to its design"
+hover = { name = "Title", role = "button", within = { name = "Design", role = "group" } }
+only_the_picture = "the page rolls to it, and stands still before the click"
+
+[[journey.step]]
 do = "Open its designs"
 click = { name = "Title", role = "button", within = { name = "Design", role = "group" } }
 until = [{ shows = { name = "Character", role = "menuitem" } }]

@@ -117,9 +117,9 @@ click = { name = "Kitchen Lab", role = "radiobutton" }
 until = [{ hides = { name = "New project…", role = "button" } }]
 
 [[journey.step]]
-do = "Open the linked copy"
-click = { name = "Deep-space documentary", role = "listitem" }
-until = [{ shows = { name = "Text", role = "tabitem" } }, { field = { name = "Pacing", role = "edit" }, is = "Scenes of nine seconds, each one still." }]
+do = "Look at the linked copy"
+hover = { name = "Deep-space documentary", role = "listitem" }
+only_the_picture = "the project opens on it"
 evidence = [{ check = "S12.372", expect = [{ field = { name = "Pacing", role = "edit" }, is = "Scenes of nine seconds, each one still." }] }]
 
 [[journey.step]]

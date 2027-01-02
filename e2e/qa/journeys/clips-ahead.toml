@@ -77,6 +77,11 @@ within = 270
 until = [{ query = "SELECT state FROM run_ahead ORDER BY rowid DESC LIMIT 1", is = "reached" }]
 
 [[journey.step]]
+do = "Pick scene 3, for scene 1 may be the open one"
+click = { starts = "3 ·", role = "listitem" }
+until = [{ chosen = { starts = "3 ·", role = "listitem" } }]
+
+[[journey.step]]
 do = "The clips are drafts"
 click = { starts = "1 ·", role = "listitem" }
 until = [

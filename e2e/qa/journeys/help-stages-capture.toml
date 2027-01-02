@@ -160,11 +160,8 @@ until = [
 ]
 evidence = [{ check = "S12.790" }]
 
-[[journey.step]]
-do = "Open what is done of the take"
-click = { starts = "4 steps done", pt = "4 steps done", role = "button" }
-until = [{ shows = { starts = "Write again", pt = "Write again", role = "button" } }]
-
+# A check of this take fails (the look has no face), so its checks and its
+# prompt are not folded away with the steps done.
 [[journey.step]]
 do = "Look at its checks and its prompt"
 only_the_picture = "it comes into view"
