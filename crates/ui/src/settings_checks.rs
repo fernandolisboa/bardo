@@ -171,7 +171,7 @@ impl CheckFields {
         cx: &mut Context<SettingsScreen>,
     ) {
         for (number, input) in &self.inputs {
-            if kit::holds_focus(input, window, cx) {
+            if kit::has_keyboard(input, window, cx) {
                 continue;
             }
             show(input, number.shown(bardo.read(cx)), window, cx);

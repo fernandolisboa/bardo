@@ -105,7 +105,7 @@ pub use flow::{Flow, SEPARATOR, dotted, flow};
 pub use forms::HEAD_PICTURE;
 pub use forms::{
     Save, field_error, field_note, form, form_field, form_group, form_groups, form_heading,
-    guide_note, head_picture, holds_focus, record_bar, save_bar,
+    guide_note, has_keyboard, head_picture, holds_focus, record_bar, save_bar,
 };
 use gpui_kit::component::IndexPath;
 use gpui_kit::component::StyledExt as _;
