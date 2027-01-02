@@ -133,9 +133,9 @@ evidence = [{ check = "Q707.05" }]
 
 [[journey.step]]
 # It goes on for some ten seconds before the next click.
-do = "Go a few seconds back"
+do = "Go back to just before it"
 only_the_picture = "the line of the player moves"
-click = { name = "Playback position", role = "group", at = [0.196, 0.5] }
+click = { name = "Playback position", role = "group", at = [0.198, 0.5] }
 
 [[journey.step]]
 do = "It ends here"
