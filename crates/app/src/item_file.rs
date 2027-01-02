@@ -395,7 +395,9 @@ pub(crate) fn read_file(path: &Path) -> Result<String, SharingError> {
     String::from_utf8(bytes).map_err(|_| ItemFileError::NotAnItemFile.into())
 }
 
-/// A name free in the owner: `name`, else `name (imported)`, numbered.
+/// A name free in the list the item comes into, where a project shows the
+/// global ones it uses beside its own: `name`, else `name (imported)`,
+/// numbered.
 fn free_name(app: &Bardo, name: &str, max: usize, taken: impl Fn(&str) -> bool) -> String {
     if !taken(name) {
         return name.to_owned();
@@ -499,11 +501,7 @@ fn open_style(
         app,
         text.name(),
         LearnedStyleText::MAX_NAME_CHARS,
-        |candidate| {
-            taken
-                .iter()
-                .any(|other| other.owner_project == into && other.text.same_name(candidate))
-        },
+        |candidate| taken.iter().any(|other| other.text.same_name(candidate)),
     );
     let created = app
         .create_learned_style(
@@ -612,10 +610,9 @@ fn open_product(
         return Err(SharingError::NotConfirmed);
     }
     let taken: Vec<String> = app
-        .products
-        .list(app.profile.id)?
+        .library_products(into)
+        .map_err(|crate::AppError::Repository(error)| error)?
         .into_iter()
-        .filter(|other| other.owner_project == into)
         .map(|other| other.brief.name().to_lowercase())
         .collect();
     let name = free_name(

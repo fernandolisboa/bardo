@@ -649,6 +649,7 @@ openai_credits_used_up = "Os créditos ou o limite de gasto da chave de API da O
 openai_credits_used_up_key_only = "Os créditos ou o limite de gasto da chave de API da OpenAI acabaram, então nada foi escrito. Adicione créditos ou aumente o limite no painel da OpenAI e tente de novo."
 blender = "O Blender não pode desenhar aqui do jeito que está. Abra Configurações › Cenas 3D, faça o teste ou escolha outro dispositivo e tente de novo."
 not_drawn = "O Blender não conseguiu desenhar esta cena. Veja-a em Cenas: uma área menor ou um modelo 3D mais simples pode funcionar."
+voice_not_taken = "O modelo que lê não aceita esta voz, então nada foi lido. Escolha outra voz para o narrador, ou outro modelo em Configurações › Quem faz o trabalho, e gere de novo."
 
 [job.cancel_sent]
 queued = "Clipes já enviados ao provedor: {sent}. Os que ele ainda não começou são cancelados e não custam nada; os já começados ainda são feitos e cobrados. Tentar de novo retoma esses sem pagar outra vez."

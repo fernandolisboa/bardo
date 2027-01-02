@@ -374,6 +374,24 @@ pub(crate) fn own_words(body: &Value) -> bool {
     !body["detail"].is_null()
 }
 
+/// A refused reading. A professional clone reads only with the models it
+/// was trained for, and the answer says so: the cause is the voice and the
+/// model together, not an answer Bardo cannot read.
+fn speech_failure(response: &HttpResponse) -> ProviderFailure {
+    const NOT_TRAINED: &str = "voice_not_fine_tuned";
+    let mut failure = failure(Provider::ElevenLabs, response);
+    let body: Value = serde_json::from_str(&response.body).unwrap_or_default();
+    let detail = &body["detail"];
+    // `status` is the older name of `code`; the API sends either.
+    if [&detail["status"], &detail["code"]]
+        .into_iter()
+        .any(|code| code.as_str() == Some(NOT_TRAINED))
+    {
+        failure.kind = ProviderFailureKind::VoiceNotTaken;
+    }
+    failure
+}
+
 /// Reads a successful answer: the audio, the character timings (of the
 /// text as sent; of the normalized text when only those come back) and
 /// what was billed (the text's length when the header is missing).
@@ -530,7 +548,7 @@ impl<T: Transport> SpeechSynthesizer for ElevenLabsSpeech<T> {
             &self.sleep,
         )?;
         if !(200..=299).contains(&response.status) {
-            return Err(failure(Provider::ElevenLabs, &response));
+            return Err(speech_failure(&response));
         }
         // A reading that cannot be used was still read, and billed.
         parse_speech(&response, request.model, &request.text).map_err(|failure| {

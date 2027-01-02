@@ -815,6 +815,7 @@ dependencies = [
  "sys-locale",
  "tempfile",
  "tracing",
+ "unicode-segmentation",
  "uuid",
  "windows 0.62.2",
 ]

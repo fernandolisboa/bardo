@@ -397,6 +397,9 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   the wave: picking one plays from its moment and shows its note.
 - **Only one thing plays at a time** (#904): starting a voice sample, a
   track, a preview or the narration pauses what was playing before it.
+- **A voice that Eleven v4 refuses says so** (#1078): the narration failed
+  with "an answer Bardo does not understand". It now says that the model
+  does not take this voice, and to pick another voice or another model.
 
 ### Scenes
 
@@ -853,6 +856,22 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
 - **Import and Cancel stay in view for a package with much in it**
   (#538): a long list pushed both out of the window. The list now rolls
   above them, and the keyboard goes back to the projects when it closes.
+- **The form of a linked copy takes no text** (#1078): the fields of a
+  narrator, a product, a place, a character, an object, a style or a
+  template that follows another project's took words that could never be
+  saved. They are read-only now, and their text can still be selected and
+  copied. **Unlink** makes the copy yours to change.
+- **An item from a file gets a name of its own** (#1078): a narrator, a
+  product or a style opened from a file took the name of a global one that
+  the project already listed, and the two read the same. It now gets
+  **(imported)** after its name.
+- **What an action said goes with the next one** (#1078): "Saved" or
+  "imported" stayed on the screen after something else was done there, and
+  read as if it were about that. So it is in Narrators, Products, World,
+  Styles and Templates.
+- **Tab stays in the project switcher** (#1078): with the switcher open,
+  Shift+Tab in its search took the keyboard to the page behind it. Tab and
+  Shift+Tab now go round inside it until it closes.
 
 ### Jobs
 
@@ -913,6 +932,9 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   lies over the button that opened it, so it has an **×** of its own.
 - **A model put back in place is found by Retry** (#536): the depth of stills
   failed again until Bardo was opened again.
+- **A cancelled script check stops saying that it is reading** (#1078): its
+  card said **Reading the script…** for a moment after the job was
+  cancelled in Jobs. A video's page now follows at once.
 
 ### Settings
 
@@ -1503,6 +1525,14 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   choices of a channel. Clicking a control below one took the note away at
   once, the form moved up under the pointer and the click did nothing. The
   note now stays until the button is released.
+- **A click at the edge of a field puts the caret there** (#1078): a click
+  within a few pixels of a one-line field's left edge put it after the last
+  letter. It now goes before the first, and at the right edge after the
+  last.
+- **Nothing is cut in a 640 px window in three more places** (#1078): the
+  name of a scene's place, the age of a template's version and the reason
+  beside its **Save**, and the last choice of a product's **Kind**, which
+  was left alone on a second line.
 
 ### Composed scenes
 

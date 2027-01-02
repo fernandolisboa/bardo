@@ -24,7 +24,7 @@ struct Next<S: 'static> {
     go: Go<S>,
 }
 
-type Go<S> = Rc<dyn Fn(&mut S, &mut Window, &mut Context<S>)>;
+pub type Go<S> = Rc<dyn Fn(&mut S, &mut Window, &mut Context<S>)>;
 
 pub struct Leaving<S: 'static> {
     /// What waits while the question is up.
@@ -42,6 +42,13 @@ impl<S: 'static> Leaving<S> {
             after: None,
             focus: cx.focus_handle(),
         }
+    }
+
+    /// Puts the question away, and gives what *Save and open* does after the
+    /// save.
+    #[cfg(test)]
+    pub(crate) fn answer_for_tests(&mut self) -> Go<S> {
+        self.to.take().expect("the question is up").go
     }
 
     /// Whether the question is up: the form's own *Save* does not lead then.

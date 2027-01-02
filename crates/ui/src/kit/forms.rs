@@ -577,6 +577,9 @@ pub struct Save {
     pub bar: SaveBar,
     /// What [`SaveBar::note`] says, in the interface's language.
     pub note: SharedString,
+    /// The button stands in the page and not in the bar that keeps its
+    /// height: a note too long to go beside it goes under it (#1078).
+    pub in_page: bool,
 }
 
 /// [`save_bar`] for a form that edits a record (#871): *Save* leads while
@@ -594,6 +597,7 @@ pub fn record_bar(
         label,
         bar,
         note,
+        in_page,
     } = save;
     let (how, said) = said.map_or((BarSaid::Nothing, None), |(how, said)| (how, Some(said)));
     let why = note.clone();
@@ -623,7 +627,18 @@ pub fn record_bar(
             .min_w_0()
             .gap_2()
             .children(asks)
-            .child(h_flex().w_full().child(beside_if_whole(button, note)));
+            .child(if in_page {
+                h_flex()
+                    .w_full()
+                    .flex_wrap()
+                    .gap_x_3()
+                    .gap_y_1()
+                    .items_center()
+                    .child(button)
+                    .children(note.map(|note| note.min_w_0()))
+            } else {
+                h_flex().w_full().child(beside_if_whole(button, note))
+            });
     }
     save_bar(
         asks,

@@ -12,11 +12,14 @@ use bardo_app::{Bardo, BudgetConsent, ConceptError, ConceptView, SpendEstimate, 
 use gpui_kit::component::spinner::Spinner;
 use gpui_kit::component::{ActiveTheme as _, Sizable as _, StyledExt as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
-use gpui_kit::{AnyElement, App, ClickEvent, Entity, Image, ObjectFit, Task, Window, div, img};
+use gpui_kit::{
+    AnyElement, App, ClickEvent, Entity, EventEmitter, Image, ObjectFit, Task, Window, div, img,
+};
 
 use crate::guide;
 use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
+use crate::library::Began;
 use crate::shell::tr;
 use crate::spend::{budget_question, usual_price};
 
@@ -70,6 +73,8 @@ pub struct ConceptSection {
     revision: u64,
     _poll: Task<()>,
 }
+
+impl EventEmitter<Began> for ConceptSection {}
 
 impl ConceptSection {
     pub fn new(bardo: Entity<Bardo>, cx: &mut Context<Self>) -> Self {
@@ -184,6 +189,7 @@ impl ConceptSection {
     }
 
     fn draw(&mut self, consent: BudgetConsent, cx: &mut Context<Self>) {
+        cx.emit(Began);
         let Some(product) = self.product else {
             return;
         };
@@ -198,6 +204,7 @@ impl ConceptSection {
     }
 
     fn keep(&mut self, cx: &mut Context<Self>) {
+        cx.emit(Began);
         let Some(product) = self.product else {
             return;
         };
@@ -213,6 +220,7 @@ impl ConceptSection {
     }
 
     fn discard(&mut self, cx: &mut Context<Self>) {
+        cx.emit(Began);
         let Some(product) = self.product else {
             return;
         };

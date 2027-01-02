@@ -97,6 +97,11 @@ pub struct JobsPanel {
     _subscriptions: Vec<Subscription>,
 }
 
+/// Something was asked of a job in the list: cancelled, or run again.
+pub struct JobsActed;
+
+impl EventEmitter<JobsActed> for JobsPanel {}
+
 impl JobsPanel {
     pub fn new(bardo: Entity<Bardo>, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let poll = cx.spawn(async move |this, cx| {
@@ -267,12 +272,16 @@ impl JobsPanel {
         }
     }
 
+    #[cfg(test)]
+    pub(crate) fn cancel_for_tests(&mut self, id: JobId, cx: &mut Context<Self>) {
+        self.cancel(id, cx);
+    }
+
     fn cancel(&mut self, id: JobId, cx: &mut Context<Self>) {
         self.cancelling = None;
         let result = self.bardo.read(cx).cancel_job(id);
         self.error = result.err().map(|error| error.message());
-        self.refresh(cx);
-        cx.notify();
+        self.acted(cx);
     }
 
     /// Runs the job again. One whose images or clips still to pay for
@@ -289,8 +298,7 @@ impl JobsPanel {
             }
             Err(error) => Some(error.message()),
         };
-        self.refresh(cx);
-        cx.notify();
+        self.acted(cx);
     }
 
     /// Runs a job a Claude limit stopped on the other Claude route, for
@@ -308,8 +316,7 @@ impl JobsPanel {
             }
             Err(error) => Some(error.message()),
         };
-        self.refresh(cx);
-        cx.notify();
+        self.acted(cx);
     }
 
     /// Lets Bardo use the ChatGPT plan while it works on its own, and runs
@@ -322,8 +329,7 @@ impl JobsPanel {
             .update(cx, |bardo, _| bardo.allow_plan_on_its_own_and_retry(id))
             .err()
             .map(|error| error.message());
-        self.refresh(cx);
-        cx.notify();
+        self.acted(cx);
     }
 
     /// Queues a job the plan's limit stopped for after the limit resets.
@@ -336,7 +342,15 @@ impl JobsPanel {
             .retry_job_after_reset(id)
             .err()
             .map(|error| error.message());
+        self.acted(cx);
+    }
+
+    /// The list as what was just asked of a job leaves it, and word of it
+    /// to the screen beside, which would say for a moment more that a
+    /// cancelled job is at work.
+    fn acted(&mut self, cx: &mut Context<Self>) {
         self.refresh(cx);
+        cx.emit(JobsActed);
         cx.notify();
     }
 

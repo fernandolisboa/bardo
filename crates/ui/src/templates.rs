@@ -17,7 +17,9 @@ use bardo_app::{
     TourAnchor, default_template,
 };
 use gpui_kit::component::input::TextareaState;
-use gpui_kit::component::{ActiveTheme as _, IconName, StyledExt as _, h_flex, v_flex};
+use gpui_kit::component::{
+    ActiveTheme as _, Disableable as _, IconName, StyledExt as _, h_flex, v_flex,
+};
 use gpui_kit::prelude::*;
 use gpui_kit::{
     AnyElement, App, ClickEvent, Entity, FocusHandle, ScrollHandle, SharedString, Subscription,
@@ -33,7 +35,7 @@ use crate::parts::{
     Collection, CollectionKind, Form, FormField, FormHeading, Header, Inspector, InspectorSection,
     More, ScreenParts, Tile,
 };
-use crate::sharing::{ImportPanel, SharingEvent, SharingPanel};
+use crate::sharing::{self, ImportPanel, SharingEvent, SharingPanel};
 use crate::shell::tr;
 use crate::{guide, layout};
 
@@ -239,20 +241,36 @@ impl TemplatesScreen {
         cx.notify();
     }
 
+    /// What the last action said goes, wherever it stands: another begins
+    /// (#1078).
+    fn quiet(&mut self, cx: &mut Context<Self>) {
+        self.notice = None;
+        sharing::hush(&self.sharing, &self.import, cx);
+    }
+
     /// A sharing change: the template re-reads; an arrived one shows its
     /// kind.
     fn shared_changed(&mut self, event: SharingEvent, window: &mut Window, cx: &mut Context<Self>) {
+        if let SharingEvent::Acted(panel) = event {
+            self.notice = None;
+            sharing::hush_other(panel, &self.sharing, &self.import, cx);
+            cx.notify();
+            return;
+        }
         if let SharingEvent::Show(LibraryItem::Template { kind, .. }) = event {
             let name = tr(self.bardo.read(cx), Text::TemplateKindName(kind));
+            let say = sharing::say_again(&self.import, cx);
             let go = move |this: &mut Self, window: &mut Window, cx: &mut Context<Self>| {
                 this.kind = kind;
                 this.reload(window, cx);
+                say(cx);
             };
             leaving::ask(self, Some(name), go, window, cx);
             return;
         }
         // Marking, unlinking or making it global keeps unsaved text.
         self.reload_as_typed(window, cx);
+        sharing::heard(&self.sharing, cx);
     }
 
     /// The place comes back on screen: [`Self::reload`], with what is typed
@@ -340,7 +358,7 @@ impl TemplatesScreen {
             (self.bardo.read(cx)).text_with(Text::TemplateVersionLabel, &[("n", &number)]),
         );
         let go = move |this: &mut Self, window: &mut Window, cx: &mut Context<Self>| {
-            this.notice = None;
+            this.quiet(cx);
             this.load(&version, window, cx);
         };
         leaving::ask(self, Some(name), go, window, cx);
@@ -382,6 +400,7 @@ impl TemplatesScreen {
     }
 
     fn save(&mut self, confirmed: bool, window: &mut Window, cx: &mut Context<Self>) {
+        self.quiet(cx);
         if !confirmed {
             self.leaving.forget();
         }
@@ -435,6 +454,7 @@ impl TemplatesScreen {
     /// Gives the open project its own template of the kind, from the
     /// global one's latest version.
     fn make_own(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.quiet(cx);
         let Some(project) = self.owner else {
             return;
         };
@@ -630,11 +650,14 @@ impl TemplatesScreen {
                 kit::list_row(("template-version", ix), self.base == Some(version.id), cx)
                     .debug_selector(|| format!("template-version-{ix}"))
                     .child(
+                        // Where the three do not fit, the mark goes under.
                         h_flex()
+                            .w_full()
                             .min_w_0()
-                            .gap_2()
+                            .flex_wrap()
+                            .gap_x_2()
                             .items_center()
-                            .child(div().flex_none().text_body().font_semibold().child(
+                            .child(div().min_w_0().text_body().font_semibold().child(
                                 SharedString::from(bardo.text_with(
                                     Text::TemplateVersionLabel,
                                     &[("n", &version.number.to_string())],
@@ -643,17 +666,16 @@ impl TemplatesScreen {
                             .child(kit::dated(
                                 "version-made",
                                 div()
-                                    .flex_1()
-                                    .min_w_0()
-                                    .overflow_hidden()
-                                    .whitespace_nowrap()
-                                    .text_ellipsis()
+                                    .debug_selector(move || format!("template-age-{ix}"))
+                                    .flex_none()
+                                    .max_w_full()
                                     .text_caption()
                                     .text_color(muted)
                                     .child(SharedString::from(bardo.time_ago(version.created_at))),
                                 bardo,
                                 version.created_at,
                             ))
+                            .child(div().flex_1())
                             .children((ix == 0).then(|| {
                                 kit::chip_with(
                                     Tone::Success,
@@ -701,6 +723,7 @@ impl TemplatesScreen {
     }
 
     fn render_editor(&self, window: &Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let linked = self.sharing.read(cx).is_linked();
         let on_instructions = kit::holds_focus(&self.instructions, window, cx);
         let on_prompt = kit::holds_focus(&self.prompt, window, cx);
         let source = self.render_source(cx);
@@ -794,6 +817,7 @@ impl TemplatesScreen {
                 label: tr(bardo, Text::SaveTemplate),
                 bar,
                 note: tr(bardo, bar.note(false)),
+                in_page: true,
             },
             said,
             cx.listener(|this, _: &ClickEvent, window, cx| this.save(false, window, cx)),
@@ -833,7 +857,9 @@ impl TemplatesScreen {
                             tr(bardo, Text::TemplateInstructions),
                             tr(bardo, Text::TemplateInstructionsHint),
                             on_instructions,
-                            kit::text_area(&self.instructions).into_any_element(),
+                            kit::text_area(&self.instructions)
+                                .read_only(linked)
+                                .into_any_element(),
                             cx,
                         )
                         .children(errors(TemplateField::Instructions)),
@@ -845,7 +871,9 @@ impl TemplatesScreen {
                             tr(bardo, Text::TemplatePrompt),
                             tr(bardo, Text::TemplatePromptHint),
                             on_prompt,
-                            kit::text_area(&self.prompt).into_any_element(),
+                            kit::text_area(&self.prompt)
+                                .read_only(linked)
+                                .into_any_element(),
                             cx,
                         )
                         .children(errors(TemplateField::Prompt)),
@@ -865,7 +893,7 @@ impl TemplatesScreen {
                             .debug_selector(|| "revert-template".into())
                             .on_click(cx.listener(
                                 |this, _: &ClickEvent, window, cx| {
-                                    this.notice = None;
+                                    this.quiet(cx);
                                     this.reload(window, cx)
                                 },
                             ))
@@ -876,10 +904,13 @@ impl TemplatesScreen {
                                 tr(bardo, Text::DefaultTemplate),
                                 kit::Rank::Secondary,
                             )
+                            // It fills the fields, which a linked copy's are
+                            // not for.
+                            .disabled(linked)
                             .on_click(cx.listener(
                                 |this, _: &ClickEvent, window, cx| {
                                     let body = default_template(this.kind);
-                                    this.notice = None;
+                                    this.quiet(cx);
                                     this.fill(
                                         body.instructions().to_owned(),
                                         body.prompt().to_owned(),
@@ -973,7 +1004,7 @@ impl RecordForm for TemplatesScreen {
         if self.kind != record {
             self.kind = record;
             self.all_versions = false;
-            self.notice = None;
+            self.quiet(cx);
             self.confirm = None;
             self.scroll.set_offset(Default::default());
             self.reload(window, cx);

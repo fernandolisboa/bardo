@@ -383,14 +383,36 @@ impl StylesScreen {
         cx.notify();
     }
 
+    /// What the last action said goes, wherever it stands: another begins
+    /// (#1078).
+    fn quiet(&mut self, cx: &mut Context<Self>) {
+        self.unsay();
+        sharing::hush(&self.sharing, &self.import, cx);
+    }
+
+    /// What the screen itself last said goes.
+    fn unsay(&mut self) {
+        self.notice = None;
+    }
+
     /// A sharing change: the list re-reads, and shows an arrived style.
     fn shared_changed(&mut self, event: SharingEvent, window: &mut Window, cx: &mut Context<Self>) {
         match event {
-            SharingEvent::Changed => self.reload(window, cx),
+            SharingEvent::Acted(panel) => {
+                self.unsay();
+                sharing::hush_other(panel, &self.sharing, &self.import, cx);
+                cx.notify();
+            }
+            SharingEvent::Changed => {
+                self.reload(window, cx);
+                sharing::heard(&self.sharing, cx);
+            }
             SharingEvent::Show(LibraryItem::Style(id)) => {
                 self.reload_list(cx);
                 self.part = Part::Learned;
-                self.come_to(id, window, cx);
+                let name = self.named(id);
+                let import = self.import.clone();
+                sharing::open_brought(self, id, name, &import, window, cx);
             }
             SharingEvent::Show(_) => self.reload(window, cx),
         }
@@ -443,6 +465,7 @@ impl StylesScreen {
         if !matches!(self.notice, Some(Notice::Error(_)) | None) {
             self.notice = None;
         }
+        sharing::hush_done(&self.sharing, &self.import, cx);
         self.confirm_delete = None;
         self.confirm_line = None;
         cx.notify();
@@ -533,6 +556,7 @@ impl StylesScreen {
         self.filled = None;
         self.uses.clear();
         self.reset_feedback();
+        self.import.update(cx, |import, cx| import.hush(cx));
         self.fill(&LearnedStyleDraft::default(), window, cx);
         self.load_pending(window, cx);
         self.sharing
@@ -562,6 +586,7 @@ impl StylesScreen {
         self.editing = Some(id);
         self.show_sharing(cx);
         self.reset_feedback();
+        self.import.update(cx, |import, cx| import.hush(cx));
         self.fill(&LearnedStyleDraft::from(&style.text), window, cx);
         self.filled = Some(style.text);
         self.read_uses(cx);
@@ -720,6 +745,7 @@ impl StylesScreen {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        self.quiet(cx);
         self.confirm_line = None;
         let (Some(id), Some(ix)) = (self.editing, pending_ix(field)) else {
             return;
@@ -799,6 +825,7 @@ impl StylesScreen {
     }
 
     fn discard_pending(&mut self, field: StyleField, window: &mut Window, cx: &mut Context<Self>) {
+        self.quiet(cx);
         let Some(id) = self.editing else {
             return;
         };
@@ -828,6 +855,7 @@ impl StylesScreen {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        self.quiet(cx);
         let Some(id) = self.editing else {
             return;
         };
@@ -893,6 +921,7 @@ impl StylesScreen {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        self.quiet(cx);
         if self.editing.is_some() || self.no_project {
             return;
         }
@@ -976,6 +1005,7 @@ impl StylesScreen {
     /// Saves the form, `confirmed` once the user saw what a new render
     /// line makes another look (#387).
     fn save_seen(&mut self, confirmed: bool, window: &mut Window, cx: &mut Context<Self>) {
+        self.quiet(cx);
         if !confirmed {
             self.leaving.forget();
         }
@@ -1009,10 +1039,15 @@ impl StylesScreen {
     /// Opens `id` from elsewhere than its row, asking first where that
     /// would drop what was typed in another.
     fn come_to(&mut self, id: LearnedStyleId, window: &mut Window, cx: &mut Context<Self>) {
-        let name = (self.style(id))
-            .map(|it| SharedString::from(it.name().to_owned()))
-            .unwrap_or_default();
+        let name = self.named(id);
         leaving::open(self, id, name, window, cx);
+    }
+
+    /// The name the list shows `id` under.
+    fn named(&self, id: LearnedStyleId) -> SharedString {
+        (self.style(id))
+            .map(|it| SharedString::from(it.name().to_owned()))
+            .unwrap_or_default()
     }
 
     /// The style of `id` on the form, read again first: one just created
@@ -1065,6 +1100,7 @@ impl StylesScreen {
 
     /// Opens *Bring into the project* for the edited global style.
     fn start_bring(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.quiet(cx);
         let Some(name) = self.edited_style().map(|style| style.name().to_owned()) else {
             return;
         };
@@ -1838,7 +1874,7 @@ impl StylesScreen {
         self.read_uses(cx);
         self.read_look_use(cx);
         self.confirm_delete = Some(self.uses.clone());
-        self.notice = None;
+        self.quiet(cx);
         cx.notify();
     }
 
@@ -1941,15 +1977,19 @@ impl StylesScreen {
     /// focus.
     fn name_field(&self, window: &Window, cx: &App) -> FormField {
         let focused = kit::holds_focus(&self.name, window, cx);
+        let linked = self.sharing.read(cx).is_linked();
         let bardo = self.bardo.read(cx);
-        FormField::new(tr(bardo, Text::LearnedStyleName), kit::input(&self.name))
-            .error(self.error_text(StyleField::Name, cx))
-            .hint(guide::hint(
-                bardo,
-                tr(bardo, Text::LearnedStyleNameHint),
-                guide::refs::STYLES_SECTIONS,
-                focused,
-            ))
+        FormField::new(
+            tr(bardo, Text::LearnedStyleName),
+            kit::input(&self.name).read_only(linked),
+        )
+        .error(self.error_text(StyleField::Name, cx))
+        .hint(guide::hint(
+            bardo,
+            tr(bardo, Text::LearnedStyleNameHint),
+            guide::refs::STYLES_SECTIONS,
+            focused,
+        ))
     }
 
     /// The field's own box and what belongs under its error or hint:
@@ -1966,7 +2006,8 @@ impl StylesScreen {
         {
             return (self.spot(field, card), Vec::new());
         }
-        let own = self.spot(field, kit::text_area(area));
+        let linked = self.sharing.read(cx).is_linked();
+        let own = self.spot(field, kit::text_area(area).read_only(linked));
         let allow = self
             .field_errors
             .iter()
@@ -2082,6 +2123,7 @@ impl StylesScreen {
             label: tr(bardo, main.label(action)),
             bar,
             note: tr(bardo, bar.note(new)),
+            in_page: false,
         };
         kit::anchor(
             TourAnchor::Control(Control::StyleActions),

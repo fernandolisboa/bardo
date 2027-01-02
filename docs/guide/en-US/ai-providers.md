@@ -142,7 +142,7 @@ The voice of a capture, its cleaning and the timing of its words stay with Eleve
 
 Play a narrator's [sample](personas.md#sample) under each one before you change a channel's sound. A narration already in the queue keeps the model it was queued with, and narrations you already have stay as they are.
 
-- **Cloned voices.** An instant clone reads with either model. A professional clone needs training for Eleven v4 first: on ElevenLabs' site, open **My Voices** and use the plus button beside Eleven v4.
+- **Cloned voices.** An instant clone reads with either model. A professional clone needs training for Eleven v4 first: on ElevenLabs' site, open **My Voices** and use the plus button beside Eleven v4. Until then the model refuses it, and the narration fails saying so: pick another voice for the narrator, or Multilingual v2, and generate it again.
 - **Words in square brackets.** Eleven v4 takes them as directions to act out, such as a laugh or a whisper. Bardo doesn't want one performed by surprise, so it sends them in parentheses: they are read like the rest of the script, and the captions show the script as you wrote it.
 
 <a id="video-analysis"></a>

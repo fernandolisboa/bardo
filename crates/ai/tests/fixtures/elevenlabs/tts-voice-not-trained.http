@@ -1,0 +1,5 @@
+HTTP/2 400
+server: uvicorn
+content-type: application/json
+
+{"detail":{"status":"voice_not_fine_tuned","message":"This professional voice clone is not fine-tuned for the model eleven_v4. Train it for this model, or pick another voice or model."}}
