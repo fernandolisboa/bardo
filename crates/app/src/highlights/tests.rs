@@ -719,6 +719,10 @@ fn what_stands_in_the_way_is_said_before_anything_is_sent() {
     let silent = add(&mut s.app, &path);
     s.read(silent, stretch(0, 600), Vec::new());
     assert!(!s.view(silent).talk);
+    // It was heard, and nobody speaks in it.
+    let marked = s.app.mark_highlight(silent, secs(65), secs(95)).unwrap();
+    let detail = s.app.highlight_detail(marked).unwrap();
+    assert!(detail.heard && !detail.by_words);
     assert!(matches!(
         s.app.finding_plan(silent, &request),
         Err(HighlightError::NothingSaid)
@@ -815,7 +819,7 @@ fn a_highlight_is_marked_with_nothing_read_and_no_key() {
     assert_eq!(highlight.highlight.title, "Highlight at 1:05");
     assert_eq!(highlight.highlight.state, HighlightState::Kept);
     assert_eq!(highlight.words, "");
-    assert!(!highlight.by_words);
+    assert!(!highlight.by_words && !highlight.heard);
 
     for (from, to) in [(10, 15), (0, 700), (3_595, 3_700)] {
         assert!(matches!(

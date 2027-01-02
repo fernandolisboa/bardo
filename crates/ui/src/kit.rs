@@ -100,7 +100,7 @@ pub use families::{
     paid, paid_action, price_lines, segmented, segmented_menu, target_choice, toggle_chip,
 };
 pub use fitting::{first_fitting, whole_or_none};
-pub use flow::{Flow, SEPARATOR, dotted, flow};
+pub use flow::{Flow, SEPARATOR, dotted, flow, prose};
 #[cfg(test)]
 pub use forms::HEAD_PICTURE;
 pub use forms::{

@@ -1102,6 +1102,7 @@ pub enum Text {
     SourceStateNotRead,
     SourceStateMissing,
     SourceStateAwaiting,
+    SourceStateSilent,
     SourceAddCredit,
     SourceOneAtATime,
     SourceDialog,
@@ -1969,6 +1970,7 @@ pub enum Text {
     HighlightVideoRender,
     HighlightFinding,
     HighlightFindFailed,
+    HighlightLinkUnread,
     HighlightFindKept,
     HighlightFindContinue,
     HighlightNothingFound,
@@ -1998,6 +2000,7 @@ pub enum Text {
     HighlightFiveEarlier,
     HighlightFiveLater,
     HighlightBySeconds,
+    HighlightBySecondsSilent,
     HighlightWords,
     HighlightStrongest,
     HighlightReason,
@@ -4528,6 +4531,7 @@ pub enum Text {
     RenderFigureCaptions,
     RenderCaptionsOn,
     RenderCaptionsOff,
+    RenderCaptionsNone,
     RenderMeasuring,
     RenderLufs,
     RenderSilent,
@@ -9319,6 +9323,7 @@ impl Text {
             Text::SourceStateNotRead => "source_video.state.not_read",
             Text::SourceStateMissing => "source_video.state.missing",
             Text::SourceStateAwaiting => "source_video.state.awaiting",
+            Text::SourceStateSilent => "source_video.state.silent",
             Text::SourceAddCredit => "source_video.add_credit",
             Text::SourceOneAtATime => "source_video.one_at_a_time",
             Text::SourceDialog => "source_video.dialog",
@@ -10111,6 +10116,7 @@ impl Text {
             Text::HighlightVideoRender => "highlight_video.render",
             Text::HighlightFinding => "highlight.finding",
             Text::HighlightFindFailed => "highlight.failed",
+            Text::HighlightLinkUnread => "highlight.link_unread",
             Text::HighlightFindKept => "highlight.kept_so_far",
             Text::HighlightFindContinue => "highlight.continue",
             Text::HighlightNothingFound => "highlight.nothing_found",
@@ -10140,6 +10146,7 @@ impl Text {
             Text::HighlightFiveEarlier => "highlight.move.five_earlier",
             Text::HighlightFiveLater => "highlight.move.five_later",
             Text::HighlightBySeconds => "highlight.by_seconds",
+            Text::HighlightBySecondsSilent => "highlight.by_seconds_silent",
             Text::HighlightWords => "highlight.words",
             Text::HighlightStrongest => "highlight.strongest",
             Text::HighlightReason => "highlight.reason",
@@ -13824,6 +13831,7 @@ impl Text {
             Text::RenderFigureCaptions => "render.figure.captions",
             Text::RenderCaptionsOn => "render.captions_on",
             Text::RenderCaptionsOff => "render.captions_off",
+            Text::RenderCaptionsNone => "render.captions_none",
             Text::RenderMeasuring => "render.measuring",
             Text::RenderLufs => "render.lufs",
             Text::RenderSilent => "render.silent",
@@ -16731,6 +16739,7 @@ impl Catalog {
             });
             match filled {
                 Some((value, close)) => {
+                    self.drop_hedge(&mut out, value);
                     push_name(self.language, &mut out, value);
                     rest = &after[close + 1..];
                 }
@@ -16744,6 +16753,47 @@ impl Catalog {
         #[cfg(feature = "qa-plant")]
         let out = crate::plant::value(out);
         out
+    }
+
+    /// Takes "about", "up to" or "at most" off the end of `out` where the
+    /// amount that comes next says as much by itself: "under $0.01" takes
+    /// none of them before it, and "up to $1.40" no "about".
+    fn drop_hedge(&self, out: &mut String, value: &str) {
+        let sign = self.before_value(Text::MoneyFormat);
+        let says = |text: Text| {
+            (value.strip_prefix(self.before_value(text)))
+                .is_some_and(|amount| amount.starts_with(sign))
+        };
+        let hedges: &[Text] = if says(Text::MoneyUnder) {
+            &[
+                Text::EstimateAbout,
+                Text::EstimateAboutBrief,
+                Text::EstimateMost,
+                Text::EstimateCeiling,
+            ]
+        } else if says(Text::EstimateMost) || says(Text::EstimateCeiling) {
+            &[Text::EstimateAbout, Text::EstimateAboutBrief]
+        } else {
+            return;
+        };
+        for hedge in hedges {
+            let hedge = self.before_value(*hedge);
+            let Some(kept) = out.strip_suffix(hedge) else {
+                continue;
+            };
+            // A word of its own, not the end of another.
+            if !kept.ends_with(char::is_alphanumeric) {
+                out.truncate(kept.len());
+                return;
+            }
+        }
+    }
+
+    /// What `text` says before its value: "about " of "about {amount}".
+    fn before_value(&self, text: Text) -> &str {
+        (self.strings.get(text.key().as_ref()))
+            .and_then(|template| template.split('{').next())
+            .unwrap_or_default()
     }
 
     /// A count in a few characters: `950`, `8.7K`, `48K`, `1.8M` in en-US.
@@ -16884,6 +16934,15 @@ impl Catalog {
             return self.format(Text::MoneyUnder, &[("amount", &cent)]);
         }
         self.dollars(amount, 2)
+    }
+
+    /// A budget or a cap inside a sentence: a figure somebody set, so one
+    /// under a cent is told as it is, `$0.004`, and never `under $0.01`.
+    pub fn limit(&self, amount: Money) -> String {
+        if amount < Money::from_micros(5_000) {
+            return self.price(amount);
+        }
+        self.money(amount)
     }
 
     /// A price, to the millionth when it needs it: `$4.00`, `$0.042`.
@@ -17407,6 +17466,7 @@ pub(crate) mod tests {
             Text::SourceStateNotRead,
             Text::SourceStateMissing,
             Text::SourceStateAwaiting,
+            Text::SourceStateSilent,
             Text::SourceAddCredit,
             Text::SourceOneAtATime,
             Text::SourceDialog,
@@ -18199,6 +18259,7 @@ pub(crate) mod tests {
             Text::HighlightVideoRender,
             Text::HighlightFinding,
             Text::HighlightFindFailed,
+            Text::HighlightLinkUnread,
             Text::HighlightFindKept,
             Text::HighlightFindContinue,
             Text::HighlightNothingFound,
@@ -18228,6 +18289,7 @@ pub(crate) mod tests {
             Text::HighlightFiveEarlier,
             Text::HighlightFiveLater,
             Text::HighlightBySeconds,
+            Text::HighlightBySecondsSilent,
             Text::HighlightWords,
             Text::HighlightStrongest,
             Text::HighlightReason,
@@ -22722,6 +22784,7 @@ pub(crate) mod tests {
         texts.push(Text::RenderFigureCaptions);
         texts.push(Text::RenderCaptionsOn);
         texts.push(Text::RenderCaptionsOff);
+        texts.push(Text::RenderCaptionsNone);
         texts.push(Text::RenderMeasuring);
         texts.push(Text::RenderLufs);
         texts.push(Text::RenderSilent);
@@ -25168,6 +25231,9 @@ pub(crate) mod tests {
         assert_eq!(en.money(Money::from_micros(5_000)), "$0.01");
         assert_eq!(en.money(Money::from_micros(4_999)), "under $0.01");
         assert_eq!(pt.money(Money::from_micros(1)), "menos de US$\u{a0}0,01");
+        // A budget somebody set is a figure, however small.
+        assert_eq!(en.limit(Money::from_micros(2_000)), "$0.002");
+        assert_eq!(en.limit(Money::from_cents(250)), "$2.50");
     }
 
     /// Issue #782: a field speaks the interface's language, and what it
@@ -25765,6 +25831,48 @@ pub(crate) mod tests {
         "first_steps.ai_nothing",
         "ask.on_plan",
     ];
+
+    #[test]
+    fn an_amount_that_says_under_takes_no_other_hedge() {
+        let small = Money::from_micros(1_333);
+        for (language, under, most, whole) in [
+            (UiLanguage::EnUs, "under $0.01", "up to $1.40", "Estimate"),
+            (
+                UiLanguage::PtBr,
+                "menos de US$\u{a0}0,01",
+                "até US$\u{a0}1,40",
+                "Estimativa",
+            ),
+        ] {
+            let catalog = Catalog::load(language);
+            let money = catalog.money(small);
+            for (text, name) in [
+                (Text::EstimateAbout, "amount"),
+                (Text::EstimateAboutBrief, "amount"),
+                (Text::EstimateMost, "most"),
+                (Text::EstimateCeiling, "most"),
+            ] {
+                assert_eq!(catalog.format(text, &[(name, &money)]), under);
+            }
+            // Nor does "up to" take an "about".
+            let up_to = catalog.format(
+                Text::EstimateMost,
+                &[("most", &catalog.money(Money::from_cents(140)))],
+            );
+            assert_eq!(up_to, most);
+            assert_eq!(
+                catalog.format(Text::EstimateAbout, &[("amount", &up_to)]),
+                most
+            );
+            // Inside a sentence, and only where the words are of an amount.
+            let rest = catalog.format(Text::CapReachedRest, &[("rest", &money)]);
+            assert!(rest.ends_with(&format!(" {under}.")), "{rest}");
+            let about = catalog.get(Text::EstimateAbout).replace("{amount}", "");
+            assert!(!rest.contains(about.trim_end()), "{rest}");
+            let named = catalog.format(Text::EstimateAbout, &[("amount", whole)]);
+            assert_eq!(named, format!("{about}{whole}"));
+        }
+    }
 
     #[test]
     fn a_text_names_claude_only_where_claude_is_what_it_is_about() {

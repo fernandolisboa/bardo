@@ -504,7 +504,16 @@ fn a_recorded_refusal_of_a_private_video_is_told_in_googles_words() {
         .nth(1)
         .and_then(|rest| rest.split('"').next())
         .unwrap();
-    let detail = &job.failure().unwrap().detail;
-    assert!(detail.contains(said), "{detail}");
+    let failure = job.failure().unwrap();
+    assert!(failure.detail.contains(said), "{}", failure.detail);
+    // The screen says what such a refusal usually is.
+    assert_eq!(
+        finding_failure(&job, failure.kind),
+        Text::HighlightLinkUnread
+    );
+    assert_eq!(
+        finding_failure(&job, JobFailureKind::ProviderUnavailable),
+        Text::JobFailureKindName(JobFailureKind::ProviderUnavailable)
+    );
     assert!(s.costs(CostPurpose::HighlightFinding).is_empty());
 }

@@ -675,7 +675,7 @@ impl ProjectsScreen {
                             .when(folded, |words| {
                                 words.line_clamp(WORDS_LINES).text_ellipsis()
                             })
-                            .child(SharedString::from(stage.words.clone())),
+                            .child(kit::prose(stage.words.clone())),
                     )
                     .children(unfold)
                     .into_any_element(),

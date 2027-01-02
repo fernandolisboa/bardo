@@ -1021,7 +1021,7 @@ fn closest_budget(bardo: &Bardo, budget: &BudgetStanding, cx: &App) -> AnyElemen
         Text::BudgetUsed,
         &[
             ("spent", &bardo.money(budget.spent)),
-            ("budget", &bardo.money(budget.budget)),
+            ("budget", &bardo.limit(budget.budget)),
             ("percent", &budget.percent.to_string()),
         ],
     );

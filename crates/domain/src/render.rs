@@ -282,6 +282,9 @@ pub struct CutFacts {
     pub duration: Duration,
     pub aspect: AspectRatio,
     pub captions_shown: bool,
+    /// It has words for its captions to show; a video with no speech has
+    /// none.
+    pub has_captions: bool,
     /// Its narration plays with no music under it, and not on purpose
     /// ([`Timeline::lacks_music`](crate::Timeline::lacks_music)); never of a
     /// highlight, whose form asks about a soundtrack.
@@ -506,6 +509,7 @@ mod tests {
             duration: Duration::from_secs(58),
             aspect: AspectRatio::Vertical,
             captions_shown: true,
+            has_captions: true,
             lacks_music: false,
             missing_media: 0,
             mix: Some(MeasuredLoudness {
