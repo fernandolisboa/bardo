@@ -1599,7 +1599,10 @@ impl LocalPackages {
             }
             let mut out = BufWriter::new(SteadyFile::create(&target)?);
             copier.copy(&mut entry, &mut out)?;
-            out.flush()?;
+            // On the disk before the records name it.
+            out.into_inner()
+                .map_err(|error| error.into_error())?
+                .sync_all()?;
         }
         Ok(())
     }
@@ -1691,7 +1694,9 @@ impl ProjectPackages for LocalPackages {
                 })?;
             let mut out = BufWriter::new(SteadyFile::create(&scratch.0)?);
             io::copy(&mut entry, &mut out)?;
-            out.flush()?;
+            out.into_inner()
+                .map_err(|error| error.into_error())?
+                .sync_all()?;
         }
         let plan = prepare(
             &self.db,

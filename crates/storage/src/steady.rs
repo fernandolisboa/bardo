@@ -16,7 +16,9 @@ const FLUSH_EVERY: u64 = 16 * 1024 * 1024;
 
 /// A file that is flushed to the disk as it is written, a little at a time.
 /// For any file whose size the user decides: a copied video, a package, a
-/// backup.
+/// backup. It counts for itself alone, so whoever writes many calls
+/// [`SteadyFile::sync_all`] at the end of each: a thousand small ones pile up
+/// like a large one.
 #[derive(Debug)]
 pub struct SteadyFile<F: Flushed = File> {
     file: F,
@@ -42,8 +44,10 @@ impl SteadyFile {
     }
 
     /// Waits until the whole file is on the disk.
-    pub fn sync_all(&self) -> io::Result<()> {
-        self.file.sync_all()
+    pub fn sync_all(&mut self) -> io::Result<()> {
+        self.file.sync_all()?;
+        self.unflushed = 0;
+        Ok(())
     }
 }
 
@@ -88,6 +92,21 @@ pub(crate) fn copy(from: &Path, to: &Path) -> io::Result<()> {
         let _ = copy.file.set_modified(changed);
     }
     copy.sync_all()
+}
+
+#[cfg(test)]
+thread_local! {
+    /// How many files this thread let go with a part still in the cache.
+    pub(crate) static LEFT_IN_THE_CACHE: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
+}
+
+#[cfg(test)]
+impl<F: Flushed> Drop for SteadyFile<F> {
+    fn drop(&mut self) {
+        if self.unflushed > 0 {
+            LEFT_IN_THE_CACHE.set(LEFT_IN_THE_CACHE.get() + 1);
+        }
+    }
 }
 
 #[cfg(test)]
