@@ -546,3 +546,20 @@ host = "generativelanguage.googleapis.com"
 path = "/v1beta/interactions/v1_ChdHb29nbGVPbW5pQmFyZG9UZXN0MDAx"
 answer = "crates/ai/tests/fixtures/google-clips/omni-completed.http"
 media = { file = "e2e/qa/cassettes/media/clip-13s-wide.mp4", at = "/steps/2/content/0/data" }
+
+# A capture checked by Google: its voice and its times stay with ElevenLabs
+# (elevenlabs-capture-short-voiced).
+
+[[cassette]]
+id = "gemini-capture-short"
+call = "Gemini Transcribe for the recording short: its words, timed"
+origin = "written"
+capture = false
+why_not_captured = "the recordings are NASA's and stay out of a provider's account; the same calls are captured with a tone"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/interactions"
+body = { "/model" = "gemini-transcribe-{version}", "/input/0/data" = { present = true } }
+answer = "e2e/qa/cassettes/answers/capture-short-transcription-google.json"

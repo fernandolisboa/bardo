@@ -803,9 +803,9 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   row of a deleted project wraps, so its name is no longer cut by its date.
 - **A failed job no longer names the wrong provider** (#1039): with OpenAI or
   Gemini writing, the details of a failure often said "Claude".
-- **A cancelled job no longer shows a cost that was given back** (#1039):
-  when the provider cancelled the clips, Costs took them out but the row
-  in Jobs kept the amount.
+- **A cancelled job no longer shows a cost that was given back** (#1039,
+  #1073): when the provider cancelled a clip or a bridge before starting it,
+  Costs took it out but the row in Jobs kept the amount.
 
 ### Settings
 

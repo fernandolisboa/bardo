@@ -842,8 +842,8 @@ as versões anteriores estão só no `CHANGELOG.md`.
   ou o Gemini escrevendo, os detalhes de uma falha muitas vezes diziam
   "Claude".
 - **Uma tarefa cancelada não mostra mais um custo que foi devolvido**
-  (#1039): quando o provedor cancelava os clipes, eles saíam de Custos, mas
-  a linha em Tarefas mantinha o valor.
+  (#1039, #1073): quando o provedor cancelava um clipe ou uma ponte antes de
+  começar, o custo saía de Custos, mas a linha em Tarefas mantinha o valor.
 
 ### Configurações
 

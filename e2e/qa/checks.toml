@@ -144,7 +144,7 @@ written = false
 [[ticket]]
 number = 1073
 what = "Journeys: what is left of Capture"
-written = false
+written = true
 
 [[ticket]]
 number = 1079
@@ -5651,8 +5651,8 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S7.358"
 group = "S7-81"
-text = "Transcription = Google: import a capture on recordings. The script check reads the words Gemini Transcribe timed and passes on the matching reading; Costs names Gemini Transcribe by hours of audio."
-place = "Captures"
+text = "Transcription = Google: import a capture on recordings. The capture comes in, so the script check matched the words Gemini Transcribe timed to the script; Costs has a row for Gemini beside ElevenLabs', from one record of Gemini Transcribe by the seconds of its sound, and its **Rates** price Gemini Transcribe by the hour of audio. (That the Narration says it was not compared with its script yet is another comparison, made from there.)"
+place = "Settings, Narration, Costs"
 route = "journey"
 ticket = 1073
 evidence = ["screen", "state"]
@@ -7944,7 +7944,7 @@ title = "Welcome tour (#105)"
 id = "S12.40"
 group = "S12-07"
 text = "On first open, \"Take a 2-minute tour?\" shows (no dimming). **Not now** brings it back next start; **Don't show again** never does."
-place = "Capture, Guide"
+place = "Overview"
 route = "journey"
 ticket = 1073
 evidence = ["screen"]
@@ -10273,11 +10273,11 @@ evidence = ["screen"]
 [[check]]
 id = "S12.285"
 group = "S12-35"
-text = "The pencil after the facts, or a click on a fact, opens *Video settings* over the screen. Change the narrator, format, length, style and mode one at a time: each takes effect and the facts behind the popup follow right away. **Close** and Esc close it; Esc on an open dropdown closes the dropdown first."
-place = "Capture"
+text = "The pencil after the facts, or a click on a fact, opens *Video settings* over the screen. Change the narrator, length, style, format and mode one at a time: each takes effect and the facts behind the popup follow right away (it covers them, so a picture shows them once it closes). **Close** and Esc close it; Esc on an open dropdown closes the dropdown first."
+place = "Videos"
 route = "journey"
 ticket = 1073
-evidence = ["screen"]
+evidence = ["screen", "state"]
 
 [[check]]
 id = "S12.286"
@@ -12340,8 +12340,8 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S12.508"
 group = "S12-54"
-text = "Take that footage off the cut, then declare another basis than My own: it leaves the editor's Media tab, and pressing Redo (Ctrl+Y) in the editor is refused with *This file is not in the editor's Media tab…*; the cut stays as it was. **Change the basis** back to My own: it is in the editor's Media tab again."
-place = "Capture, Editor"
+text = "Take that footage off the cut, then declare Commentary or criticism in place of My own: it stays in the editor's Media tab, where **Pick an excerpt…** takes the place of **+ Video**, Redo (Ctrl+Y) brings nothing back and the cut stays as it was. **Change the basis** back to My own: **+ Video** is there again and puts it on the cut."
+place = "Dossier, Editor"
 route = "journey"
 ticket = 1073
 evidence = ["screen", "state"]
@@ -16157,8 +16157,8 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S12.909"
 group = "S12-99"
-text = "Capture import with Transcription = Google: the estimate and the Costs row name Gemini Transcribe. Remove the Gemini key: the import refuses and says to save it or pick ElevenLabs."
-place = "Capture, Costs"
+text = "Capture import with Transcription = Google: the button says the most it costs, and Costs has a row for Gemini beside ElevenLabs'. Remove the Gemini key: the import refuses and says to save it or pick ElevenLabs."
+place = "Settings, Narration, Costs"
 route = "journey"
 ticket = 1073
 evidence = ["screen", "state"]
@@ -19610,7 +19610,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q291.07"
-text = "**Stop waiting** on a performed take still in the queue cancels it at the provider: no **Check again** shows and the take can be made anew. One already being made keeps **Check again**, which picks up the same request. A bridge's job behaves as a clip's."
+text = "**Stop waiting** on a performed take still in the queue cancels it at the provider: no **Check again** shows, nothing was charged and the take can be made anew (Bardo says the test is being made while it waits in the queue too). One already being made keeps **Check again**, which picks up the same request. A bridge's job behaves as a clip's: cancelled in the queue, Jobs shows it with no cost; cancelled while it is being made, it keeps its cost, and **Retry** picks up the same request."
 place = "Capture, Edit, Jobs"
 route = "journey"
 ticket = 1073
@@ -23842,7 +23842,7 @@ issues = [972]
 
 [[check]]
 id = "Q972.01"
-text = "On Capture, with a phone's recording imported: it gets ready by itself, then plays with picture and sound from the player at the top, pauses, and goes where the wave is clicked or dragged. The first take, with its picture and its state, shows with no scrolling at 1260 x 780 in the three interface styles."
+text = "On Capture, with a phone's recording imported: it gets ready by itself, then plays from the player at the top (muted, and saying so, where there is no sound device), pauses, and goes where the wave is clicked or dragged. The first take, with its picture and its state, shows with no scrolling at 1260 x 780 in the three interface styles."
 place = "Capture"
 route = "journey"
 ticket = 1073
@@ -23882,7 +23882,7 @@ evidence = ["screen"]
 
 [[check]]
 id = "Q972.06"
-text = "On Capture, with a take whose control video is approved and whose prompt is written: a line such as **4 steps done** stands under its words, and its next button shows right below. The line opens and closes those steps. Play the recording, then a take's control video or final: the recording pauses. Play the recording again: the take's video pauses, and only one voice is heard at any time."
+text = "On Capture, with a take whose control video is approved and whose prompt is written: a line such as **4 steps done** stands under its words, and its next button shows right below. The line opens and closes those steps. Play the recording, then a take's control video or final: the recording pauses. Play the recording again: the take's video stops, so only one of them plays at any time."
 place = "Capture"
 route = "journey"
 ticket = 1073

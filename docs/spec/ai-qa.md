@@ -255,6 +255,13 @@ The first ticket was a **spike** that settled this on `windows-latest`. Real inp
 
 **As built (#1037).** Styles, Products and the Brief are in `styles*.toml`, `products*.toml`, `brief*.toml` and `rows-*.toml`. What they added to the harness: the condition `no_file`; the harness commands that write the showcase's keys and take a backup and restore it, so that one journey can play two copies of Bardo; the cutout model, which the workflow fetches, checks by its hash and keeps in a cache, and which recordings serve from `.models/` (a checkout without it still loads the recordings, and only the journeys that cut a picture stop). Four checks on what a learned style's text says (S7.455, S7.457, S7.458, S7.476) need a real answer and went to the capture run (#540).
 
+**As built (#1073), what was left of Capture.**
+
+- Ten journey files: `capture-player`, `capture-steps`, `capture-narrow`, `capture-removed`, `capture-google`, `capture-stop-waiting`, `capture-stop-bridge`, `video-settings`, `footage-basis` and `tour-offer`.
+- `bardo-e2e recording-away` renames the recording of a capture where Bardo keeps it, and puts its name back; `long-recording` plays one over and over into a file of some minutes, whose light copy takes long enough to be caught being made.
+- The runner has no sound device. What is heard is not proved here: only which video plays and which one stops.
+- A cancel that reaches the provider too late is an answer that waits: the recording of it holds the question before the cancel for 40 s.
+
 ### Computer use beside the driver
 
 A computer-use agent (a model that looks at screenshots and answers with mouse and keyboard actions) needs no accessibility tree, which is the driver's main risk. It does not replace the scripted driver for the whole pass:

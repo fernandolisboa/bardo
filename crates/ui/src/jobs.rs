@@ -38,6 +38,34 @@ use crate::tour::Anchored as _;
 /// is one atomic load, so this costs nothing while jobs are idle.
 const POLL_EVERY: Duration = Duration::from_millis(100);
 
+/// One ending of a job: when it is another, its time and its cost are read
+/// again.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct Ended {
+    job: JobId,
+    /// One tried again ends again.
+    attempts: u32,
+    /// What it keeps at its provider: a request cancelled there takes its
+    /// cost back after the job ended, in another run of Bardo too.
+    kept: u64,
+    /// Cancelled, and its handler has yet to return: what it sent may still
+    /// be cancelled at the provider, and its cost taken back (#291).
+    stops: bool,
+}
+
+impl Ended {
+    fn of(job: &Job, still_runs: impl Fn(JobId) -> bool) -> Self {
+        let mut kept = DefaultHasher::new();
+        job.external_handle().hash(&mut kept);
+        Self {
+            job: job.id(),
+            attempts: job.attempts(),
+            kept: kept.finish(),
+            stops: job.state() == JobState::Cancelled && still_runs(job.id()),
+        }
+    }
+}
+
 pub struct JobsPanel {
     bardo: Entity<Bardo>,
     /// The jobs the filter keeps.
@@ -46,10 +74,8 @@ pub struct JobsPanel {
     active: usize,
     /// When each job that ended did, and what it cost.
     ends: HashMap<JobId, JobEnd>,
-    /// The listed jobs `ends` was read for, each with its attempts (one
-    /// tried again ends again) and what it keeps at its provider (a request
-    /// cancelled there takes its cost back after the job ended).
-    ended: Vec<(JobId, u32, u64)>,
+    /// The listed jobs `ends` was read for.
+    ended: Vec<Ended>,
     filter: ProjectFilter,
     filter_select: FilterSelect,
     revision: u64,
@@ -213,16 +239,17 @@ impl JobsPanel {
     /// Reads when the listed jobs ended and what they cost, when one ended
     /// or changed since: a job's progress moves the queue many times a second.
     fn read_ends(&mut self, cx: &App) {
-        let ended: Vec<(JobId, u32, u64)> = (self.groups.failed.iter())
+        let bardo = self.bardo.read(cx);
+        let ended: Vec<Ended> = (self.groups.failed.iter())
             .chain(&self.groups.finished)
             .map(|job| {
-                let mut kept = DefaultHasher::new();
-                job.external_handle().hash(&mut kept);
-                (job.id(), job.attempts(), kept.finish())
+                Ended::of(job, |id| {
+                    bardo.job_runs_here(id) || bardo.job_runs_elsewhere(id)
+                })
             })
             .collect();
         if ended != self.ended {
-            self.ends = self.bardo.read(cx).job_ends();
+            self.ends = bardo.job_ends();
             self.ended = ended;
         }
     }
@@ -968,6 +995,18 @@ struct Tagged {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_cancelled_job_ends_again_once_it_stopped() {
+        let owner = bardo_app::bardo_domain::ProfileId::new();
+        let mut job = Job::new(owner, bardo_app::bardo_domain::JobKind::BridgeClip, "{}");
+        assert!(!Ended::of(&job, |_| true).stops, "only a cancel takes back");
+        job.cancel().unwrap();
+        let stopping = Ended::of(&job, |_| true);
+        let stopped = Ended::of(&job, |_| false);
+        assert!(stopping.stops && !stopped.stops);
+        assert_ne!(stopping, stopped, "what it cost is read again");
+    }
 
     #[test]
     fn a_job_that_failed_never_shows_a_full_bar() {

@@ -1,0 +1,87 @@
+# The language is set from beside Bardo, so the names here are the ones of
+# pt-BR. The recording is `../recordings/short.mp4`.
+about = "The stage of a capture in Portuguese, in a window of 640 by 600"
+seed = "empty"
+prepare = [["save-keys"], ["seed-capture"]]
+cassettes = ["elevenlabs-capture-short:1"]
+every_look = false
+window = { width = 640, height = 600 }
+minutes = 15
+
+[[journey]]
+id = "facts-narrow"
+about = "Imports a capture in Portuguese and goes down its stage"
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Set its language"
+harness = ["look", "paper", "bancada", "pt-BR", "100"]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+until = [{ shows = { name = "Vídeos", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Vídeos", role = "tabitem" }
+until = [{ shows = { name = "Novo vídeo", role = "button" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "One quiet light", role = "button" }
+until = [{ shows = { name = "Importar captura", role = "button" } }]
+
+[[journey.step]]
+do = "Ask for a file"
+click = { name = "Importar captura", role = "button" }
+only_the_picture = "Windows' own file window opens over it"
+
+[[journey.step]]
+do = "Choose the recording"
+choose_file = "{repository}/e2e/qa/recordings/short.mp4"
+within = 60
+until = [{ shows = { name = "Só eu apareço nesta gravação.", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Say who it shows"
+click = { name = "Só eu apareço nesta gravação.", role = "checkbox" }
+until = [{ chosen = { name = "Só eu apareço nesta gravação.", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Import it"
+click = { starts = "Importar esta captura", role = "button" }
+within = 180
+until = [
+    { asked = "elevenlabs-capture-short", times = 1 },
+    { query = "SELECT state FROM job WHERE kind = 'capture' ORDER BY rowid DESC LIMIT 1", is = "done" },
+    { shows = { starts = "Captura · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open Capture"
+click = { starts = "Captura · ", role = "tabitem" }
+within = 300
+until = [{ shows = { name = "Sua gravação", role = "slider" } }, { shows = { name = "Aprovar", role = "button" } }]
+evidence = [{ check = "Q972.05" }]
+
+[[journey.step]]
+do = "Go down the stage"
+wheel = { over = { role = "window", at = [0.6, 0.7] }, notches = -3 }
+only_the_picture = "the page rolls"
+evidence = [{ check = "Q972.05" }]
+
+[[journey.step]]
+do = "Go on down"
+wheel = { over = { role = "window", at = [0.6, 0.7] }, notches = -3 }
+only_the_picture = "the page rolls"
+evidence = [{ check = "Q972.05" }]
+
+[[journey.step]]
+do = "Go on down"
+wheel = { over = { role = "window", at = [0.6, 0.7] }, notches = -3 }
+only_the_picture = "the page rolls"
+evidence = [{ check = "Q972.05" }]
