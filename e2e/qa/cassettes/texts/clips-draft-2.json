@@ -1,0 +1,12 @@
+{
+ "findings": [
+  {
+   "clip": 1,
+   "kind": "comes_and_goes",
+   "weight": "minor",
+   "what": "A light on the tower still goes out near the end.",
+   "why": "Nothing turns it off.",
+   "mend": "Keep the light on through the whole shot."
+  }
+ ]
+}

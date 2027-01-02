@@ -1,0 +1,340 @@
+about = "Clips by Seedance 2.6 and Kling 4.0 (#730, #731): a portrait that goes with them, a follow-on without it, and what each provider refuses. Every answer is a recording."
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"], ["put", "no-caps", "clips-new-models", "scenes-table"]]
+every_look = false
+cassettes = ["byteplus-clip-portrait:1", "byteplus-clip-follows:1", "byteplus-clip-not-open:1", "kling-clip-portrait:1", "kling-clip-not-allowed:1"]
+
+[[journey]]
+id = "a-portrait-on-seedance"
+about = "A scene drawn with a portrait, animated on Seedance 2.6 Flash at 1080p."
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The probe that never came back", role = "button" }
+until = [{ shows = { starts = "Clips", pt = "Clipes", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Clips"
+click = { starts = "Clips", pt = "Clipes", role = "tabitem" }
+until = [{ shows = { starts = "1 ·", pt = "1 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick scene 3"
+click = { starts = "3 ·", pt = "3 ·", role = "listitem" }
+until = [{ chosen = { starts = "3 ·", pt = "3 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick scene 1"
+click = { starts = "1 ·", pt = "1 ·", role = "listitem" }
+until = [{ chosen = { starts = "1 ·", pt = "1 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "The price before"
+only_the_picture = "the button is scrolled into view"
+hover = { starts = "Animate · ", role = "button" }
+evidence = [
+    { check = "Q730.02", expect = [{ shows = { name = "Animate · about $1.43", role = "button" } }] },
+    { check = "Q730.03", expect = [{ shows = { name = "Animate · about $1.43", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Animate it"
+click = { name = "Animate · about $1.43", role = "button" }
+within = 120
+until = [{ shows = { name = "Use new clip", role = "button" } }]
+
+[[journey.step]]
+do = "The clip waits"
+only_the_picture = "the new clip is scrolled into view"
+hover = { name = "Use new clip", role = "button" }
+evidence = [{ check = "Q730.02", expect = [{ asked = "byteplus-clip-portrait", times = 1 }, { query = "SELECT group_concat(amount_micros, ' ') FROM (SELECT amount_micros FROM cost_record WHERE provider = 'byteplus' ORDER BY at, rowid)", is = "1428700" }] }]
+
+[[journey.step]]
+do = "Open what went with it"
+only_the_picture = "the list opens"
+click = { name = "References", role = "button" }
+evidence = [{ check = "Q730.02" }]
+
+[[journey.step]]
+do = "Close it"
+only_the_picture = "the list goes away"
+press = "escape"
+
+[[journey.step]]
+do = "Use it"
+click = { name = "Use new clip", role = "button" }
+until = [{ hides = { name = "Use new clip", role = "button" } }]
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem" }
+until = [{ shows = { name = "BytePlus ModelArk", role = "group" } }]
+evidence = [{ check = "Q730.02", expect = [{ query = "SELECT group_concat(amount_micros, ' ') FROM (SELECT amount_micros FROM cost_record WHERE provider = 'byteplus' ORDER BY at, rowid)", is = "1428700" }] }]
+
+[[journey]]
+id = "a-follow-on-without-it"
+about = "The next scene starts from that clip, on the same model: its frames go, its references stay out."
+
+[[journey.step]]
+do = "Go somewhere else first"
+click = { name = "Guide", role = "tabitem" }
+until = [{ chosen = { name = "Guide", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Go to the Overview"
+click = { name = "Overview", role = "tabitem" }
+until = [{ shows = { name = "Open video", role = "button" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "Open video", role = "button" }
+until = [{ shows = { starts = "Clips", pt = "Clipes", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Clips"
+click = { starts = "Clips", pt = "Clipes", role = "tabitem" }
+until = [{ shows = { starts = "1 ·", pt = "1 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick scene 3"
+click = { starts = "3 ·", pt = "3 ·", role = "listitem" }
+until = [{ chosen = { starts = "3 ·", pt = "3 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick scene 2"
+click = { starts = "2 ·", pt = "2 ·", role = "listitem" }
+until = [{ chosen = { starts = "2 ·", pt = "2 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Discard the clip"
+click = { name = "Discard", role = "button" }
+until = [{ hides = { name = "Discard", role = "button" } }]
+
+[[journey.step]]
+do = "Start from the previous scene"
+click = { name = "Start from the previous scene", role = "checkbox" }
+until = [{ chosen = { name = "Start from the previous scene", role = "checkbox" } }]
+
+[[journey.step]]
+do = "And end on its own picture"
+click = { name = "and end on this scene's image", role = "checkbox" }
+until = [{ chosen = { name = "and end on this scene's image", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Animate it"
+click = { starts = "Animate · ", role = "button" }
+within = 120
+until = [{ shows = { name = "Use new clip", role = "button" } }]
+
+[[journey.step]]
+do = "The clip waits"
+only_the_picture = "the new clip is scrolled into view"
+hover = { name = "Use new clip", role = "button" }
+evidence = [{ check = "Q730.02", expect = [{ asked = "byteplus-clip-follows", times = 1 }] }]
+
+[[journey.step]]
+do = "Open what went with it"
+only_the_picture = "the list opens"
+click = { name = "References", role = "button" }
+evidence = [{ check = "Q730.02" }]
+
+[[journey.step]]
+do = "Close it"
+only_the_picture = "the list goes away"
+press = "escape"
+
+[[journey]]
+id = "not-activated"
+about = "BytePlus refuses the model, which the account has not activated."
+
+[[journey.step]]
+do = "Go somewhere else first"
+click = { name = "Guide", role = "tabitem" }
+until = [{ chosen = { name = "Guide", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Go to the Overview"
+click = { name = "Overview", role = "tabitem" }
+until = [{ shows = { name = "Open video", role = "button" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "Open video", role = "button" }
+until = [{ shows = { starts = "Clips", pt = "Clipes", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Clips"
+click = { starts = "Clips", pt = "Clipes", role = "tabitem" }
+until = [{ shows = { starts = "1 ·", pt = "1 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick scene 3"
+click = { starts = "3 ·", pt = "3 ·", role = "listitem" }
+until = [{ chosen = { starts = "3 ·", pt = "3 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick scene 1"
+click = { starts = "1 ·", pt = "1 ·", role = "listitem" }
+until = [{ chosen = { starts = "1 ·", pt = "1 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Animate it again"
+click = { starts = "Animate again", role = "button" }
+within = 60
+until = [{ asked = "byteplus-clip-not-open" }]
+
+[[journey.step]]
+do = "The scene says why"
+only_the_picture = "what it says is scrolled into view"
+hover = { name = "Details", nth = 2, role = "button" }
+evidence = [{ check = "Q730.05", expect = [{ query = "SELECT group_concat(amount_micros, ' ') FROM (SELECT amount_micros FROM cost_record WHERE provider = 'byteplus' ORDER BY at, rowid)", is = "1428700 1020500" }] }]
+
+[[journey.step]]
+do = "Open its details"
+only_the_picture = "the provider's words open"
+click = { name = "Details", nth = 2, role = "button" }
+evidence = [{ check = "Q730.05" }]
+
+[[journey.step]]
+do = "The clip in place"
+only_the_picture = "the clip's row is scrolled into view"
+hover = { name = "Use the still image", role = "button" }
+evidence = [{ check = "Q730.05", expect = [{ query = "SELECT count(*) FROM scene_clip WHERE position = 0 AND slot = 'current'", is = "1" }] }]
+
+[[journey]]
+id = "a-portrait-on-kling"
+about = "A scene drawn with a portrait, animated on Kling 4.0 at 720p."
+
+[[journey.step]]
+do = "Go somewhere else first"
+click = { name = "Guide", role = "tabitem" }
+until = [{ chosen = { name = "Guide", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Go to the Overview"
+click = { name = "Overview", role = "tabitem" }
+until = [{ shows = { name = "Open video", role = "button" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "Open video", role = "button" }
+until = [{ shows = { starts = "Clips", pt = "Clipes", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Clips"
+click = { starts = "Clips", pt = "Clipes", role = "tabitem" }
+until = [{ shows = { starts = "1 ·", pt = "1 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick scene 3"
+click = { starts = "3 ·", pt = "3 ·", role = "listitem" }
+until = [{ chosen = { starts = "3 ·", pt = "3 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick scene 4"
+click = { starts = "4 ·", pt = "4 ·", role = "listitem" }
+until = [{ chosen = { starts = "4 ·", pt = "4 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Discard the clip"
+click = { name = "Discard", role = "button" }
+until = [{ hides = { name = "Discard", role = "button" } }]
+
+[[journey.step]]
+do = "The price before"
+only_the_picture = "the button is scrolled into view"
+hover = { starts = "Animate · ", role = "button" }
+evidence = [{ check = "Q731.02" }]
+
+[[journey.step]]
+do = "Animate it"
+click = { starts = "Animate · ", role = "button" }
+within = 120
+until = [{ shows = { name = "Use new clip", role = "button" } }]
+
+[[journey.step]]
+do = "The clip waits"
+only_the_picture = "the new clip is scrolled into view"
+hover = { name = "Use new clip", role = "button" }
+evidence = [{ check = "Q731.02", expect = [{ asked = "kling-clip-portrait", times = 1 }, { query = "SELECT group_concat(amount_micros, ' ') FROM (SELECT amount_micros FROM cost_record WHERE provider = 'kling' ORDER BY at, rowid)", is = "942000" }] }]
+
+[[journey.step]]
+do = "Open what went with it"
+only_the_picture = "the list opens"
+click = { name = "References", role = "button" }
+evidence = [{ check = "Q731.02" }]
+
+[[journey.step]]
+do = "Close it"
+only_the_picture = "the list goes away"
+press = "escape"
+
+[[journey.step]]
+do = "Use it"
+click = { name = "Use new clip", role = "button" }
+until = [{ hides = { name = "Use new clip", role = "button" } }]
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem" }
+until = [{ shows = { name = "Kling", role = "group" } }]
+evidence = [{ check = "Q731.02", expect = [{ query = "SELECT group_concat(amount_micros, ' ') FROM (SELECT amount_micros FROM cost_record WHERE provider = 'kling' ORDER BY at, rowid)", is = "942000" }] }]
+
+[[journey]]
+id = "another-address"
+about = "Kling refuses a key that only allows other addresses."
+
+[[journey.step]]
+do = "Go somewhere else first"
+click = { name = "Guide", role = "tabitem" }
+until = [{ chosen = { name = "Guide", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Go to the Overview"
+click = { name = "Overview", role = "tabitem" }
+until = [{ shows = { name = "Open video", role = "button" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "Open video", role = "button" }
+until = [{ shows = { starts = "Clips", pt = "Clipes", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Clips"
+click = { starts = "Clips", pt = "Clipes", role = "tabitem" }
+until = [{ shows = { starts = "1 ·", pt = "1 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick scene 3"
+click = { starts = "3 ·", pt = "3 ·", role = "listitem" }
+until = [{ chosen = { starts = "3 ·", pt = "3 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick scene 4"
+click = { starts = "4 ·", pt = "4 ·", role = "listitem" }
+until = [{ chosen = { starts = "4 ·", pt = "4 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Animate it again"
+click = { starts = "Animate again", role = "button" }
+within = 60
+until = [{ asked = "kling-clip-not-allowed" }]
+
+[[journey.step]]
+do = "The scene says why"
+only_the_picture = "what it says is scrolled into view"
+hover = { name = "Details", nth = 2, role = "button" }
+evidence = [{ check = "Q731.09", expect = [{ query = "SELECT group_concat(amount_micros, ' ') FROM (SELECT amount_micros FROM cost_record WHERE provider = 'kling' ORDER BY at, rowid)", is = "942000" }] }]
+
+[[journey.step]]
+do = "Open its details"
+only_the_picture = "the provider's words open"
+click = { name = "Details", nth = 2, role = "button" }
+evidence = [{ check = "Q731.09" }]
+
+[[journey.step]]
+do = "The clip in place"
+only_the_picture = "the clip's row is scrolled into view"
+hover = { name = "Use the still image", role = "button" }
+evidence = [{ check = "Q731.09", expect = [{ query = "SELECT count(*) FROM scene_clip WHERE position = 3 AND slot = 'current'", is = "1" }] }]

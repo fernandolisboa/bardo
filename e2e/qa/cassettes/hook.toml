@@ -1,0 +1,334 @@
+# The clips of a video's first ten seconds (#862): each scene at its own length,
+# on Kling 3.0 at 1080p, and on Kling 2.6 at 720p in a video from before.
+
+[[cassette]]
+id = "kling-hook-3s"
+call = "Kling 3.0 makes a clip of 3 seconds at 1080p"
+origin = "written"
+capture = false
+why_not_captured = "written for the journeys; the capture run has the same call from the live provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api-singapore.klingai.com"
+path = "/image-to-video/kling-3.0"
+body = { "/settings/duration" = 3, "/settings/resolution" = "1080p" }
+answer = "crates/ai/tests/fixtures/kling/submit-submitted.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api-singapore.klingai.com"
+path = "/tasks"
+query = { task_ids = "893605946402811985" }
+answer = "crates/ai/tests/fixtures/kling/status-submitted.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api-singapore.klingai.com"
+path = "/tasks"
+query = { task_ids = "893605946402811985" }
+answer = "crates/ai/tests/fixtures/kling/status-processing.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api-singapore.klingai.com"
+path = "/tasks"
+query = { task_ids = "893605946402811985" }
+answer = "crates/ai/tests/fixtures/kling/status-succeeded.http"
+
+[[cassette.step]]
+method = "GET"
+host = "cdn.kling.example"
+path = "/output/893605946402811985.mp4"
+answer = "crates/ai/tests/fixtures/kling/download-clip.http"
+media = { file = "e2e/qa/cassettes/media/clip-8s-tall.mp4" }
+
+[[cassette]]
+id = "kling-hook-4s"
+call = "Kling 3.0 makes a clip of 4 seconds at 1080p"
+origin = "written"
+capture = false
+why_not_captured = "written for the journeys; the capture run has the same call from the live provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api-singapore.klingai.com"
+path = "/image-to-video/kling-3.0"
+body = { "/settings/duration" = 4, "/settings/resolution" = "1080p" }
+answer = "e2e/qa/cassettes/answers/kling-2-submit-submitted.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api-singapore.klingai.com"
+path = "/tasks"
+query = { task_ids = "893605946402811986" }
+answer = "e2e/qa/cassettes/answers/kling-2-status-submitted.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api-singapore.klingai.com"
+path = "/tasks"
+query = { task_ids = "893605946402811986" }
+answer = "e2e/qa/cassettes/answers/kling-2-status-processing.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api-singapore.klingai.com"
+path = "/tasks"
+query = { task_ids = "893605946402811986" }
+answer = "e2e/qa/cassettes/answers/kling-2-status-succeeded.http"
+
+[[cassette.step]]
+method = "GET"
+host = "cdn.kling.example"
+path = "/output/893605946402811986.mp4"
+answer = "crates/ai/tests/fixtures/kling/download-clip.http"
+media = { file = "e2e/qa/cassettes/media/clip-8s-tall.mp4" }
+
+[[cassette]]
+id = "kling-hook-5s"
+call = "Kling 3.0 makes a clip of 5 seconds at 1080p"
+origin = "written"
+capture = false
+why_not_captured = "written for the journeys; the capture run has the same call from the live provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api-singapore.klingai.com"
+path = "/image-to-video/kling-3.0"
+body = { "/settings/duration" = 5, "/settings/resolution" = "1080p" }
+answer = "e2e/qa/cassettes/answers/kling-3-submit-submitted.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api-singapore.klingai.com"
+path = "/tasks"
+query = { task_ids = "893605946402811987" }
+answer = "e2e/qa/cassettes/answers/kling-3-status-submitted.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api-singapore.klingai.com"
+path = "/tasks"
+query = { task_ids = "893605946402811987" }
+answer = "e2e/qa/cassettes/answers/kling-3-status-processing.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api-singapore.klingai.com"
+path = "/tasks"
+query = { task_ids = "893605946402811987" }
+answer = "e2e/qa/cassettes/answers/kling-3-status-succeeded.http"
+
+[[cassette.step]]
+method = "GET"
+host = "cdn.kling.example"
+path = "/output/893605946402811987.mp4"
+answer = "crates/ai/tests/fixtures/kling/download-clip.http"
+media = { file = "e2e/qa/cassettes/media/clip-8s-tall.mp4" }
+
+[[cassette]]
+id = "kling-hook-26"
+call = "Kling 2.6 makes a clip of 5 seconds at 720p"
+origin = "written"
+capture = false
+why_not_captured = "written for the journeys; the capture run has the same call from the live provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api-singapore.klingai.com"
+path = "/image-to-video/kling-2.6"
+body = { "/settings/duration" = 5, "/settings/resolution" = "720p" }
+answer = "e2e/qa/cassettes/answers/kling-4-submit-submitted.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api-singapore.klingai.com"
+path = "/tasks"
+query = { task_ids = "893605946402811988" }
+answer = "e2e/qa/cassettes/answers/kling-4-status-submitted.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api-singapore.klingai.com"
+path = "/tasks"
+query = { task_ids = "893605946402811988" }
+answer = "e2e/qa/cassettes/answers/kling-4-status-processing.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api-singapore.klingai.com"
+path = "/tasks"
+query = { task_ids = "893605946402811988" }
+answer = "e2e/qa/cassettes/answers/kling-4-status-succeeded.http"
+
+[[cassette.step]]
+method = "GET"
+host = "cdn.kling.example"
+path = "/output/893605946402811988.mp4"
+answer = "crates/ai/tests/fixtures/kling/download-clip.http"
+media = { file = "e2e/qa/cassettes/media/clip-8s-tall.mp4" }
+
+[[cassette]]
+id = "kling-25-first"
+call = "Kling 2.5 Turbo makes the first clip of a video that picked it"
+origin = "written"
+capture = false
+why_not_captured = "written for the journeys; the capture run has the same call from the live provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api-singapore.klingai.com"
+path = "/image-to-video/kling-2.5-turbo"
+answer = "crates/ai/tests/fixtures/kling/submit-submitted.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api-singapore.klingai.com"
+path = "/tasks"
+query = { task_ids = "893605946402811985" }
+answer = "crates/ai/tests/fixtures/kling/status-submitted.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api-singapore.klingai.com"
+path = "/tasks"
+query = { task_ids = "893605946402811985" }
+answer = "crates/ai/tests/fixtures/kling/status-processing.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api-singapore.klingai.com"
+path = "/tasks"
+query = { task_ids = "893605946402811985" }
+answer = "crates/ai/tests/fixtures/kling/status-succeeded.http"
+
+[[cassette.step]]
+method = "GET"
+host = "cdn.kling.example"
+path = "/output/893605946402811985.mp4"
+answer = "crates/ai/tests/fixtures/kling/download-clip.http"
+media = { file = "e2e/qa/cassettes/media/clip-8s-tall.mp4" }
+
+[[cassette]]
+id = "kling-25-second"
+call = "Kling 2.5 Turbo makes the second clip of a video that picked it"
+origin = "written"
+capture = false
+why_not_captured = "written for the journeys; the capture run has the same call from the live provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api-singapore.klingai.com"
+path = "/image-to-video/kling-2.5-turbo"
+answer = "e2e/qa/cassettes/answers/kling-2-submit-submitted.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api-singapore.klingai.com"
+path = "/tasks"
+query = { task_ids = "893605946402811986" }
+answer = "e2e/qa/cassettes/answers/kling-2-status-submitted.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api-singapore.klingai.com"
+path = "/tasks"
+query = { task_ids = "893605946402811986" }
+answer = "e2e/qa/cassettes/answers/kling-2-status-processing.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api-singapore.klingai.com"
+path = "/tasks"
+query = { task_ids = "893605946402811986" }
+answer = "e2e/qa/cassettes/answers/kling-2-status-succeeded.http"
+
+[[cassette.step]]
+method = "GET"
+host = "cdn.kling.example"
+path = "/output/893605946402811986.mp4"
+answer = "crates/ai/tests/fixtures/kling/download-clip.http"
+media = { file = "e2e/qa/cassettes/media/clip-8s-tall.mp4" }
+
+[[cassette]]
+id = "kling-25-third"
+call = "Kling 2.5 Turbo makes the third clip of a video that picked it"
+origin = "written"
+capture = false
+why_not_captured = "written for the journeys; the capture run has the same call from the live provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api-singapore.klingai.com"
+path = "/image-to-video/kling-2.5-turbo"
+answer = "e2e/qa/cassettes/answers/kling-3-submit-submitted.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api-singapore.klingai.com"
+path = "/tasks"
+query = { task_ids = "893605946402811987" }
+answer = "e2e/qa/cassettes/answers/kling-3-status-submitted.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api-singapore.klingai.com"
+path = "/tasks"
+query = { task_ids = "893605946402811987" }
+answer = "e2e/qa/cassettes/answers/kling-3-status-processing.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api-singapore.klingai.com"
+path = "/tasks"
+query = { task_ids = "893605946402811987" }
+answer = "e2e/qa/cassettes/answers/kling-3-status-succeeded.http"
+
+[[cassette.step]]
+method = "GET"
+host = "cdn.kling.example"
+path = "/output/893605946402811987.mp4"
+answer = "crates/ai/tests/fixtures/kling/download-clip.http"
+media = { file = "e2e/qa/cassettes/media/clip-8s-tall.mp4" }
+
+[[cassette]]
+id = "kling-26-own"
+call = "Kling 2.6 makes the clip of the one scene that picked it"
+origin = "written"
+capture = false
+why_not_captured = "written for the journeys; the capture run has the same call from the live provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api-singapore.klingai.com"
+path = "/image-to-video/kling-2.6"
+answer = "e2e/qa/cassettes/answers/kling-4-submit-submitted.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api-singapore.klingai.com"
+path = "/tasks"
+query = { task_ids = "893605946402811988" }
+answer = "e2e/qa/cassettes/answers/kling-4-status-submitted.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api-singapore.klingai.com"
+path = "/tasks"
+query = { task_ids = "893605946402811988" }
+answer = "e2e/qa/cassettes/answers/kling-4-status-processing.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api-singapore.klingai.com"
+path = "/tasks"
+query = { task_ids = "893605946402811988" }
+answer = "e2e/qa/cassettes/answers/kling-4-status-succeeded.http"
+
+[[cassette.step]]
+method = "GET"
+host = "cdn.kling.example"
+path = "/output/893605946402811988.mp4"
+answer = "crates/ai/tests/fixtures/kling/download-clip.http"
+media = { file = "e2e/qa/cassettes/media/clip-8s-tall.mp4" }

@@ -1,0 +1,354 @@
+about = "A scene that starts from the last frame of the scene before (#446): the choice, the order its clips are made and used in, and what it says when the scene before changes. Every answer is a recording."
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"], ["put", "clips-in-a-row", "scenes-table"]]
+every_look = false
+cassettes = ["kling-clip-second:1", "kling-clip-third:1", "kling-clip-fourth:1"]
+
+[[journey]]
+id = "who-starts-from-whom"
+about = "The two options of a follow-on, under models that end on a frame and one that does not."
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The probe that never came back", role = "button" }
+until = [{ shows = { starts = "Clips", pt = "Clipes", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Clips"
+click = { starts = "Clips", pt = "Clipes", role = "tabitem" }
+until = [{ shows = { starts = "1 ·", pt = "1 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick scene 1"
+click = { starts = "1 ·", pt = "1 ·", role = "listitem" }
+until = [{ chosen = { starts = "1 ·", pt = "1 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick scene 2"
+click = { starts = "2 ·", pt = "2 ·", role = "listitem" }
+until = [{ chosen = { starts = "2 ·", pt = "2 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Start from the previous scene"
+click = { name = "Start from the previous scene", role = "checkbox" }
+until = [{ shows = { name = "and end on this scene's image", role = "checkbox" } }]
+evidence = [
+    { check = "S12.602", expect = [{ shows = { name = "and end on this scene's image", role = "checkbox" } }] },
+    { check = "Q494.01" },
+]
+
+[[journey.step]]
+do = "End on this scene's image"
+click = { name = "and end on this scene's image", role = "checkbox" }
+until = [{ chosen = { name = "and end on this scene's image", role = "checkbox" } }]
+evidence = [{ check = "S12.602", expect = [{ chosen = { name = "and end on this scene's image", role = "checkbox" } }] }]
+
+[[journey.step]]
+do = "Open the versions"
+click = { name = "3.0", role = "button" }
+until = [{ shows = { name = "2.6", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Pick 2.6"
+click = { name = "2.6", role = "menuitem" }
+until = [{ shows = { name = "2.6", role = "button" } }]
+
+[[journey.step]]
+do = "Open the variants"
+click = { name = "1080p", role = "button" }
+until = [{ shows = { name = "720p", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Pick 720p, which ends on no frame"
+click = { name = "720p", role = "menuitem" }
+until = [{ hides = { name = "and end on this scene's image", role = "checkbox" } }]
+evidence = [{ check = "S12.602", expect = [{ hides = { name = "and end on this scene's image", role = "checkbox" } }] }]
+
+[[journey.step]]
+do = "Open the variants"
+click = { name = "720p", role = "button" }
+until = [{ shows = { name = "1080p", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Go back to 1080p"
+click = { name = "1080p", role = "menuitem" }
+until = [{ shows = { name = "and end on this scene's image", role = "checkbox" } }]
+evidence = [{ check = "S12.602", expect = [{ shows = { name = "and end on this scene's image", role = "checkbox" } }, { chosen = { name = "and end on this scene's image", role = "checkbox" } }] }]
+
+[[journey.step]]
+do = "Open the versions"
+click = { name = "2.6", role = "button" }
+until = [{ shows = { name = "3.0", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Go back to 3.0"
+click = { name = "3.0", role = "menuitem" }
+until = [{ shows = { name = "3.0", role = "button" } }]
+
+[[journey.step]]
+do = "Turn the end off"
+only_the_picture = "the box is cleared"
+click = { name = "and end on this scene's image", role = "checkbox" }
+
+[[journey.step]]
+do = "Turn the start off"
+click = { name = "Start from the previous scene", role = "checkbox" }
+until = [{ hides = { name = "and end on this scene's image", role = "checkbox" } }]
+evidence = [{ check = "S12.602", expect = [{ hides = { name = "and end on this scene's image", role = "checkbox" } }] }]
+
+[[journey.step]]
+do = "Turn the start on"
+click = { name = "Start from the previous scene", role = "checkbox" }
+until = [{ shows = { name = "and end on this scene's image", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Turn the end on"
+click = { name = "and end on this scene's image", role = "checkbox" }
+until = [{ chosen = { name = "and end on this scene's image", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+until = [{ closed = true }]
+
+[[journey.step]]
+do = "Open it again"
+bardo = "open"
+until = [{ shows = { name = "Open video", role = "button" } }]
+
+[[journey.step]]
+do = "Go somewhere else first"
+click = { name = "Guide", role = "tabitem" }
+until = [{ chosen = { name = "Guide", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Go to the Overview"
+click = { name = "Overview", role = "tabitem" }
+until = [{ shows = { name = "Open video", role = "button" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "Open video", role = "button" }
+until = [{ shows = { starts = "Clips", pt = "Clipes", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Clips"
+click = { starts = "Clips", pt = "Clipes", role = "tabitem" }
+until = [{ shows = { starts = "1 ·", pt = "1 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick scene 1"
+click = { starts = "1 ·", pt = "1 ·", role = "listitem" }
+until = [{ chosen = { starts = "1 ·", pt = "1 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick scene 2"
+click = { starts = "2 ·", pt = "2 ·", role = "listitem" }
+until = [{ chosen = { starts = "2 ·", pt = "2 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "The choice is kept"
+only_the_picture = "the options are scrolled into view"
+hover = { name = "Start from the previous scene", role = "checkbox" }
+evidence = [{ check = "S12.602", expect = [{ chosen = { name = "Start from the previous scene", role = "checkbox" } }, { chosen = { name = "and end on this scene's image", role = "checkbox" } }] }]
+
+[[journey.step]]
+do = "Turn the end off"
+only_the_picture = "the box is cleared"
+click = { name = "and end on this scene's image", role = "checkbox" }
+
+[[journey]]
+id = "made-in-order"
+about = "Animates the two scenes at once: the follow-on goes after the clip it starts from."
+
+[[journey.step]]
+do = "Go somewhere else first"
+click = { name = "Guide", role = "tabitem" }
+until = [{ chosen = { name = "Guide", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Go to the Overview"
+click = { name = "Overview", role = "tabitem" }
+until = [{ shows = { name = "Open video", role = "button" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "Open video", role = "button" }
+until = [{ shows = { starts = "Clips", pt = "Clipes", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Clips"
+click = { starts = "Clips", pt = "Clipes", role = "tabitem" }
+until = [{ shows = { starts = "1 ·", pt = "1 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Animate them"
+click = { starts = "Animate scenes without a clip", role = "button" }
+within = 180
+until = [{ query = "SELECT count(*) FROM scene_clip WHERE slot = 'pending' AND position < 3", is = "3" }]
+
+[[journey.step]]
+do = "Look at the scene after"
+click = { starts = "3 ·", role = "listitem" }
+until = [{ chosen = { starts = "3 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "The follow-on's clip"
+click = { starts = "2 ·", role = "listitem" }
+until = [{ chosen = { starts = "2 ·", role = "listitem" } }]
+evidence = [{ check = "S12.603", expect = [{ asked = "kling-clip-second", times = 1 }, { asked = "kling-clip-third", times = 1 }, { asked = "kling-clip-fourth", times = 1 }] }]
+
+[[journey]]
+id = "used-out-of-order"
+about = "The follow-on's clip is used before the one it starts from, and then the scene before goes back to its picture."
+
+[[journey.step]]
+do = "Go somewhere else first"
+click = { name = "Guide", role = "tabitem" }
+until = [{ chosen = { name = "Guide", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Go to the Overview"
+click = { name = "Overview", role = "tabitem" }
+until = [{ shows = { name = "Open video", role = "button" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "Open video", role = "button" }
+until = [{ shows = { starts = "Clips", pt = "Clipes", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Clips"
+click = { starts = "Clips", pt = "Clipes", role = "tabitem" }
+until = [{ shows = { starts = "1 ·", pt = "1 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick scene 2"
+click = { starts = "2 ·", pt = "2 ·", role = "listitem" }
+until = [{ chosen = { starts = "2 ·", pt = "2 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Use the follow-on's clip"
+click = { name = "Use new clip", role = "button" }
+until = [{ hides = { name = "Use new clip", role = "button" } }]
+
+[[journey.step]]
+do = "It waits for the scene before"
+only_the_picture = "the options are scrolled into view"
+hover = { name = "Start from the previous scene", role = "checkbox" }
+
+[[journey.step]]
+do = "What its clip says"
+only_the_picture = "the clip's row comes into view"
+wheel = { over = { name = "Start from the previous scene", role = "checkbox" }, notches = -2 }
+evidence = [{ check = "S12.604" }]
+
+[[journey.step]]
+do = "Pick scene 1"
+click = { starts = "1 ·", pt = "1 ·", role = "listitem" }
+until = [{ chosen = { starts = "1 ·", pt = "1 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Use the clip of the scene before"
+click = { name = "Use new clip", role = "button" }
+until = [{ hides = { name = "Use new clip", role = "button" } }]
+
+[[journey.step]]
+do = "Look at the follow-on"
+click = { starts = "2 ·", role = "listitem" }
+until = [{ chosen = { starts = "2 ·", role = "listitem" } }]
+evidence = [{ check = "S12.603" }]
+
+[[journey.step]]
+do = "It waits for nothing"
+only_the_picture = "the clip's row is scrolled into view"
+hover = { name = "Use the still image", role = "button" }
+evidence = [{ check = "S12.604" }]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit", role = "tabitem" }
+within = 120
+until = [{ shows = { name = "Videos", role = "button" } }]
+
+[[journey.step]]
+do = "Its light copies"
+within = 270
+until = [{ hides = { starts = "Light copies ", role = "button" } }]
+
+[[journey.step]]
+do = "Play from the start"
+only_the_picture = "the preview plays"
+press = "space"
+evidence = [{ check = "S12.603", video = true }]
+
+[[journey.step]]
+do = "Stop"
+only_the_picture = "the preview stops"
+press = "space"
+
+[[journey.step]]
+do = "The last of the scene before"
+only_the_picture = "the playhead goes there"
+click = { name = "Scene 1", role = "listitem", at = [0.9, 0.5] }
+evidence = [{ check = "S12.603" }]
+
+[[journey.step]]
+do = "The first of the follow-on"
+only_the_picture = "the playhead goes there"
+click = { name = "Scene 2", role = "listitem", at = [0.25, 0.5] }
+evidence = [{ check = "S12.603" }]
+
+[[journey.step]]
+do = "Go back to the video"
+click = { name = "Videos", role = "button" }
+until = [{ shows = { starts = "Clips", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Pick scene 1"
+click = { starts = "1 ·", pt = "1 ·", role = "listitem" }
+until = [{ chosen = { starts = "1 ·", pt = "1 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Use the still image"
+click = { name = "Use the still image", role = "button" }
+until = [{ hides = { name = "Use the still image", role = "button" } }]
+
+[[journey.step]]
+do = "Look at the follow-on"
+click = { starts = "2 ·", role = "listitem" }
+until = [{ chosen = { starts = "2 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "What it says now"
+only_the_picture = "the clip's row is scrolled into view"
+hover = { name = "Use the still image", role = "button" }
+evidence = [{ check = "S12.604" }]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit", role = "tabitem" }
+within = 120
+until = [{ shows = { name = "Videos", role = "button" } }]
+
+[[journey.step]]
+do = "Its light copies"
+within = 270
+until = [{ hides = { starts = "Light copies ", role = "button" } }]
+
+[[journey.step]]
+do = "Find the follow-on on the timeline"
+click = { name = "Scene 2", role = "listitem" }
+until = [{ chosen = { name = "Scene 2", role = "listitem" } }]
+
+[[journey.step]]
+do = "The picture comes"
+only_the_picture = "the pointer is on a button"
+hover = { name = "Editor tour", role = "button" }
+
+[[journey.step]]
+do = "Its still is in the cut"
+only_the_picture = "the preview has the scene's picture"
+hover = { name = "Scene 2", role = "listitem" }
+evidence = [{ check = "S12.604" }]

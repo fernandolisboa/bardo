@@ -1,0 +1,41 @@
+about = "The transcript of a source read only in part (#706), in every look."
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["put", "club-half-read"]]
+every_look = true
+cassettes = []
+
+[[journey]]
+id = "half-look"
+about = "What was read shows with its words, and the rest as what is left to read."
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Go there"
+click = { name = "Highlights", role = "text" }
+until = [{ shows = { name = "New source video…", role = "button" } }]
+
+[[journey.step]]
+do = "Pick the one read in part"
+click = { name = "club-meeting-2026-11.mp4", role = "listitem" }
+until = [{ chosen = { name = "club-meeting-2026-11.mp4", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open its transcript"
+click = { name = "Transcript", role = "tabitem" }
+until = [
+    { chosen = { name = "Transcript", role = "tabitem" } },
+    { shows = { name = "Search what is said", role = "edit" } },
+]
+evidence = [{ check = "Q706.10", look = true }]
+
+[[journey.step]]
+do = "The words that were read"
+only_the_picture = "the text moves"
+wheel = { over = { name = "Open Keys and plans", role = "button" }, notches = -8 }
+only_in = ["narrow"]
+evidence = [{ check = "Q706.10", look = true }]

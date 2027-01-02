@@ -1,0 +1,253 @@
+about = "Bardo closed, or a search stopped, in the middle of a source of two hours (#706, #707, #716): what was answered is kept and never asked for again. Every answer is a recording."
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"], ["add-source", "two-hours", "Space Archives", "", "Ana"]]
+every_look = false
+cassettes = ["heard-hours-closed:1", "found-by-the-hour:1", "found-before-closing:1", "finding-refused:1", "watched-hour-one:1", "copied-for-google:3", "watched-hour-two:2", "watched-last-minutes:1", "scored-two"]
+
+[[journey]]
+id = "while-reading"
+about = "Closed with the first hour heard and the second on its way: it goes on by itself and hears the first hour once."
+
+[[journey.step]]
+do = "Open Highlights"
+click = { name = "Highlights", role = "tabitem" }
+until = [{ shows = { name = "New source video…", role = "button" } }]
+
+[[journey.step]]
+do = "Open its transcript"
+click = { name = "Transcript", role = "tabitem" }
+until = [{ chosen = { name = "Transcript", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Read it"
+click = { starts = "Read the video", role = "button" }
+within = 270
+until = [{ query = "SELECT count(*) FROM cost_record WHERE purpose = 'source_reading' AND provider <> 'jev'", is = "1" }]
+evidence = [{ check = "Q706.08", expect = [{ query = "SELECT count(*) FROM cost_record WHERE purpose = 'source_reading' AND provider <> 'jev'", is = "1" }] }]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "kill"
+until = [{ closed = true }]
+
+[[journey.step]]
+do = "Open it again"
+bardo = "open"
+until = [{ shows = { name = "Highlights", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Highlights"
+click = { name = "Highlights", role = "tabitem" }
+until = [{ shows = { name = "New source video…", role = "button" } }]
+
+[[journey.step]]
+do = "Open its transcript"
+click = { name = "Transcript", role = "tabitem" }
+until = [{ chosen = { name = "Transcript", role = "tabitem" } }]
+evidence = [{ check = "Q706.08" }]
+
+[[journey.step]]
+do = "It ends"
+within = 600
+until = [
+    { query = "SELECT state FROM job WHERE kind = 'source_reading' ORDER BY rowid DESC LIMIT 1", is = "done" },
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+evidence = [{ check = "Q706.08", expect = [{ query = "SELECT count(*) FROM cost_record WHERE purpose = 'source_reading' AND provider <> 'jev'", is = "3" }, { asked = "heard-hours-closed", times = 1 }] }]
+
+[[journey.step]]
+do = "The words of both parts"
+only_the_picture = "the transcript is there to read"
+hover = { name = "club-meeting-2026-11.mp4", role = "listitem" }
+evidence = [{ check = "Q706.08" }]
+
+[[journey]]
+id = "a-search-stopped"
+about = "Stopped with the first hour answered and the second on its way, then gone on with."
+
+[[journey.step]]
+do = "Open Highlights"
+click = { name = "Highlights", role = "tabitem" }
+until = [{ shows = { name = "New source video…", role = "button" } }]
+
+[[journey.step]]
+do = "Open its highlights"
+click = { name = "Highlights", nth = 2, role = "tabitem" }
+until = [{ chosen = { name = "Highlights", nth = 2, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Find highlights"
+click = { starts = "Find highlights · about", role = "button" }
+within = 180
+until = [{ query = "SELECT count(*) FROM cost_record WHERE purpose = 'highlight_finding' AND provider <> 'jev'", is = "1" }]
+evidence = [{ check = "Q707.12", expect = [{ shows = { name = "Stop", role = "button" } }] }]
+
+[[journey.step]]
+do = "Stop it"
+only_the_picture = "it says that it is stopping"
+click = { name = "Stop", role = "button" }
+evidence = [{ check = "Q707.10" }, { check = "Q707.12" }]
+
+[[journey.step]]
+do = "It stopped"
+within = 180
+until = [
+    { shows = { name = "Continue", role = "button" } },
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+evidence = [{ check = "Q707.10", expect = [{ shows = { name = "Continue", role = "button" } }] }]
+
+[[journey.step]]
+do = "Go on"
+click = { name = "Continue", role = "button" }
+within = 180
+until = [
+    { shows = { name = "The pieces stay over the bench", role = "button" } },
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+evidence = [{ check = "Q707.10", expect = [{ query = "SELECT count(*) FROM cost_record WHERE purpose = 'highlight_finding' AND provider <> 'jev'", is = "4" }, { shows = { name = "The pieces stay over the bench", role = "button" } }, { asked = "found-by-the-hour", times = 1 }] }]
+
+[[journey]]
+id = "a-search-closed"
+about = "Closed with the first hour answered and the second on its way, and one that fails."
+
+[[journey.step]]
+do = "Open Highlights"
+click = { name = "Highlights", role = "tabitem" }
+until = [{ shows = { name = "New source video…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the search"
+click = { name = "Find again…", role = "button" }
+until = [{ shows = { starts = "Find highlights · about", role = "button" } }]
+
+[[journey.step]]
+do = "Find highlights"
+click = { starts = "Find highlights · about", role = "button" }
+within = 180
+until = [{ query = "SELECT count(*) FROM cost_record WHERE purpose = 'highlight_finding' AND provider <> 'jev'", is = "5" }]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "kill"
+until = [{ closed = true }]
+
+[[journey.step]]
+do = "Open it again"
+bardo = "open"
+until = [{ shows = { name = "Highlights", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Highlights"
+click = { name = "Highlights", role = "tabitem" }
+until = [{ shows = { name = "New source video…", role = "button" } }]
+
+[[journey.step]]
+do = "It says that it stopped"
+hover = { name = "club-meeting-2026-11.mp4", role = "listitem" }
+within = 90
+until = [{ shows = { name = "Continue", role = "button" } }]
+evidence = [{ check = "Q707.10", expect = [{ shows = { name = "Continue", role = "button" } }, { query = "SELECT count(*) FROM highlight h JOIN source_video s ON s.id = h.source_id WHERE s.file_name = 'two-hours.mp4'", is = "2" }] }]
+
+[[journey.step]]
+do = "Go on"
+click = { name = "Continue", role = "button" }
+within = 180
+until = [
+    { query = "SELECT state FROM job WHERE kind = 'highlight_finding' ORDER BY rowid DESC LIMIT 1", is = "done" },
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+
+[[journey.step]]
+do = "What came"
+only_the_picture = "the list is at rest"
+hover = { name = "club-meeting-2026-11.mp4", role = "listitem" }
+evidence = [{ check = "Q707.10", expect = [{ asked = "found-before-closing", times = 1 }] }]
+
+[[journey.step]]
+do = "Open the search"
+click = { name = "Find again…", role = "button" }
+until = [{ shows = { starts = "Find highlights · about", role = "button" } }]
+
+[[journey.step]]
+do = "One that fails"
+click = { starts = "Find highlights · about", role = "button" }
+within = 180
+until = [{ query = "SELECT state FROM job WHERE kind = 'highlight_finding' ORDER BY rowid DESC LIMIT 1", is = "failed" }]
+evidence = [{ check = "Q707.10", expect = [{ asked = "finding-refused", times = 1 }] }]
+
+[[journey.step]]
+do = "Why it failed"
+only_the_picture = "the reason opens"
+click = { name = "Details", nth = 1, role = "button" }
+evidence = [{ check = "Q707.10" }]
+
+[[journey]]
+id = "while-watching"
+about = "Closed while the second hour is watched: it goes on from there, and no copy is left at Google."
+
+[[journey.step]]
+do = "Open Highlights"
+click = { name = "Highlights", role = "tabitem" }
+until = [{ shows = { name = "New source video…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the search"
+click = { name = "Find again…", role = "button" }
+until = [{ shows = { starts = "Find highlights · about", role = "button" } }]
+
+[[journey.step]]
+do = "Look in what is seen"
+click = { name = "What is seen", role = "button" }
+until = [{ chosen = { name = "What is seen", role = "button" } }]
+
+[[journey.step]]
+do = "Find highlights"
+click = { starts = "Find highlights · about", role = "button" }
+within = 600
+until = [{ asked = "watched-hour-two" }]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "kill"
+until = [{ closed = true }]
+
+[[journey.step]]
+do = "Open it again"
+bardo = "open"
+until = [{ shows = { name = "Highlights", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Highlights"
+click = { name = "Highlights", role = "tabitem" }
+until = [{ shows = { name = "New source video…", role = "button" } }]
+
+[[journey.step]]
+do = "It says that it stopped"
+hover = { name = "club-meeting-2026-11.mp4", role = "listitem" }
+within = 90
+until = [{ shows = { name = "Continue", role = "button" } }]
+evidence = [{ check = "Q716.05", expect = [{ shows = { name = "Continue", role = "button" } }] }]
+
+[[journey.step]]
+do = "Go on"
+click = { name = "Continue", role = "button" }
+within = 600
+until = [
+    { query = "SELECT state FROM job WHERE kind = 'highlight_finding' ORDER BY rowid DESC LIMIT 1", is = "done" },
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+evidence = [{ check = "Q716.05", expect = [{ asked = "watched-hour-one", times = 1 }, { asked = "watched-hour-two", times = 2 }, { query = "SELECT count(*) > 0 FROM cost_record WHERE purpose = 'highlight_finding' AND provider = 'gemini' AND basis = 'estimated'", is = "1" }] }]
+
+[[journey.step]]
+do = "What both hours gave"
+only_the_picture = "the list is at rest"
+hover = { name = "club-meeting-2026-11.mp4", role = "listitem" }
+evidence = [{ check = "Q716.05" }]
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem" }
+until = [{ shows = { name = "Rates", role = "tabitem" } }]
+evidence = [{ check = "Q716.05" }]

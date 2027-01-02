@@ -1,0 +1,172 @@
+about = "The posts of several highlights checked at once from Schedule… (#796): what was checked is left out, and a closed Bardo sends only what is left. Every answer is a recording."
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"], ["put", "highlights-kept"], ["save-app-credentials"], ["connect", "all"]]
+every_look = false
+cassettes = ["highlight-posts", "highlight-texts-checked:1", "posts-youtube-channel", "posts-instagram-room"]
+
+[[journey]]
+id = "one-checked"
+about = "Four highlights are made, and the posts of one are checked alone."
+
+[[journey.step]]
+do = "Open Highlights"
+click = { name = "Highlights", role = "tabitem" }
+until = [{ shows = { name = "New source video…", role = "button" } }]
+
+[[journey.step]]
+do = "Open its highlights"
+click = { name = "Highlights", nth = 2, role = "tabitem" }
+until = [{ chosen = { name = "Highlights", nth = 2, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the options"
+click = { name = "Make 4 highlights…", role = "button" }
+until = [{ shows = { name = "How far to go", role = "combobox" } }]
+
+[[journey.step]]
+do = "Make them"
+click = { starts = "Make 4 video", role = "button" }
+within = 600
+until = [
+    { query = "SELECT count(*) FROM job WHERE kind = 'render' AND state = 'done'", is = "4" },
+    { query = "SELECT count(*) FROM job WHERE kind = 'metadata' AND state = 'done'", is = "4" },
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+
+[[journey.step]]
+do = "Schedule them"
+click = { name = "Schedule…", role = "button" }
+until = [{ shows = { starts = "Check the texts of 4 video", role = "button" } }]
+
+[[journey.step]]
+do = "Take one out"
+click = { name = "Take The day Voyager stopped making sense out", role = "button" }
+until = [{ hides = { name = "Take The day Voyager stopped making sense out", role = "button" } }]
+
+[[journey.step]]
+do = "Take one out"
+click = { name = "Take Four sentences in a week out", role = "button" }
+until = [{ hides = { name = "Take Four sentences in a week out", role = "button" } }]
+
+[[journey.step]]
+do = "Take one out"
+click = { name = "Take You cannot turn up what you cannot find out", role = "button" }
+until = [{ hides = { name = "Take You cannot turn up what you cannot find out", role = "button" } }]
+
+[[journey.step]]
+do = "Check the one that is left"
+click = { starts = "Check the texts of 1 video", role = "button" }
+within = 90
+until = [
+    { query = "SELECT count(*) FROM content_review WHERE kind = 'post_texts' AND thing = 'all'", is = "2" },
+    { shows = { name = "Review the posts", role = "button" } },
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+evidence = [{ check = "Q796.07", expect = [{ asked = "highlight-texts-checked", times = 1 }, { asked = "posts-instagram-room", times = 0 }] }]
+
+[[journey.step]]
+do = "Put the others back"
+click = { name = "Put back", role = "hyperlink" }
+until = [{ shows = { starts = "Check the texts of 3 video", role = "button" } }]
+evidence = [{ check = "Q796.07", expect = [{ shows = { starts = "Check the texts of 3 video", role = "button" } }] }]
+
+[[journey]]
+id = "closed-after-two"
+about = "The three others are checked in one go; Bardo is closed after two answers, and sends the last alone."
+
+[[journey.step]]
+do = "Open Highlights"
+click = { name = "Highlights", role = "tabitem" }
+until = [{ shows = { name = "New source video…", role = "button" } }]
+
+[[journey.step]]
+do = "Open its highlights"
+click = { name = "Highlights", nth = 2, role = "tabitem" }
+until = [{ chosen = { name = "Highlights", nth = 2, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Schedule them"
+click = { name = "Schedule…", role = "button" }
+until = [{ shows = { starts = "Check the texts of 3 video", role = "button" } }]
+
+[[journey.step]]
+do = "What it takes and costs"
+only_the_picture = "the button is looked at"
+hover = { starts = "Check the texts of 3 video", role = "button" }
+evidence = [{ check = "Q796.07", expect = [{ shows = { starts = "Check the texts of 3 video", role = "button" } }] }]
+
+[[journey.step]]
+do = "Check the three"
+click = { starts = "Check the texts of 3 video", role = "button" }
+within = 120
+until = [{ query = "SELECT count(*) FROM content_review WHERE kind = 'post_texts' AND thing = 'all'", is = "4" }]
+evidence = [{ check = "Q796.07", expect = [{ query = "SELECT count(*) FROM job WHERE kind = 'content_review'", is = "2" }] }]
+
+[[journey.step]]
+do = "The power goes"
+bardo = "kill"
+until = [{ closed = true }]
+
+[[journey.step]]
+do = "Open it again"
+bardo = "open"
+until = [{ shows = { name = "Open video", role = "button" } }]
+
+[[journey.step]]
+do = "Open Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ shows = { name = "Tour this panel", role = "button" } }]
+
+[[journey.step]]
+do = "Its answer was lost"
+within = 180
+until = [{ shows = { name = "Retry", role = "button" } }]
+evidence = [{ check = "Q796.07", expect = [{ query = "SELECT count(*) FROM content_review WHERE kind = 'post_texts' AND thing = 'all'", is = "4" }] }]
+
+[[journey.step]]
+do = "Run the job again"
+click = { name = "Retry", role = "button" }
+within = 180
+until = [{ query = "SELECT count(*) FROM content_review WHERE kind = 'post_texts' AND thing = 'all'", is = "5" }]
+evidence = [{ check = "Q796.07", expect = [{ query = "SELECT count(*) FROM cost_record WHERE purpose = 'post_texts_review'", is = "5" }] }]
+
+[[journey.step]]
+do = "Close Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ hides = { name = "Tour this panel", role = "button" } }]
+
+[[journey.step]]
+do = "Open Highlights"
+click = { name = "Highlights", role = "tabitem" }
+until = [{ shows = { name = "New source video…", role = "button" } }]
+
+[[journey.step]]
+do = "Open its highlights"
+click = { name = "Highlights", nth = 2, role = "tabitem" }
+until = [{ chosen = { name = "Highlights", nth = 2, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Schedule them"
+click = { name = "Schedule…", role = "button" }
+until = [{ shows = { name = "Review the posts", role = "button" } }]
+evidence = [{ check = "Q796.07", expect = [{ query = "SELECT count(*) FROM content_review WHERE kind = 'post_texts' AND thing = 'all'", is = "5" }] }]
+
+[[journey.step]]
+do = "The rows and what is left"
+only_the_picture = "the end of the page comes into view"
+hover = { name = "Review the posts", role = "button" }
+evidence = [{ check = "Q796.07" }]
+
+[[journey.step]]
+do = "Review the posts"
+click = { name = "Review the posts", role = "button" }
+within = 90
+until = [{ shows = { starts = "Confirm ", role = "button" } }]
+evidence = [{ check = "Q796.07", expect = [{ shows = { starts = "Confirm ", role = "button" } }] }]
+
+[[journey.step]]
+do = "What confirms them"
+only_the_picture = "the end of the page comes into view"
+hover = { starts = "Confirm ", role = "button" }
+evidence = [{ check = "Q796.07" }, { check = "Q875.04" }]

@@ -2,8 +2,11 @@
 //! scrolling (#968), in the window Bardo opens in.
 
 use bardo_app::bardo_domain::{ScenesForm, StyleField, UiStyle, VideoFormat};
-use bardo_app::{Destination, GuidePlace, NavEntry, ShowcasePlace, Stage};
-use gpui_kit::{Entity, Modifiers, TestAppContext, VisualTestContext, point, px, size};
+use bardo_app::{Destination, GuidePlace, NavEntry, ShowcasePlace, Stage, Text};
+use gpui_kit::{
+    Entity, ExternalPaths, FileDropEvent, Modifiers, TestAppContext, VisualTestContext, point, px,
+    size,
+};
 
 use crate::attention_tests::shell_on;
 use crate::shell::Shell;
@@ -203,6 +206,74 @@ fn a_closed_panel_with_a_new_clip_says_so(cx: &mut TestAppContext) {
             assert_eq!(leads(cx), "inspector-open", "{said}");
         }
     }
+}
+
+/// A source video plays only where it can be stopped: not under the stage
+/// of a video, nor under another place.
+#[gpui_kit::test]
+fn a_source_stops_as_its_place_is_left(cx: &mut TestAppContext) {
+    let folder = tempfile::tempdir().unwrap();
+    let (shell, cx) = shell_on(folder.path(), cx);
+    let sources = shell.read_with(cx, |shell, _| shell.sources().clone());
+    for left_for in [
+        GuidePlace::Stage(Stage::Highlight),
+        GuidePlace::Screen(Destination::Overview),
+    ] {
+        open(&shell, GuidePlace::Screen(Destination::Highlights), cx);
+        sources.update_in(cx, |sources, window, cx| {
+            sources.open_for_tests(true, window, cx);
+            sources.play_for_tests(cx);
+        });
+        let plays = |cx: &mut VisualTestContext| {
+            cx.run_until_parked();
+            sources.read_with(cx, |sources, _| sources.is_playing())
+        };
+        assert!(plays(cx), "it plays where it is open");
+        open(&shell, left_for, cx);
+        assert!(!plays(cx), "it stops for {left_for:?}");
+    }
+}
+
+/// A file dropped on Highlights opens the form of a new source with it, and
+/// two at once are refused.
+#[gpui_kit::test]
+fn one_file_dropped_on_highlights_starts_a_source(cx: &mut TestAppContext) {
+    let folder = tempfile::tempdir().unwrap();
+    let (shell, cx) = shell_on(folder.path(), cx);
+    let sources = shell.read_with(cx, |shell, _| shell.sources().clone());
+    open(&shell, GuidePlace::Screen(Destination::Highlights), cx);
+    let (one, two) = (folder.path().join("one.mp4"), folder.path().join("two.mp4"));
+    let drop = |files: &[&std::path::PathBuf], cx: &mut VisualTestContext| {
+        let position = point(kit::fixed(700.), kit::fixed(400.));
+        let paths = ExternalPaths(files.iter().map(|file| (*file).clone()).collect());
+        cx.simulate_event(FileDropEvent::Entered { position, paths });
+        cx.simulate_event(FileDropEvent::Submit { position });
+        sources.read_with(cx, |sources, _| sources.form_for_tests())
+    };
+    assert_eq!(
+        drop(&[&one, &two], cx),
+        (false, Some(Text::SourceOneAtATime)),
+        "two at once are refused"
+    );
+    let (reads, _) = drop(&[&one], cx);
+    assert!(reads, "the file is read into the form of a new source");
+}
+
+/// The way out of a refused check is in Settings: back from there, its
+/// reason is not said of what was fixed.
+#[gpui_kit::test]
+fn a_refused_check_is_forgotten_back_from_settings(cx: &mut TestAppContext) {
+    let folder = tempfile::tempdir().unwrap();
+    let (shell, cx) = shell_on(folder.path(), cx);
+    open(&shell, GuidePlace::Stage(Stage::Clips), cx);
+    let videos = shell.read_with(cx, |shell, _| shell.videos().clone());
+    videos.update(cx, |videos, _| {
+        videos.refuse_checks_for_tests(Text::CheckMissingKey);
+        assert!(videos.checks_refused_for_tests());
+    });
+    open(&shell, GuidePlace::Screen(Destination::Settings), cx);
+    open(&shell, GuidePlace::Screen(Destination::Videos), cx);
+    assert!(!videos.read_with(cx, |videos, _| videos.checks_refused_for_tests()));
 }
 
 /// The moments to decide on come before the videos made of others, and by
@@ -732,15 +803,20 @@ fn the_source_s_player_fits_beside_the_jobs_panel(cx: &mut TestAppContext) {
     });
     for style in STYLES {
         cx.update(|_, cx| layout::show(style, style.scenes(), cx));
-        for width in [900., 1000., 1100., 1260., 1400., 1600.] {
-            cx.simulate_resize(size(kit::fixed(width), kit::fixed(780.)));
-            leads(cx);
-            let bar = cx.debug_bounds("source-player").expect("the player");
-            let button = cx.debug_bounds("source-picture-size").expect("its size");
-            assert!(
-                button.right() <= bar.right(),
-                "{style:?} at {width}: {button:?} past {bar:?}"
-            );
+        for large in [false, true] {
+            for width in [900., 1000., 1100., 1260., 1400., 1600.] {
+                cx.simulate_resize(size(kit::fixed(width), kit::fixed(780.)));
+                leads(cx);
+                let bar = cx.debug_bounds("source-player").expect("the player");
+                let button = cx.debug_bounds("source-picture-size").expect("its size");
+                assert!(
+                    button.right() <= bar.right(),
+                    "{style:?} at {width}, large {large}: {button:?} past {bar:?}"
+                );
+            }
+            // The other size of its picture, and back.
+            let button = cx.debug_bounds("source-picture-size").unwrap().center();
+            kit::player::tests::tap(button, 1, cx);
         }
     }
 }

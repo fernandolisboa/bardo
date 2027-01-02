@@ -1,0 +1,768 @@
+# What the journeys of *Highlights* need beyond the calls a capture run makes:
+# what a network says of a private video, a talk of an hour heard in parts, the
+# moments Claude finds in it, and searches that stop.
+
+[[cassette]]
+id = "oembed-youtube-private"
+call = "YouTube asked who made a private video"
+origin = "written"
+capture = false
+why_not_captured = "written for the journeys; the capture run has the same call from the live provider"
+
+[[cassette.step]]
+method = "GET"
+host = "www.youtube.com"
+path = "/oembed"
+answer = "e2e/qa/cassettes/answers/oembed-private.http"
+
+[[cassette]]
+id = "oembed-youtube-gone"
+call = "YouTube asked who made a video with no connection"
+origin = "written"
+capture = false
+why_not_captured = "written for the journeys; the capture run has the same call from the live provider"
+
+[[cassette.step]]
+method = "GET"
+host = "www.youtube.com"
+path = "/oembed"
+fails = "not-sent"
+
+[[cassette]]
+id = "oembed-youtube-slow"
+call = "YouTube takes half a minute to say who made a video"
+origin = "written"
+capture = false
+why_not_captured = "written for the journeys; the capture run has the same call from the live provider"
+
+[[cassette.step]]
+method = "GET"
+host = "www.youtube.com"
+path = "/oembed"
+answer = "crates/banks/fixtures/oembed-youtube.json"
+wait_ms = 30000
+
+[[cassette]]
+id = "heard-club"
+call = "ElevenLabs hears a club's meeting of 25 minutes: three speakers, laughter and applause"
+origin = "written"
+capture = false
+why_not_captured = "written for the journeys; the capture run has the same call from the live provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.elevenlabs.io"
+path = "/v1/speech-to-text"
+answer = "e2e/qa/cassettes/answers/heard-club.json"
+
+[[cassette]]
+id = "heard-club-slowly"
+call = "ElevenLabs takes 15 seconds to hear a club's meeting"
+origin = "written"
+capture = false
+why_not_captured = "written for the journeys; the capture run has the same call from the live provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.elevenlabs.io"
+path = "/v1/speech-to-text"
+answer = "e2e/qa/cassettes/answers/heard-club.json"
+wait_ms = 15000
+
+[[cassette]]
+id = "heard-second-hour-lost"
+call = "ElevenLabs hears the first hour of two, and its answer for the second never comes"
+origin = "written"
+capture = false
+why_not_captured = "written for the journeys; the capture run has the same call from the live provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.elevenlabs.io"
+path = "/v1/speech-to-text"
+answer = "e2e/qa/cassettes/answers/heard-hour.json"
+
+[[cassette.step]]
+method = "POST"
+host = "api.elevenlabs.io"
+path = "/v1/speech-to-text"
+fails = "unanswered"
+
+[[cassette.step]]
+method = "POST"
+host = "api.elevenlabs.io"
+path = "/v1/speech-to-text"
+answer = "e2e/qa/cassettes/answers/heard-second-hour.json"
+
+[[cassette.step]]
+method = "POST"
+host = "api.elevenlabs.io"
+path = "/v1/speech-to-text"
+answer = "e2e/qa/cassettes/answers/heard-last-minutes.json"
+
+[[cassette]]
+id = "heard-club-held"
+call = "ElevenLabs hears a source in 40 seconds, and the queue waits for it"
+origin = "written"
+capture = false
+why_not_captured = "written for the journeys; the capture run has the same call from the live provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.elevenlabs.io"
+path = "/v1/speech-to-text"
+answer = "e2e/qa/cassettes/answers/heard-club.json"
+wait_ms = 40000
+
+[[cassette]]
+id = "heard-hour-held"
+call = "ElevenLabs hears the first hour of two in 40 seconds, and the queue waits for it"
+origin = "written"
+capture = false
+why_not_captured = "written for the journeys; the capture run has the same call from the live provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.elevenlabs.io"
+path = "/v1/speech-to-text"
+answer = "e2e/qa/cassettes/answers/heard-hour.json"
+wait_ms = 40000
+
+[[cassette.step]]
+method = "POST"
+host = "api.elevenlabs.io"
+path = "/v1/speech-to-text"
+answer = "e2e/qa/cassettes/answers/heard-second-hour.json"
+
+[[cassette.step]]
+method = "POST"
+host = "api.elevenlabs.io"
+path = "/v1/speech-to-text"
+answer = "e2e/qa/cassettes/answers/heard-last-minutes.json"
+
+[[cassette]]
+id = "heard-hours-closed"
+call = "ElevenLabs hears the first hour of two; the second is on its way when Bardo is closed"
+origin = "written"
+capture = false
+why_not_captured = "written for the journeys; the capture run has the same call from the live provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.elevenlabs.io"
+path = "/v1/speech-to-text"
+answer = "e2e/qa/cassettes/answers/heard-hour.json"
+
+[[cassette.step]]
+method = "POST"
+host = "api.elevenlabs.io"
+path = "/v1/speech-to-text"
+answer = "e2e/qa/cassettes/answers/heard-second-hour.json"
+wait_ms = 20000
+many = true
+
+[[cassette.step]]
+method = "POST"
+host = "api.elevenlabs.io"
+path = "/v1/speech-to-text"
+answer = "e2e/qa/cassettes/answers/heard-last-minutes.json"
+
+[[cassette]]
+id = "heard-club-google"
+call = "Gemini Transcribe hears a club's meeting of 25 minutes: three speakers and no sounds"
+origin = "written"
+capture = false
+why_not_captured = "written for the journeys; the capture run has the same call from the live provider"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/interactions"
+body = { "/model" = "gemini-transcribe-{version}" }
+answer = "e2e/qa/cassettes/answers/heard-club-google.json"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/interactions"
+body = { "/model" = "gemini-transcribe-{version}" }
+answer = "e2e/qa/cassettes/answers/heard-club-google-2.json"
+
+[[cassette]]
+id = "heard-a-highlight"
+call = "ElevenLabs hears the seconds of one highlight that nobody read"
+origin = "written"
+capture = false
+why_not_captured = "written for the journeys; the capture run has the same call from the live provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.elevenlabs.io"
+path = "/v1/speech-to-text"
+answer = "e2e/qa/cassettes/answers/heard-a-highlight.json"
+
+[[cassette]]
+id = "heard-a-longer-highlight"
+call = "ElevenLabs takes 6 seconds to hear the ten minutes of a long highlight that nobody read"
+origin = "written"
+capture = false
+why_not_captured = "written for the journeys; the capture run has the same call from the live provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.elevenlabs.io"
+path = "/v1/speech-to-text"
+answer = "e2e/qa/cassettes/answers/heard-a-longer-highlight.json"
+wait_ms = 6000
+
+[[cassette]]
+id = "heard-five-minutes"
+call = "ElevenLabs hears the first five minutes of a video"
+origin = "written"
+capture = false
+why_not_captured = "written for the journeys; the capture run has the same call from the live provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.elevenlabs.io"
+path = "/v1/speech-to-text"
+answer = "e2e/qa/cassettes/answers/heard-five-minutes.json"
+
+[[cassette]]
+id = "heard-five-minutes-more"
+call = "ElevenLabs hears the five minutes after them"
+origin = "written"
+capture = false
+why_not_captured = "written for the journeys; the capture run has the same call from the live provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.elevenlabs.io"
+path = "/v1/speech-to-text"
+answer = "e2e/qa/cassettes/answers/heard-five-minutes.json"
+
+[[cassette]]
+id = "found-in-talk"
+call = "Claude finds highlights in the talk about Voyager: three that hold, and three with sentences that do not exist, a wrong length or shared sentences"
+origin = "written"
+capture = false
+why_not_captured = "written for the journeys; the capture run has the same call from the live provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/output_config/format/schema/properties/highlights" = { present = true } }
+answer = "e2e/qa/cassettes/answers/claude-said.json"
+media = { file = "e2e/qa/cassettes/texts/found-in-talk-1.json", at = "/content/0/text" }
+
+[[cassette]]
+id = "scored-three"
+call = "JEV scores three highlights"
+origin = "written"
+capture = false
+why_not_captured = "written for the journeys; the capture run has the same call from the live provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.typesafe.ai"
+path = "/v1/systemone"
+body = { "/questions/h0_hook" = { present = true } }
+answer = "e2e/qa/cassettes/answers/scored-three.json"
+
+[[cassette]]
+id = "found-again"
+call = "Claude looks for highlights in the talk again: one that is new"
+origin = "written"
+capture = false
+why_not_captured = "written for the journeys; the capture run has the same call from the live provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/output_config/format/schema/properties/highlights" = { present = true } }
+answer = "e2e/qa/cassettes/answers/claude-said.json"
+media = { file = "e2e/qa/cassettes/texts/found-again-1.json", at = "/content/0/text" }
+
+[[cassette]]
+id = "scored-two"
+call = "JEV scores two highlights"
+origin = "written"
+capture = false
+why_not_captured = "written for the journeys; the capture run has the same call from the live provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.typesafe.ai"
+path = "/v1/systemone"
+body = { "/questions/h0_hook" = { present = true } }
+answer = "e2e/qa/cassettes/answers/scored-two.json"
+
+[[cassette]]
+id = "scored-one"
+call = "JEV scores one highlight"
+origin = "written"
+capture = false
+why_not_captured = "written for the journeys; the capture run has the same call from the live provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.typesafe.ai"
+path = "/v1/systemone"
+body = { "/questions/h0_hook" = { present = true } }
+answer = "e2e/qa/cassettes/answers/scored-one.json"
+
+[[cassette]]
+id = "found-by-the-hour"
+call = "Claude looks for highlights in two hours: the first is answered, the second is on its way for a while"
+origin = "written"
+capture = false
+why_not_captured = "written for the journeys; the capture run has the same call from the live provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/output_config/format/schema/properties/highlights" = { present = true } }
+answer = "e2e/qa/cassettes/answers/claude-said.json"
+media = { file = "e2e/qa/cassettes/texts/found-by-the-hour-1.json", at = "/content/0/text" }
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/output_config/format/schema/properties/highlights" = { present = true } }
+answer = "e2e/qa/cassettes/answers/claude-said.json"
+media = { file = "e2e/qa/cassettes/texts/found-by-the-hour-2.json", at = "/content/0/text" }
+wait_ms = 15000
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/output_config/format/schema/properties/highlights" = { present = true } }
+answer = "e2e/qa/cassettes/answers/claude-said.json"
+media = { file = "e2e/qa/cassettes/texts/found-by-the-hour-3.json", at = "/content/0/text" }
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/output_config/format/schema/properties/highlights" = { present = true } }
+answer = "e2e/qa/cassettes/answers/claude-said.json"
+media = { file = "e2e/qa/cassettes/texts/found-by-the-hour-4.json", at = "/content/0/text" }
+
+[[cassette]]
+id = "found-before-closing"
+call = "Claude looks for highlights in the first of two hours, and Bardo is closed while the second is on its way"
+origin = "written"
+capture = false
+why_not_captured = "written for the journeys; the capture run has the same call from the live provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/output_config/format/schema/properties/highlights" = { present = true } }
+answer = "e2e/qa/cassettes/answers/claude-said.json"
+media = { file = "e2e/qa/cassettes/texts/found-before-closing-1.json", at = "/content/0/text" }
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/output_config/format/schema/properties/highlights" = { present = true } }
+answer = "e2e/qa/cassettes/answers/claude-said.json"
+media = { file = "e2e/qa/cassettes/texts/found-before-closing-2.json", at = "/content/0/text" }
+wait_ms = 12000
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/output_config/format/schema/properties/highlights" = { present = true } }
+answer = "e2e/qa/cassettes/answers/claude-said.json"
+media = { file = "e2e/qa/cassettes/texts/found-before-closing-3.json", at = "/content/0/text" }
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/output_config/format/schema/properties/highlights" = { present = true } }
+answer = "e2e/qa/cassettes/answers/claude-said.json"
+media = { file = "e2e/qa/cassettes/texts/found-before-closing-4.json", at = "/content/0/text" }
+
+[[cassette]]
+id = "finding-refused"
+call = "Claude asked for highlights with its credit used up"
+origin = "written"
+capture = false
+why_not_captured = "written for the journeys; the capture run has the same call from the live provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/output_config/format/schema/properties/highlights" = { present = true } }
+answer = "crates/ai/tests/fixtures/claude/messages-credit-balance.http"
+
+[[cassette]]
+id = "highlight-posts"
+call = "Claude writes the posts of any number of highlights"
+origin = "written"
+capture = false
+why_not_captured = "written for the journeys; the capture run has the same call from the live provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/output_config/format/schema/properties/posts" = { present = true } }
+answer = "e2e/qa/cassettes/answers/claude-said.json"
+media = { file = "e2e/qa/cassettes/texts/highlight-posts.json", at = "/content/0/text" }
+
+[[cassette]]
+id = "highlight-posts-refused"
+call = "Claude refuses to write the posts of one highlight for its used up credit (goes before highlight-posts)"
+origin = "written"
+capture = false
+why_not_captured = "written for the journeys; the capture run has the same call from the live provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/output_config/format/schema/properties/posts" = { present = true }, "/messages/0/content" = { contains = "what runs a watch" } }
+answer = "crates/ai/tests/fixtures/claude/messages-credit-balance.http"
+
+[[cassette]]
+id = "watched-club"
+call = "Gemini watches a small copy of a club's meeting: two moments; the copy is uploaded, read and deleted"
+origin = "written"
+capture = false
+why_not_captured = "written for the journeys; the capture run has the same call from the live provider"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/upload/v1beta/files"
+headers = { x-goog-upload-command = "start" }
+answer = "crates/ai/tests/fixtures/gemini/files-start.http"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/upload/v1beta/files"
+headers = { x-goog-upload-command = "upload" }
+answer = "crates/ai/tests/fixtures/gemini/files-chunk.http"
+many = true
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/upload/v1beta/files"
+headers = { x-goog-upload-command = "upload, finalize" }
+answer = "crates/ai/tests/fixtures/gemini/files-finalized.http"
+
+[[cassette.step]]
+method = "GET"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/files/q7x2m4k9wz1a"
+answer = "crates/ai/tests/fixtures/gemini/files-active.http"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/models/{model}:generateContent"
+body = { "/contents" = { contains = "fileData" } }
+answer = "e2e/qa/cassettes/answers/watched-club.http"
+
+[[cassette.step]]
+method = "DELETE"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/files/q7x2m4k9wz1a"
+answer = "crates/ai/tests/fixtures/gemini/files-deleted.http"
+
+[[cassette]]
+id = "watched-link"
+call = "Gemini watches the first hour of a public YouTube video by its address: three moments"
+origin = "written"
+capture = false
+why_not_captured = "written for the journeys; the capture run has the same call from the live provider"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/models/{model}:generateContent"
+body = { "/contents" = { contains = "youtube.com/watch" } }
+answer = "e2e/qa/cassettes/answers/watched-link.http"
+
+[[cassette]]
+id = "watched-private"
+call = "Gemini asked to watch a YouTube video that is private"
+origin = "written"
+capture = false
+why_not_captured = "written for the journeys; the capture run has the same call from the live provider"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/models/{model}:generateContent"
+body = { "/contents" = { contains = "youtube.com/watch" } }
+answer = "crates/ai/tests/fixtures/gemini/analyse-youtube-private.http"
+
+[[cassette]]
+id = "watched-hour-one"
+call = "Gemini watches the first of two hours"
+origin = "written"
+capture = false
+why_not_captured = "written for the journeys; the capture run has the same call from the live provider"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/upload/v1beta/files"
+headers = { x-goog-upload-command = "start" }
+answer = "crates/ai/tests/fixtures/gemini/files-start.http"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/upload/v1beta/files"
+headers = { x-goog-upload-command = "upload" }
+answer = "crates/ai/tests/fixtures/gemini/files-chunk.http"
+many = true
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/upload/v1beta/files"
+headers = { x-goog-upload-command = "upload, finalize" }
+answer = "crates/ai/tests/fixtures/gemini/files-finalized.http"
+
+[[cassette.step]]
+method = "GET"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/files/q7x2m4k9wz1a"
+answer = "crates/ai/tests/fixtures/gemini/files-active.http"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/models/{model}:generateContent"
+body = { "/contents" = { contains = "fileData" } }
+answer = "e2e/qa/cassettes/answers/watched-first-hour.http"
+
+[[cassette.step]]
+method = "DELETE"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/files/q7x2m4k9wz1a"
+answer = "crates/ai/tests/fixtures/gemini/files-deleted.http"
+
+[[cassette]]
+id = "copied-for-google"
+call = "A small copy of an hour goes to Google's files and is ready"
+origin = "written"
+capture = false
+why_not_captured = "written for the journeys; the capture run has the same call from the live provider"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/upload/v1beta/files"
+headers = { x-goog-upload-command = "start" }
+answer = "crates/ai/tests/fixtures/gemini/files-start.http"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/upload/v1beta/files"
+headers = { x-goog-upload-command = "upload" }
+answer = "crates/ai/tests/fixtures/gemini/files-chunk.http"
+many = true
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/upload/v1beta/files"
+headers = { x-goog-upload-command = "upload, finalize" }
+answer = "crates/ai/tests/fixtures/gemini/files-finalized.http"
+
+[[cassette.step]]
+method = "GET"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/files/q7x2m4k9wz1a"
+answer = "crates/ai/tests/fixtures/gemini/files-active.http"
+
+[[cassette]]
+id = "watched-hour-two"
+call = "Gemini watches the second of two hours in 20 seconds: Bardo is closed meanwhile, and removes the copy it left"
+origin = "written"
+capture = false
+why_not_captured = "written for the journeys; the capture run has the same call from the live provider"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/models/{model}:generateContent"
+body = { "/contents" = { contains = "fileData" } }
+answer = "e2e/qa/cassettes/answers/watched-second-hour.http"
+wait_ms = 20000
+
+[[cassette.step]]
+method = "DELETE"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/files/q7x2m4k9wz1a"
+answer = "crates/ai/tests/fixtures/gemini/files-deleted.http"
+
+[[cassette]]
+id = "watched-last-minutes"
+call = "Gemini watches what is left after two hours: nothing"
+origin = "written"
+capture = false
+why_not_captured = "written for the journeys; the capture run has the same call from the live provider"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/models/{model}:generateContent"
+body = { "/contents" = { contains = "fileData" } }
+answer = "e2e/qa/cassettes/answers/watched-last-minutes.http"
+
+[[cassette.step]]
+method = "DELETE"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/files/q7x2m4k9wz1a"
+answer = "crates/ai/tests/fixtures/gemini/files-deleted.http"
+
+[[cassette]]
+id = "opening-written"
+call = "Claude writes what is said before any number of highlights"
+origin = "written"
+capture = false
+why_not_captured = "written for the journeys; the capture run has the same call from the live provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/output_config/format/schema/properties/sentences" = { present = true } }
+answer = "e2e/qa/cassettes/answers/claude-said.json"
+media = { file = "e2e/qa/cassettes/texts/opening.json", at = "/content/0/text" }
+
+[[cassette]]
+id = "opening-refused"
+call = "Claude refuses to write what is said before one highlight for its used up credit (goes before opening-written)"
+origin = "written"
+capture = false
+why_not_captured = "written for the journeys; the capture run has the same call from the live provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/output_config/format/schema/properties/sentences" = { present = true }, "/messages/0/content" = { contains = "The day Voyager stopped" } }
+answer = "crates/ai/tests/fixtures/claude/messages-credit-balance.http"
+
+[[cassette]]
+id = "opening-refused-too"
+call = "Claude refuses to write what is said before another one (goes before opening-written)"
+origin = "written"
+capture = false
+why_not_captured = "written for the journeys; the capture run has the same call from the live provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/output_config/format/schema/properties/sentences" = { present = true }, "/messages/0/content" = { contains = "You cannot turn up" } }
+answer = "crates/ai/tests/fixtures/claude/messages-credit-balance.http"
+
+[[cassette]]
+id = "opening-unfounded"
+call = "Claude names a person and a year that the highlight does not say (goes before opening-written)"
+origin = "written"
+capture = false
+why_not_captured = "written for the journeys; the capture run has the same call from the live provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/output_config/format/schema/properties/sentences" = { present = true }, "/messages/0/content" = { contains = "Four sentences in a week" } }
+answer = "e2e/qa/cassettes/answers/claude-said.json"
+media = { file = "e2e/qa/cassettes/texts/opening-named.json", at = "/content/0/text" }
+
+[[cassette]]
+id = "opening-spoken"
+call = "ElevenLabs reads aloud what is said before any number of highlights"
+origin = "written"
+capture = false
+why_not_captured = "written for the journeys; the capture run has the same call from the live provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.elevenlabs.io"
+path = "/v1/text-to-speech/{voice}/with-timestamps"
+body = { "/text" = { contains = "Somebody has to sit down" } }
+answer = "e2e/qa/cassettes/answers/opening-spoken.json"
+media = { file = "e2e/qa/cassettes/media/speech-4s.mp3", at = "/audio_base64" }
+
+[[cassette]]
+id = "opening-spoken-edited"
+call = "ElevenLabs reads aloud the opening as the user changed it"
+origin = "written"
+capture = false
+why_not_captured = "written for the journeys; the capture run has the same call from the live provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.elevenlabs.io"
+path = "/v1/text-to-speech/{voice}/with-timestamps"
+body = { "/text" = { contains = "You sit down and you wait." } }
+answer = "e2e/qa/cassettes/answers/opening-spoken-edited.json"
+media = { file = "e2e/qa/cassettes/media/speech-4s.mp3", at = "/audio_base64" }
+
+[[cassette]]
+id = "captions-refused"
+call = "Claude refuses to translate the captions of one highlight for its used up credit (goes before captions-translated)"
+origin = "written"
+capture = false
+why_not_captured = "written for the journeys; the capture run has the same call from the live provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/output_config/format/schema/properties/captions" = { present = true } }
+answer = "crates/ai/tests/fixtures/claude/messages-credit-balance.http"
+
+[[cassette]]
+id = "captions-translated"
+call = "Claude translates the captions of any number of highlights"
+origin = "written"
+capture = false
+why_not_captured = "written for the journeys; the capture run has the same call from the live provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/output_config/format/schema/properties/captions" = { present = true } }
+answer = "e2e/qa/cassettes/answers/claude-said.json"
+media = { file = "e2e/qa/cassettes/texts/captions-translated.json", at = "/content/0/text" }
+
+[[cassette]]
+id = "posts-instagram-room"
+call = "Instagram's room for today's posts, read as the posts are opened"
+origin = "written"
+capture = false
+why_not_captured = "a network: nobody's account is signed in to"
+
+[[cassette.step]]
+method = "GET"
+host = "graph.facebook.com"
+path = "/v25.0/{user}/content_publishing_limit"
+answer = "crates/publish/tests/fixtures/instagram-upload/limit-room.http"
+many = true

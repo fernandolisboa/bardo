@@ -1,0 +1,12 @@
+{
+ "findings": [
+  {
+   "clip": 1,
+   "kind": "comes_and_goes",
+   "weight": "minor",
+   "what": "The smoke turns grey in the last second.",
+   "why": "It was to stay white.",
+   "mend": "Keep the smoke white to the end."
+  }
+ ]
+}

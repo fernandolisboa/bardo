@@ -1,0 +1,19 @@
+{
+ "reply": "The cup is gray in the picture the clip starts from, so the picture changes first and a new clip follows.",
+ "kind": "proposal",
+ "recommended": 0,
+ "options": [
+  {
+   "kind": "edit_image_then_clip",
+   "instruction": "Paint the cup red in the picture, then animate it.",
+   "prompt": "The same scene with a red cup in front",
+   "motion": "Slow push in, the red cup stays in place"
+  },
+  {
+   "kind": "new_clip",
+   "instruction": "Make the clip again with a slower push in and no pan.",
+   "prompt": "The same scene, unchanged",
+   "motion": "Very slow push in, no pan, the light holds steady"
+  }
+ ]
+}

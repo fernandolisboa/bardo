@@ -51,6 +51,9 @@ as versões anteriores estão só no `CHANGELOG.md`.
   linhas da câmera de uma cena, um valor que fica sem espaço ao lado do
   rótulo agora ocupa uma linha própria embaixo dele, em vez de quebrar de
   poucas em poucas letras.
+- **Cada referência deixada de fora de um clipe guarda o motivo** (#1036):
+  **Referências** perdia o motivo de um clipe que começa ou termina num
+  quadro exato, e os nomes que vinham depois.
 
 ### Cortes
 
@@ -228,6 +231,8 @@ as versões anteriores estão só no `CHANGELOG.md`.
   (#540): achar cortes pelo que se vê falhava com um erro de mídia num
   trecho cuja imagem nunca muda de plano, como uma pessoa falando para uma
   câmera parada, e aprender um estilo de um vídeo assim também falhava.
+- **O vídeo de origem para quando você sai dele** (#1036): ele seguia
+  tocando, com som, depois que você abria outro lugar.
 
 ### Legendas
 
@@ -1783,6 +1788,18 @@ as versões anteriores estão só no `CHANGELOG.md`.
 - A política de privacidade diz que uma folha de poses pode ser desenhada
   pela OpenAI, então o Bardo pede que você a aceite de novo antes de usar o
   YouTube (#828).
+- **Uma revisão recusada é esquecida quando você volta das Configurações**
+  (#1036): "a chave não está salva" continuava embaixo do botão depois de
+  você salvar a chave ou escolher outro modelo.
+- **Um clipe novo que é rascunho diz isso** (#1036), como o clipe em uso já
+  dizia, antes de você escolher entre os dois. O cartão de um corte e a
+  pergunta embaixo dele agora mostram a mesma duração que falta ler.
+- **O *Mostre para mim* do Pergunte ao Bardo acende *Fazer o final*** (#1036):
+  uma resposta sobre rascunhos só conseguia abrir Clipes.
+- **O tempo digitado ao alinhar um arquivo com o link é o que toca** (#1036):
+  *Reproduzir* continuava do momento anterior até você sair do campo.
+- **O player de um vídeo de origem mantém os botões na janela** (#1036) com a
+  imagem grande, numa interface ampliada ou num lugar estreito.
 
 ### Os dez primeiros segundos de um Short
 
@@ -1865,6 +1882,8 @@ as versões anteriores estão só no `CHANGELOG.md`.
   tomada** leva até ela. **Abrir a edição**, abaixo de uma tomada em uso, abre o
   editor na aba Mídia, onde está o clipe. Uma tomada não oferece mais
   **Analisar** quando o arquivo da gravação sumiu.
+- **A marca de informação do botão pago de uma tomada fica ao lado dele**
+  (#1047): ela caía sozinha na linha de baixo quando a linha era curta.
 - **Cada tomada diz o seu nome a um leitor de tela** (#539): os botões de
   uma tomada ficam num grupo chamado "Tomada 1", "Tomada 2" e assim por
   diante, e dá para distinguir dois botões **Aprovar**.

@@ -1,0 +1,180 @@
+about = "Running ahead to the clips with drafts first (#507): stopping at drafts, and going on to their finals. Every answer is a recording."
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"], ["put", "no-caps", "clips-ahead", "scenes-table"]]
+every_look = false
+cassettes = ["byteplus-clip-draft:1", "byteplus-clip-draft-second:1", "byteplus-clip-draft-third:1", "byteplus-clip-draft-fourth:1", "byteplus-clip-draft-fifth:1", "byteplus-clip-final-fourth:1", "byteplus-clip-final-fifth:1"]
+
+[[journey]]
+id = "a-draft-of-the-user"
+about = "The user makes one draft by hand."
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The probe that never came back", role = "button" }
+until = [{ shows = { starts = "1 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick scene 3"
+click = { starts = "3 ·", pt = "3 ·", role = "listitem" }
+until = [{ chosen = { starts = "3 ·", pt = "3 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick scene 4"
+click = { starts = "4 ·", pt = "4 ·", role = "listitem" }
+until = [{ chosen = { starts = "4 ·", pt = "4 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Animate it as a draft"
+click = { starts = "Animate as a draft", role = "button" }
+within = 120
+until = [{ shows = { name = "Use new clip", role = "button" } }]
+
+[[journey.step]]
+do = "Use it"
+click = { name = "Use new clip", role = "button" }
+until = [{ shows = { starts = "Make the final", role = "button" } }]
+
+[[journey]]
+id = "stop-at-drafts"
+about = "Runs ahead to the clips and leaves each one a draft in use."
+
+[[journey.step]]
+do = "Go somewhere else first"
+click = { name = "Guide", role = "tabitem" }
+until = [{ chosen = { name = "Guide", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Go to the Overview"
+click = { name = "Overview", role = "tabitem" }
+until = [{ shows = { name = "Open video", role = "button" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "Open video", role = "button" }
+until = [{ shows = { starts = "1 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open the form"
+click = { name = "Run ahead…", role = "button" }
+until = [{ shows = { name = "I accept these risks", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Stop after the clips"
+click = { name = "Clips", role = "button" }
+until = [{ shows = { name = "Stop at drafts", role = "button" } }]
+evidence = [{ check = "Q507.05" }]
+
+[[journey.step]]
+do = "Accept"
+click = { name = "I accept these risks", role = "checkbox" }
+until = [{ chosen = { name = "I accept these risks", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Start"
+click = { name = "Start", role = "button" }
+within = 270
+until = [{ query = "SELECT state FROM run_ahead ORDER BY rowid DESC LIMIT 1", is = "reached" }]
+
+[[journey.step]]
+do = "The clips are drafts"
+click = { starts = "1 ·", role = "listitem" }
+until = [
+    { chosen = { starts = "1 ·", role = "listitem" } },
+    { shows = { starts = "Make the final", role = "button" } },
+]
+evidence = [{ check = "Q507.05", expect = [{ query = "SELECT group_concat(purpose, ' ') FROM (SELECT purpose FROM cost_record WHERE provider = 'byteplus' ORDER BY at, rowid)", is = "clip_draft clip_draft clip_draft" }, { query = "SELECT group_concat(position || ':' || (draft_handle IS NOT NULL), ' ') FROM (SELECT position, draft_handle FROM scene_clip WHERE slot = 'current' ORDER BY position)", is = "0:1 1:1 3:1" }] }]
+
+[[journey]]
+id = "carry-on-to-finals"
+about = "Runs ahead again with two scenes without a clip, on to the finals of its own drafts."
+
+[[journey.step]]
+do = "Go somewhere else first"
+click = { name = "Guide", role = "tabitem" }
+until = [{ chosen = { name = "Guide", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Go to the Overview"
+click = { name = "Overview", role = "tabitem" }
+until = [{ shows = { name = "Open video", role = "button" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "Open video", role = "button" }
+until = [{ shows = { starts = "Clips", pt = "Clipes", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Clips"
+click = { starts = "Clips", pt = "Clipes", role = "tabitem" }
+until = [{ shows = { starts = "1 ·", pt = "1 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick scene 3"
+click = { starts = "3 ·", pt = "3 ·", role = "listitem" }
+until = [{ chosen = { starts = "3 ·", pt = "3 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick scene 1"
+click = { starts = "1 ·", pt = "1 ·", role = "listitem" }
+until = [{ chosen = { starts = "1 ·", pt = "1 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Take the clip away"
+click = { name = "Use the still image", role = "button" }
+until = [{ hides = { name = "Use the still image", role = "button" } }]
+
+[[journey.step]]
+do = "Pick scene 3"
+click = { starts = "3 ·", pt = "3 ·", role = "listitem" }
+until = [{ chosen = { starts = "3 ·", pt = "3 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick scene 2"
+click = { starts = "2 ·", pt = "2 ·", role = "listitem" }
+until = [{ chosen = { starts = "2 ·", pt = "2 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Take the clip away"
+click = { name = "Use the still image", role = "button" }
+until = [{ hides = { name = "Use the still image", role = "button" } }]
+
+[[journey.step]]
+do = "Open the form"
+click = { name = "Run ahead…", role = "button" }
+until = [{ shows = { name = "I accept these risks", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Go on to the finals"
+click = { name = "Carry on to finals", role = "button" }
+until = [{ chosen = { name = "Carry on to finals", role = "button" } }]
+evidence = [{ check = "Q507.05" }]
+
+[[journey.step]]
+do = "Accept"
+click = { name = "I accept these risks", role = "checkbox" }
+until = [{ chosen = { name = "I accept these risks", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Start"
+click = { name = "Start", role = "button" }
+within = 600
+until = [{ query = "SELECT count(*) FROM run_ahead WHERE state = 'reached'", is = "2" }]
+
+[[journey.step]]
+do = "The clips are finals"
+click = { starts = "1 ·", role = "listitem" }
+until = [{ chosen = { starts = "1 ·", role = "listitem" } }]
+evidence = [{ check = "Q507.05", expect = [{ query = "SELECT group_concat(position || ':' || (draft_handle IS NOT NULL), ' ') FROM (SELECT position, draft_handle FROM scene_clip WHERE slot = 'current' ORDER BY position)", is = "0:0 1:0 3:1" }] }]
+
+[[journey.step]]
+do = "The user's own is a draft still"
+click = { starts = "4 ·", role = "listitem" }
+until = [{ shows = { starts = "Make the final", role = "button" } }]
+evidence = [{ check = "Q507.05", expect = [{ query = "SELECT group_concat(position || ':' || (draft_handle IS NOT NULL), ' ') FROM (SELECT position, draft_handle FROM scene_clip WHERE slot = 'current' ORDER BY position)", is = "0:0 1:0 3:1" }] }]
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem" }
+until = [{ shows = { name = "BytePlus ModelArk", role = "group" } }]
+evidence = [{ check = "Q507.05", expect = [{ query = "SELECT group_concat(purpose, ' ') FROM (SELECT purpose FROM cost_record WHERE provider = 'byteplus' ORDER BY at, rowid)", is = "clip_draft clip_draft clip_draft clip_draft clip_draft clip_final clip_final" }] }]

@@ -1,0 +1,127 @@
+about = "A clip that came with a sound track (#731) is never heard: not in the editor, and not in the file. Every answer is a recording."
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"], ["put", "no-caps", "scene-on-kling-4", "scenes-table"]]
+every_look = false
+cassettes = ["kling-clip-portrait:1"]
+
+[[journey]]
+id = "never-heard"
+about = "With the narration, the music and the effects muted, the clip plays with no sound, and the file rendered has none."
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The probe that never came back", role = "button" }
+until = [{ shows = { starts = "Clips", pt = "Clipes", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Clips"
+click = { starts = "Clips", pt = "Clipes", role = "tabitem" }
+until = [{ shows = { starts = "1 ·", pt = "1 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick scene 3"
+click = { starts = "3 ·", pt = "3 ·", role = "listitem" }
+until = [{ chosen = { starts = "3 ·", pt = "3 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick scene 4"
+click = { starts = "4 ·", pt = "4 ·", role = "listitem" }
+until = [{ chosen = { starts = "4 ·", pt = "4 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Discard the clip"
+click = { name = "Discard", role = "button" }
+until = [{ hides = { name = "Discard", role = "button" } }]
+
+[[journey.step]]
+do = "Animate it"
+click = { starts = "Animate · ", role = "button" }
+within = 120
+until = [{ shows = { name = "Use new clip", role = "button" } }]
+
+[[journey.step]]
+do = "Use it"
+click = { name = "Use new clip", role = "button" }
+until = [{ hides = { name = "Use new clip", role = "button" } }]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit", role = "tabitem" }
+within = 120
+until = [{ shows = { name = "Videos", role = "button" } }]
+
+[[journey.step]]
+do = "Its light copies"
+within = 270
+until = [{ hides = { starts = "Light copies ", pt = "Cópias leves ", role = "button" } }]
+
+[[journey.step]]
+do = "Mute the narration"
+only_the_picture = "the track is muted"
+click = { name = "Mute: Narration", role = "button" }
+
+[[journey.step]]
+do = "Mute the music"
+only_the_picture = "the track is muted"
+click = { name = "Mute: Music", role = "button" }
+
+[[journey.step]]
+do = "Mute the effects"
+only_the_picture = "the track is muted"
+click = { name = "Mute: SFX", role = "button" }
+
+[[journey.step]]
+do = "Go to the scene"
+click = { name = "Scene 4", role = "listitem", at = [0.2, 0.5] }
+until = [{ chosen = { name = "Scene 4", role = "listitem" } }]
+evidence = [{ check = "Q731.02" }]
+
+[[journey.step]]
+do = "Play it"
+only_the_picture = "the preview plays"
+press = "space"
+evidence = [{ check = "Q731.02", video = true }]
+
+[[journey.step]]
+do = "Stop"
+only_the_picture = "the preview stops"
+press = "space"
+
+[[journey.step]]
+do = "Review it"
+click = { name = "Review & render", role = "button" }
+until = [{ shows = { starts = "Render (", role = "button" } }]
+
+[[journey.step]]
+do = "Untick TikTok"
+only_the_picture = "the box is empty"
+click = { name = "TikTok · spacearchives", role = "checkbox" }
+
+[[journey.step]]
+do = "Untick Instagram Reels"
+only_the_picture = "the box is empty"
+click = { name = "Instagram Reels · spacearchives", role = "checkbox" }
+
+[[journey.step]]
+do = "Untick X"
+only_the_picture = "the box is empty"
+click = { name = "X · space_archives", role = "checkbox" }
+
+[[journey.step]]
+do = "Render it"
+click = { starts = "Render (", role = "button" }
+until = [{ shows = { name = "Render now", role = "button" } }]
+
+[[journey.step]]
+do = "Render now"
+click = { name = "Render now", role = "button" }
+within = 540
+until = [{ query = "SELECT state FROM job WHERE kind = 'render' ORDER BY rowid DESC LIMIT 1", is = "done" }]
+evidence = [{ check = "Q731.02", files = ["{projects}/**/render-youtube.mp4"] }]
+
+[[journey.step]]
+do = "What was rendered"
+only_the_picture = "the files are listed"
+hover = { name = "Tour this stage", role = "button" }
+evidence = [{ check = "Q731.02" }]

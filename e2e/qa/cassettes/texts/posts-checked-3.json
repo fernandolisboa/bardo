@@ -1,0 +1,20 @@
+{
+ "findings": [
+  {
+   "text": 1,
+   "kind": "broken_promise",
+   "weight": "serious",
+   "what": "The title promises the bulb, and the video never lights one.",
+   "why": "Who clicks for the comparison leaves without it.",
+   "mend": "Say what the signal is compared with."
+  },
+  {
+   "text": 1,
+   "kind": "wasted_line",
+   "weight": "minor",
+   "what": "The first line repeats the title.",
+   "why": "The first line is what shows before the post is opened.",
+   "mend": "Start with the year and the silence."
+  }
+ ]
+}

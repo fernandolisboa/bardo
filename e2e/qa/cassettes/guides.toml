@@ -1,0 +1,203 @@
+# A scene's motion guide (#622, #788): who writes it, who checks it, and the
+# correction, answered by each of the three text providers.
+
+[[cassette]]
+id = "guide-checked-by-openai"
+call = "Claude writes a motion guide and OpenAI says it fits"
+origin = "written"
+capture = false
+why_not_captured = "written for the journeys; the capture run has no motion guide, and a live answer would change what the pictures show"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+answer = "e2e/qa/cassettes/answers/claude-said.json"
+media = { file = "e2e/qa/cassettes/texts/guide-wide.json", at = "/content/0/text" }
+
+[[cassette.step]]
+method = "POST"
+host = "api.openai.com"
+path = "/v1/responses"
+answer = "e2e/qa/cassettes/answers/guide-openai-fits.http"
+
+[[cassette]]
+id = "guide-corrected-by-claude"
+call = "Claude writes a motion guide, OpenAI says its lens is too wide, and Claude corrects it"
+origin = "written"
+capture = false
+why_not_captured = "written for the journeys; the capture run has no motion guide, and a live answer would change what the pictures show"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+answer = "e2e/qa/cassettes/answers/claude-said.json"
+media = { file = "e2e/qa/cassettes/texts/guide-wide.json", at = "/content/0/text" }
+
+[[cassette.step]]
+method = "POST"
+host = "api.openai.com"
+path = "/v1/responses"
+answer = "e2e/qa/cassettes/answers/guide-openai-misses.http"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+answer = "e2e/qa/cassettes/answers/claude-said.json"
+media = { file = "e2e/qa/cassettes/texts/guide-closer.json", at = "/content/0/text" }
+
+[[cassette]]
+id = "guide-checked-by-claude"
+call = "OpenAI writes a motion guide and Claude says it fits"
+origin = "written"
+capture = false
+why_not_captured = "written for the journeys; the capture run has no motion guide, and a live answer would change what the pictures show"
+
+[[cassette.step]]
+method = "POST"
+host = "api.openai.com"
+path = "/v1/responses"
+answer = "e2e/qa/cassettes/answers/guide-openai-writes.http"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+answer = "e2e/qa/cassettes/answers/claude-said.json"
+media = { file = "e2e/qa/cassettes/texts/guide-fits.json", at = "/content/0/text" }
+
+[[cassette]]
+id = "guide-checked-by-gemini"
+call = "Claude writes a motion guide and Gemini says it fits"
+origin = "written"
+capture = false
+why_not_captured = "written for the journeys; the capture run has no motion guide, and a live answer would change what the pictures show"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+answer = "e2e/qa/cassettes/answers/claude-said.json"
+media = { file = "e2e/qa/cassettes/texts/guide-wide.json", at = "/content/0/text" }
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/models/{model}:streamGenerateContent"
+query = { alt = { present = true } }
+answer = "e2e/qa/cassettes/answers/guide-gemini-fits.http"
+
+[[cassette]]
+id = "guide-written-by-gemini"
+call = "Gemini writes a motion guide and Claude says it fits"
+origin = "written"
+capture = false
+why_not_captured = "written for the journeys; the capture run has no motion guide, and a live answer would change what the pictures show"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/models/{model}:streamGenerateContent"
+query = { alt = { present = true } }
+answer = "e2e/qa/cassettes/answers/guide-gemini-writes.http"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+answer = "e2e/qa/cassettes/answers/claude-said.json"
+media = { file = "e2e/qa/cassettes/texts/guide-fits.json", at = "/content/0/text" }
+
+[[cassette]]
+id = "guide-checked-by-its-writer"
+call = "Claude writes a motion guide and its own check corrects it"
+origin = "written"
+capture = false
+why_not_captured = "written for the journeys; the capture run has no motion guide, and a live answer would change what the pictures show"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+answer = "e2e/qa/cassettes/answers/claude-said.json"
+media = { file = "e2e/qa/cassettes/texts/guide-wide.json", at = "/content/0/text" }
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+answer = "e2e/qa/cassettes/answers/claude-said.json"
+media = { file = "e2e/qa/cassettes/texts/guide-check-fixes.json", at = "/content/0/text" }
+
+[[cassette]]
+id = "guide-written-before-the-lost-check"
+call = "Claude writes the motion guide whose check by OpenAI is lost"
+origin = "written"
+capture = false
+why_not_captured = "written for the journeys; the capture run has no motion guide, and a live answer would change what the pictures show"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+answer = "e2e/qa/cassettes/answers/claude-said.json"
+media = { file = "e2e/qa/cassettes/texts/guide-wide.json", at = "/content/0/text" }
+
+[[cassette]]
+id = "guide-check-lost"
+call = "Bardo is closed while OpenAI checks a motion guide that Claude wrote; the check is sent again"
+origin = "written"
+capture = false
+why_not_captured = "written for the journeys; the capture run has no motion guide, and a live answer would change what the pictures show"
+
+[[cassette.step]]
+method = "POST"
+host = "api.openai.com"
+path = "/v1/responses"
+answer = "e2e/qa/cassettes/answers/guide-openai-fits.http"
+wait_ms = 20000
+many = true
+
+[[cassette.step]]
+method = "POST"
+host = "api.openai.com"
+path = "/v1/responses"
+answer = "e2e/qa/cassettes/answers/guide-openai-fits.http"
+
+[[cassette]]
+id = "guide-correction-lost"
+call = "Bardo is closed while Claude corrects a motion guide that OpenAI refused; the correction is sent again"
+origin = "written"
+capture = false
+why_not_captured = "written for the journeys; the capture run has no motion guide, and a live answer would change what the pictures show"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+answer = "e2e/qa/cassettes/answers/claude-said.json"
+media = { file = "e2e/qa/cassettes/texts/guide-wide.json", at = "/content/0/text" }
+
+[[cassette.step]]
+method = "POST"
+host = "api.openai.com"
+path = "/v1/responses"
+answer = "e2e/qa/cassettes/answers/guide-openai-misses.http"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+answer = "e2e/qa/cassettes/answers/claude-said.json"
+media = { file = "e2e/qa/cassettes/texts/guide-closer.json", at = "/content/0/text" }
+wait_ms = 22000
+many = true
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+answer = "e2e/qa/cassettes/answers/claude-said.json"
+media = { file = "e2e/qa/cassettes/texts/guide-closer.json", at = "/content/0/text" }

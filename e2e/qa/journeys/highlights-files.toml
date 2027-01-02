@@ -1,0 +1,162 @@
+about = "The files of source videos, chosen in the system's own window (#705): large, refused, longer than 4 hours, moved and changed for another."
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["source-file", "several-gigabytes"], ["source-file", "half-a-minute"], ["source-file", "no-sound"], ["source-file", "not-a-video"], ["source-file", "five-hours"], ["source-file", "two-hours"], ["put", "club-file-away"]]
+every_look = false
+cassettes = []
+
+[[journey]]
+id = "chosen"
+about = "A file of 3 GB is added at once; short, silent and broken ones are refused, and one of 5 hours starts with its first 4."
+
+[[journey.step]]
+do = "Open Highlights"
+click = { name = "Highlights", role = "tabitem" }
+until = [{ shows = { name = "New source video…", role = "button" } }]
+
+[[journey.step]]
+do = "Start a new source"
+click = { name = "New source video…", role = "button" }
+until = [{ shows = { name = "Link to the original (optional)", role = "edit" } }]
+
+[[journey.step]]
+do = "Ask for a file"
+only_the_picture = "the system's own window opens"
+click = { name = "Choose the file…", role = "button" }
+
+[[journey.step]]
+do = "Choose half-a-minute"
+only_the_picture = "the reason shows beside the file"
+choose_file = "{local}/Source videos/half-a-minute.mp4"
+evidence = [{ check = "Q705.02", expect = [{ query = "SELECT count(*) FROM source_video", is = "3" }] }]
+
+[[journey.step]]
+do = "Ask for a file"
+only_the_picture = "the system's own window opens"
+click = { name = "Choose the file…", role = "button" }
+
+[[journey.step]]
+do = "Choose not-a-video"
+only_the_picture = "the reason shows beside the file"
+choose_file = "{local}/Source videos/not-a-video.mp4"
+evidence = [{ check = "Q705.02", expect = [{ query = "SELECT count(*) FROM source_video", is = "3" }] }]
+
+[[journey.step]]
+do = "Ask for a file"
+only_the_picture = "the system's own window opens"
+click = { name = "Choose the file…", role = "button" }
+
+[[journey.step]]
+do = "Choose no-sound"
+choose_file = "{local}/Source videos/no-sound.mp4"
+within = 60
+until = [{ shows = { name = "Choose another…", role = "button" } }]
+evidence = [{ check = "Q705.02", expect = [{ shows = { name = "Choose another…", role = "button" } }] }]
+
+[[journey.step]]
+do = "Ask for a file"
+only_the_picture = "the system's own window opens"
+click = { name = "Choose another…", role = "button" }
+
+[[journey.step]]
+do = "Choose five-hours"
+only_the_picture = "the facts of the other file show"
+choose_file = "{local}/Source videos/five-hours.mp4"
+within = 60
+evidence = [{ check = "Q705.02", expect = [{ field = { name = "Read until", role = "edit" }, is = "4:00:00" }, { shows = { name = "Choose another…", role = "button" } }] }]
+
+[[journey.step]]
+do = "Ask for more than 4 hours"
+only_the_picture = "a field's text is not read on every system"
+fill = { field = { name = "Read until", role = "edit" }, text = "4:30:00" }
+
+[[journey.step]]
+do = "Try to add it"
+only_the_picture = "the reason shows by the part"
+click = { name = "Add the source", role = "button" }
+evidence = [{ check = "Q705.02", expect = [{ query = "SELECT count(*) FROM source_video", is = "3" }] }]
+
+[[journey.step]]
+do = "Ask for a file"
+only_the_picture = "the system's own window opens"
+click = { name = "Choose another…", role = "button" }
+
+[[journey.step]]
+do = "Choose several-gigabytes"
+only_the_picture = "the facts of the other file show"
+choose_file = "{local}/Source videos/several-gigabytes.mp4"
+within = 60
+evidence = [{ check = "Q705.02" }]
+
+[[journey.step]]
+do = "Add it"
+click = { name = "Add the source", role = "button" }
+until = [{ query = "SELECT count(*) FROM source_video", is = "4" }]
+evidence = [{ check = "Q705.02", expect = [{ shows = { name = "several-gigabytes.mp4", role = "listitem" } }, { file = "{local}/Source videos/several-gigabytes.mp4" }, { query = "SELECT size_bytes FROM source_video ORDER BY rowid DESC LIMIT 1", is = "3221225472" }] }]
+
+[[journey]]
+id = "located"
+about = "A file that is not where it was is found again, and another one is taken only after saying what leaves."
+
+[[journey.step]]
+do = "Open Highlights"
+click = { name = "Highlights", role = "tabitem" }
+until = [{ shows = { name = "New source video…", role = "button" } }]
+
+[[journey.step]]
+do = "Pick the source whose file is away"
+click = { name = "club-meeting-2026-11.mp4", role = "listitem" }
+until = [{ shows = { name = "Locate…", role = "button" } }]
+evidence = [{ check = "Q705.07", expect = [{ shows = { name = "Locate…", role = "button" } }] }]
+
+[[journey.step]]
+do = "Ask for a file"
+only_the_picture = "the system's own window opens"
+click = { name = "Locate…", role = "button" }
+
+[[journey.step]]
+do = "Choose club-meeting-2026-11"
+choose_file = "{local}/Source videos/club-meeting-2026-11.mp4"
+within = 60
+until = [{ hides = { name = "Locate…", role = "button" } }]
+evidence = [{ check = "Q705.07", expect = [{ hides = { name = "Locate…", role = "button" } }, { query = "SELECT count(*) FROM source_video WHERE path LIKE '%before%'", is = "0" }] }]
+
+[[journey.step]]
+do = "Choose the other source, already read"
+click = { name = "What we still hear from Voyager, with the people who listen", role = "listitem" }
+until = [{ chosen = { name = "What we still hear from Voyager, with the people who listen", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open its details"
+click = { name = "Details", role = "tabitem" }
+until = [{ chosen = { name = "Details", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Ask for a file"
+only_the_picture = "the system's own window opens"
+click = { name = "Choose another…", role = "button" }
+
+[[journey.step]]
+do = "Choose two-hours"
+choose_file = "{local}/Source videos/two-hours.mp4"
+within = 60
+until = [{ shows = { name = "Use this file", role = "button" } }]
+evidence = [
+    { check = "Q705.07", expect = [{ shows = { name = "Use this file", role = "button" } }] },
+    { check = "Q707.11", expect = [{ shows = { name = "Use this file", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Use it"
+click = { name = "Use this file", role = "button" }
+until = [{ hides = { name = "Use this file", role = "button" } }]
+evidence = [
+    { check = "Q705.07", expect = [{ query = "SELECT count(*) FROM highlight", is = "0" }] },
+    { check = "Q707.11", expect = [{ query = "SELECT count(*) FROM highlight", is = "0" }] },
+]
+
+[[journey.step]]
+do = "Its highlights left"
+click = { name = "Highlights", nth = 2, role = "tabitem" }
+until = [{ chosen = { name = "Highlights", nth = 2, role = "tabitem" } }]
+evidence = [{ check = "Q707.11", expect = [{ query = "SELECT count(*) FROM highlight", is = "0" }] }]

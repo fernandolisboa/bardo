@@ -11,7 +11,7 @@ One file is one seed and the journeys on it, in order: a later journey finds wha
 ```toml
 about = "Palette and search"          # for the report
 seed = "showcase"                     # or "empty", or "first-start"
-prepare = [["save-keys"]]             # bardo-e2e commands after the seed
+prepare = [["save-keys"]]             # bardo-e2e commands after the seed; ["save-keys", "but", "typesafe"] leaves one without
 cassettes = ["claude-text-quick:2"]   # what answers, tried in this order
 
 [[journey]]
@@ -34,6 +34,12 @@ evidence = [{ check = "S12.682", look = true }]
 | `environment` | What Windows' environment says to Bardo beside what it says on the runner: `{ OneDrive = "{documents}" }` is a OneDrive that syncs Documents. |
 | `leave_offers` | `true` leaves the tour's offer on screen; the runner puts it away otherwise. |
 
+Three more commands for `prepare`, beside `change` (a state of `e2e/qa/states/`):
+
+- `["source-file", "<name>"]` puts a made recording where a journey's file window finds it: two hours, one with no sound, one that no player reads.
+- `["add-source", "<name>", "<channel>", "<link>", "<author>"]` adds that recording to Highlights, as the form would.
+- `["connect", "<network>"]` signs the channel in to a network, with a made account.
+
 `first-start` is a Bardo never opened, in the look it chooses itself, so its file has `every_look = false` and no evidence with `look` and no `prepare`.
 
 A journey of its own may have `only_in` or `not_in` (the looks of a step, below), for what only one interface style has.
@@ -44,7 +50,7 @@ At most one action, then what it brings about:
 
 | Action | |
 | --- | --- |
-| `click`, `double_click`, `right_click`, `hover` | A target (below). |
+| `click`, `double_click`, `right_click`, `shift_click`, `hover` | A target (below). |
 | `away = [x, y]`, beside a `click` or a `hover` | So far from the middle of the target, right and down: for what is not in the tree, as a link inside a text of the Guide. Only in a file with `first_look = true`, since the text moves with each look. |
 | `fill = { field, text }` | Clicks the field and replaces what it holds. |
 | `type`, `press` | Text for what has the keyboard; keys (`ctrl+k`, `shift+tab`, `f1`). |
@@ -71,7 +77,7 @@ At most one action, then what it brings about:
 | `closed = true` | Bardo ended by itself, with no error |
 | `window` | Windows has the window so: `"maximized"`, `"minimized"`, `"half"` of the screen, `"moved"` since the step began, or its inner size at 100% (`"640x600"`); `"file"` is Windows' own file window open over it, which `choose_file` then answers |
 
-Paths take `{exports}`, `{projects}`, `{documents}`, `{data}`, `{local}` (what stays on this computer: the browsers known), `{work}` (an empty folder for the run) and `{repository}`, `*` in the last piece and `**/` before it.
+Paths take `{exports}`, `{projects}`, `{documents}`, `{data}`, `{local}` (what stays on this computer: the browsers known, the showcase's source videos), `{work}` (an empty folder for the run) and `{repository}`, `*` in the last piece and `**/` before it.
 
 `only_in` and `not_in` keep a step to looks: `light`, `dark`, `terminal`, `contrast`, `bancada`, `palco`, `caderno`, `en-US`, `pt-BR`, `narrow`.
 

@@ -1,0 +1,124 @@
+about = "A clip model picked for a whole video (#607), with one scene on a model of its own. Every answer is a recording."
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"], ["put", "one-scene-its-own-model", "scenes-table"]]
+every_look = false
+cassettes = ["kling-25-first:1", "kling-25-second:1", "kling-25-third:1", "kling-26-own:1"]
+
+[[journey]]
+id = "picked-for-the-video"
+about = "The modes have new totals, the settings say which model is used, and each scene is priced and animated with its own or the video's."
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The probe that never came back", role = "button" }
+until = [{ shows = { starts = "Clips", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open its settings"
+click = { contains = " more: ", role = "button" }
+until = [{ shows = { name = "Close", role = "button" } }]
+
+[[journey.step]]
+do = "Open the modes"
+click = { name = "Mode", role = "combobox" }
+until = [{ shows = { starts = "Economy · ", role = "text" } }]
+evidence = [{ check = "Q607.03" }]
+
+[[journey.step]]
+do = "Leave them"
+press = "escape"
+until = [{ hides = { starts = "Economy · ", role = "text" } }]
+
+[[journey.step]]
+do = "Open the versions"
+click = { name = "3.0", role = "button" }
+until = [{ shows = { starts = "2.5", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Pick 2.5 Turbo"
+click = { starts = "2.5", role = "menuitem" }
+until = [{ shows = { name = "2.5 Turbo", role = "button" } }]
+evidence = [{ check = "Q607.03", expect = [{ shows = { name = "2.5 Turbo", role = "button" } }] }]
+
+[[journey.step]]
+do = "What the mode says"
+only_the_picture = "the mode is scrolled into view"
+hover = { name = "Save", role = "button" }
+evidence = [{ check = "Q607.03" }]
+
+[[journey.step]]
+do = "Open the modes again"
+click = { name = "Mode", role = "combobox" }
+until = [{ shows = { starts = "Economy · ", role = "text" } }]
+evidence = [{ check = "Q607.03" }]
+
+[[journey.step]]
+do = "Leave them"
+press = "escape"
+until = [{ hides = { starts = "Economy · ", role = "text" } }]
+
+[[journey.step]]
+do = "Close the settings"
+press = "escape"
+until = [{ hides = { name = "Close", role = "button" } }]
+
+[[journey.step]]
+do = "Open Clips"
+click = { starts = "Clips", role = "tabitem" }
+until = [{ shows = { starts = "Animate scenes without a clip", role = "button" } }]
+
+[[journey.step]]
+do = "The model and the price of scene 1"
+only_the_picture = "the button is scrolled into view"
+hover = { starts = "Animate · ", role = "button" }
+evidence = [{ check = "Q607.03" }]
+
+[[journey.step]]
+do = "Pick scene 2"
+only_the_picture = "its panel opens"
+click = { starts = "2 ·", role = "listitem" }
+
+[[journey.step]]
+do = "The model and the price of scene 2"
+only_the_picture = "the button is scrolled into view"
+hover = { starts = "Animate · ", role = "button" }
+evidence = [{ check = "Q607.03" }]
+
+[[journey.step]]
+do = "Pick scene 3"
+only_the_picture = "its panel opens"
+click = { starts = "3 ·", role = "listitem" }
+
+[[journey.step]]
+do = "The model and the price of scene 3"
+only_the_picture = "the button is scrolled into view"
+hover = { starts = "Animate · ", role = "button" }
+evidence = [{ check = "Q607.03" }]
+
+[[journey.step]]
+do = "Pick scene 4"
+only_the_picture = "its panel opens"
+click = { starts = "4 ·", role = "listitem" }
+
+[[journey.step]]
+do = "The model and the price of scene 4"
+only_the_picture = "the button is scrolled into view"
+hover = { starts = "Animate · ", role = "button" }
+evidence = [{ check = "Q607.03" }]
+
+[[journey.step]]
+do = "Animate them all"
+click = { starts = "Animate scenes without a clip", role = "button" }
+within = 270
+until = [
+    { query = "SELECT state FROM job WHERE kind = 'scene_clips' ORDER BY rowid DESC LIMIT 1", is = "done" },
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running') AND kind <> 'still_depth'", is = "0" },
+]
+evidence = [{ check = "Q607.03", expect = [{ asked = "kling-25-first", times = 1 }, { asked = "kling-25-second", times = 1 }, { asked = "kling-25-third", times = 1 }, { asked = "kling-26-own", times = 1 }] }]
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem" }
+until = [{ shows = { name = "Kling", role = "group" } }]
+evidence = [{ check = "Q607.03", expect = [{ query = "SELECT group_concat(model || ' ' || n, ', ') FROM (SELECT model, count(*) n FROM cost_record WHERE provider = 'kling' GROUP BY model ORDER BY model)", is = "kling-2.5-turbo/1080p 3, kling-2.6/720p 1" }] }]

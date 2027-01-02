@@ -1,0 +1,802 @@
+about = "A scene's motion guide (#788): who writes it, who checks it and who corrects it, what is sent again after Bardo was closed, and a checker without its key. Every answer is a recording."
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"], ["put", "scenes-for-guides", "scenes-table"]]
+every_look = false
+cassettes = ["guide-checked-by-openai:1", "guide-corrected-by-claude:1", "guide-checked-by-claude:1", "guide-checked-by-gemini:1", "guide-written-by-gemini:1", "guide-checked-by-its-writer:2", "guide-written-before-the-lost-check:1", "guide-check-lost:1", "guide-correction-lost:1"]
+
+[[journey]]
+id = "fits"
+about = "GPT-6.2 Sol checks a guide that Claude wrote and finds that it fits: one request to each."
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The probe that never came back", role = "button" }
+until = [{ shows = { starts = "Clips", pt = "Clipes", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Clips"
+click = { starts = "Clips", pt = "Clipes", role = "tabitem" }
+until = [{ shows = { starts = "1 ·", pt = "1 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick scene 4"
+click = { starts = "4 ·", pt = "4 ·", role = "listitem" }
+until = [{ chosen = { starts = "4 ·", pt = "4 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Who checks, and the prices"
+only_the_picture = "only the price line is looked at"
+hover = { starts = "Make a motion guide", role = "button" }
+evidence = [{ check = "Q788.01" }]
+
+[[journey.step]]
+do = "Make the guide"
+click = { starts = "Make a motion guide", role = "button" }
+within = 120
+until = [
+    { query = "SELECT count(*) FROM job WHERE kind = 'scene_guide' AND state = 'done'", is = "1" },
+    { shows = { name = "Approve guide", role = "button" } },
+]
+
+[[journey.step]]
+do = "The guide that came"
+only_the_picture = "the guide, what was said of it and its buttons are looked at"
+hover = { name = "Approve guide", role = "button" }
+evidence = [{ check = "Q788.01", expect = [{ asked = "guide-checked-by-openai", times = 1 }, { query = "SELECT count(*) FROM cost_record WHERE purpose = 'motion_guide' AND provider = 'claude'", is = "1" }, { query = "SELECT count(*) FROM cost_record WHERE purpose = 'motion_guide' AND provider = 'openai'", is = "1" }, { query = "SELECT count(*) FROM cost_record WHERE purpose = 'motion_guide' AND provider = 'gemini'", is = "0" }] }]
+
+[[journey]]
+id = "corrected"
+about = "GPT-6.2 Sol finds the lens too wide: Claude alone is asked again, and the corrected guide waits with what was said."
+
+[[journey.step]]
+do = "Go somewhere else first"
+click = { name = "Guide", role = "tabitem" }
+until = [{ chosen = { name = "Guide", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Go to the Overview"
+click = { name = "Overview", role = "tabitem" }
+until = [{ shows = { name = "Open video", role = "button" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "Open video", role = "button" }
+until = [{ shows = { starts = "Clips", pt = "Clipes", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Clips"
+click = { starts = "Clips", pt = "Clipes", role = "tabitem" }
+until = [{ shows = { starts = "1 ·", pt = "1 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick scene 4"
+click = { starts = "4 ·", pt = "4 ·", role = "listitem" }
+until = [{ chosen = { starts = "4 ·", pt = "4 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Who checks, and the prices"
+only_the_picture = "only the price line is looked at"
+hover = { starts = "Make the guide again", role = "button" }
+evidence = [{ check = "Q788.01" }]
+
+[[journey.step]]
+do = "Make the guide"
+click = { starts = "Make the guide again", role = "button" }
+within = 120
+until = [
+    { query = "SELECT count(*) FROM job WHERE kind = 'scene_guide' AND state = 'done'", is = "2" },
+    { shows = { name = "Approve guide", role = "button" } },
+]
+
+[[journey.step]]
+do = "The guide that came"
+only_the_picture = "the guide, what was said of it and its buttons are looked at"
+hover = { name = "Approve guide", role = "button" }
+evidence = [{ check = "Q788.01", expect = [{ asked = "guide-corrected-by-claude", times = 1 }, { query = "SELECT count(*) FROM cost_record WHERE purpose = 'motion_guide' AND provider = 'claude'", is = "3" }, { query = "SELECT count(*) FROM cost_record WHERE purpose = 'motion_guide' AND provider = 'openai'", is = "2" }, { query = "SELECT count(*) FROM cost_record WHERE purpose = 'motion_guide' AND provider = 'gemini'", is = "0" }] }]
+
+[[journey.step]]
+do = "The whole sheet"
+only_the_picture = "its pictures are scrolled into view"
+hover = { name = "Play guide", role = "button" }
+evidence = [{ check = "N01.06" }]
+
+[[journey]]
+id = "swapped"
+about = "GPT writes and Claude checks."
+
+[[journey.step]]
+do = "Go somewhere else first"
+click = { name = "Guide", role = "tabitem" }
+until = [{ chosen = { name = "Guide", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Go to the Overview"
+click = { name = "Overview", role = "tabitem" }
+until = [{ shows = { name = "Open video", role = "button" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "Open video", role = "button" }
+until = [{ shows = { starts = "Clips", pt = "Clipes", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Clips"
+click = { starts = "Clips", pt = "Clipes", role = "tabitem" }
+until = [{ shows = { starts = "1 ·", pt = "1 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", role = "tabitem" }
+until = [{ shows = { name = "Who does the work", role = "listitem" } }]
+
+[[journey.step]]
+do = "Who does the work"
+click = { name = "Who does the work", role = "listitem" }
+until = [{ shows = { starts = "AI checks: ", role = "button" } }]
+
+[[journey.step]]
+do = "OpenAI writes"
+click = { name = "OpenAI", within = { name = "Text", role = "group" }, role = "button" }
+until = [{ chosen = { name = "OpenAI", within = { name = "Text", role = "group" }, role = "button" } }]
+
+[[journey.step]]
+do = "Open the models that check"
+click = { starts = "AI checks: ", role = "button" }
+until = [{ shows = { starts = "Claude Opus", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Claude Opus checks"
+click = { starts = "Claude Opus", role = "menuitem" }
+until = [{ shows = { starts = "AI checks: Claude Opus", role = "button" } }]
+
+[[journey.step]]
+do = "Go back to the video"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { starts = "4 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick scene 4"
+click = { starts = "4 ·", pt = "4 ·", role = "listitem" }
+until = [{ chosen = { starts = "4 ·", pt = "4 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Who checks, and the prices"
+only_the_picture = "only the price line is looked at"
+hover = { starts = "Make the guide again", role = "button" }
+evidence = [{ check = "Q788.01" }]
+
+[[journey.step]]
+do = "Make the guide"
+click = { starts = "Make the guide again", role = "button" }
+within = 120
+until = [
+    { query = "SELECT count(*) FROM job WHERE kind = 'scene_guide' AND state = 'done'", is = "3" },
+    { shows = { name = "Approve guide", role = "button" } },
+]
+
+[[journey.step]]
+do = "The guide that came"
+only_the_picture = "the guide, what was said of it and its buttons are looked at"
+hover = { name = "Approve guide", role = "button" }
+evidence = [{ check = "Q788.01", expect = [{ asked = "guide-checked-by-claude", times = 1 }, { query = "SELECT count(*) FROM cost_record WHERE purpose = 'motion_guide' AND provider = 'claude'", is = "4" }, { query = "SELECT count(*) FROM cost_record WHERE purpose = 'motion_guide' AND provider = 'openai'", is = "3" }, { query = "SELECT count(*) FROM cost_record WHERE purpose = 'motion_guide' AND provider = 'gemini'", is = "0" }] }]
+
+[[journey]]
+id = "gemini-checks"
+about = "Claude writes and Gemini checks."
+
+[[journey.step]]
+do = "Go somewhere else first"
+click = { name = "Guide", role = "tabitem" }
+until = [{ chosen = { name = "Guide", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Go to the Overview"
+click = { name = "Overview", role = "tabitem" }
+until = [{ shows = { name = "Open video", role = "button" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "Open video", role = "button" }
+until = [{ shows = { starts = "Clips", pt = "Clipes", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Clips"
+click = { starts = "Clips", pt = "Clipes", role = "tabitem" }
+until = [{ shows = { starts = "1 ·", pt = "1 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", role = "tabitem" }
+until = [{ shows = { name = "Who does the work", role = "listitem" } }]
+
+[[journey.step]]
+do = "Who does the work"
+click = { name = "Who does the work", role = "listitem" }
+until = [{ shows = { starts = "AI checks: ", role = "button" } }]
+
+[[journey.step]]
+do = "Claude writes"
+click = { name = "Claude", within = { name = "Text", role = "group" }, role = "button" }
+until = [{ chosen = { name = "Claude", within = { name = "Text", role = "group" }, role = "button" } }]
+
+[[journey.step]]
+do = "Open the models that check"
+click = { starts = "AI checks: ", role = "button" }
+until = [{ shows = { starts = "Gemini 4 Neon", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Gemini 4 Neon checks"
+click = { starts = "Gemini 4 Neon", role = "menuitem" }
+until = [{ shows = { starts = "AI checks: Gemini 4 Neon", role = "button" } }]
+
+[[journey.step]]
+do = "Go back to the video"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { starts = "4 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick scene 4"
+click = { starts = "4 ·", pt = "4 ·", role = "listitem" }
+until = [{ chosen = { starts = "4 ·", pt = "4 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Who checks, and the prices"
+only_the_picture = "only the price line is looked at"
+hover = { starts = "Make the guide again", role = "button" }
+evidence = [{ check = "Q788.01" }]
+
+[[journey.step]]
+do = "Make the guide"
+click = { starts = "Make the guide again", role = "button" }
+within = 120
+until = [
+    { query = "SELECT count(*) FROM job WHERE kind = 'scene_guide' AND state = 'done'", is = "4" },
+    { shows = { name = "Approve guide", role = "button" } },
+]
+
+[[journey.step]]
+do = "The guide that came"
+only_the_picture = "the guide, what was said of it and its buttons are looked at"
+hover = { name = "Approve guide", role = "button" }
+evidence = [{ check = "Q788.01", expect = [{ asked = "guide-checked-by-gemini", times = 1 }, { query = "SELECT count(*) FROM cost_record WHERE purpose = 'motion_guide' AND provider = 'claude'", is = "5" }, { query = "SELECT count(*) FROM cost_record WHERE purpose = 'motion_guide' AND provider = 'openai'", is = "3" }, { query = "SELECT count(*) FROM cost_record WHERE purpose = 'motion_guide' AND provider = 'gemini'", is = "1" }] }]
+
+[[journey]]
+id = "gemini-writes"
+about = "Gemini writes and Claude checks."
+
+[[journey.step]]
+do = "Go somewhere else first"
+click = { name = "Guide", role = "tabitem" }
+until = [{ chosen = { name = "Guide", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Go to the Overview"
+click = { name = "Overview", role = "tabitem" }
+until = [{ shows = { name = "Open video", role = "button" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "Open video", role = "button" }
+until = [{ shows = { starts = "Clips", pt = "Clipes", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Clips"
+click = { starts = "Clips", pt = "Clipes", role = "tabitem" }
+until = [{ shows = { starts = "1 ·", pt = "1 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", role = "tabitem" }
+until = [{ shows = { name = "Who does the work", role = "listitem" } }]
+
+[[journey.step]]
+do = "Who does the work"
+click = { name = "Who does the work", role = "listitem" }
+until = [{ shows = { starts = "AI checks: ", role = "button" } }]
+
+[[journey.step]]
+do = "Gemini writes"
+click = { name = "Gemini", within = { name = "Text", role = "group" }, role = "button" }
+until = [{ chosen = { name = "Gemini", within = { name = "Text", role = "group" }, role = "button" } }]
+
+[[journey.step]]
+do = "Open the models that check"
+click = { starts = "AI checks: ", role = "button" }
+until = [{ shows = { starts = "Claude Opus", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Claude Opus checks"
+click = { starts = "Claude Opus", role = "menuitem" }
+until = [{ shows = { starts = "AI checks: Claude Opus", role = "button" } }]
+
+[[journey.step]]
+do = "Go back to the video"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { starts = "4 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick scene 4"
+click = { starts = "4 ·", pt = "4 ·", role = "listitem" }
+until = [{ chosen = { starts = "4 ·", pt = "4 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Who checks, and the prices"
+only_the_picture = "only the price line is looked at"
+hover = { starts = "Make the guide again", role = "button" }
+evidence = [{ check = "Q788.01" }]
+
+[[journey.step]]
+do = "Make the guide"
+click = { starts = "Make the guide again", role = "button" }
+within = 120
+until = [
+    { query = "SELECT count(*) FROM job WHERE kind = 'scene_guide' AND state = 'done'", is = "5" },
+    { shows = { name = "Approve guide", role = "button" } },
+]
+
+[[journey.step]]
+do = "The guide that came"
+only_the_picture = "the guide, what was said of it and its buttons are looked at"
+hover = { name = "Approve guide", role = "button" }
+evidence = [{ check = "Q788.01", expect = [{ asked = "guide-written-by-gemini", times = 1 }, { query = "SELECT count(*) FROM cost_record WHERE purpose = 'motion_guide' AND provider = 'claude'", is = "6" }, { query = "SELECT count(*) FROM cost_record WHERE purpose = 'motion_guide' AND provider = 'openai'", is = "3" }, { query = "SELECT count(*) FROM cost_record WHERE purpose = 'motion_guide' AND provider = 'gemini'", is = "2" }] }]
+
+[[journey]]
+id = "same-as-the-writer"
+about = "Claude writes and checks, by *Same as the writer* and then by its own name: one price, two requests, and the check brings the corrected guide."
+
+[[journey.step]]
+do = "Go somewhere else first"
+click = { name = "Guide", role = "tabitem" }
+until = [{ chosen = { name = "Guide", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Go to the Overview"
+click = { name = "Overview", role = "tabitem" }
+until = [{ shows = { name = "Open video", role = "button" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "Open video", role = "button" }
+until = [{ shows = { starts = "Clips", pt = "Clipes", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Clips"
+click = { starts = "Clips", pt = "Clipes", role = "tabitem" }
+until = [{ shows = { starts = "1 ·", pt = "1 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", role = "tabitem" }
+until = [{ shows = { name = "Who does the work", role = "listitem" } }]
+
+[[journey.step]]
+do = "Who does the work"
+click = { name = "Who does the work", role = "listitem" }
+until = [{ shows = { starts = "AI checks: ", role = "button" } }]
+
+[[journey.step]]
+do = "Claude writes"
+click = { name = "Claude", within = { name = "Text", role = "group" }, role = "button" }
+until = [{ chosen = { name = "Claude", within = { name = "Text", role = "group" }, role = "button" } }]
+
+[[journey.step]]
+do = "Open the models that check"
+click = { starts = "AI checks: ", role = "button" }
+until = [{ shows = { starts = "Same as the writer", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Same as the writer checks"
+click = { starts = "Same as the writer", role = "menuitem" }
+until = [{ shows = { starts = "AI checks: Same as the writer", role = "button" } }]
+
+[[journey.step]]
+do = "Go back to the video"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { starts = "4 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick scene 4"
+click = { starts = "4 ·", pt = "4 ·", role = "listitem" }
+until = [{ chosen = { starts = "4 ·", pt = "4 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Who checks, and the prices"
+only_the_picture = "only the price line is looked at"
+hover = { starts = "Make the guide again", role = "button" }
+evidence = [{ check = "Q788.02" }]
+
+[[journey.step]]
+do = "Make the guide"
+click = { starts = "Make the guide again", role = "button" }
+within = 120
+until = [
+    { query = "SELECT count(*) FROM job WHERE kind = 'scene_guide' AND state = 'done'", is = "6" },
+    { shows = { name = "Approve guide", role = "button" } },
+]
+
+[[journey.step]]
+do = "The guide that came"
+only_the_picture = "the guide, what was said of it and its buttons are looked at"
+hover = { name = "Approve guide", role = "button" }
+evidence = [{ check = "Q788.02", expect = [{ asked = "guide-checked-by-its-writer", times = 1 }, { query = "SELECT count(*) FROM cost_record WHERE purpose = 'motion_guide' AND provider = 'claude'", is = "8" }, { query = "SELECT count(*) FROM cost_record WHERE purpose = 'motion_guide' AND provider = 'openai'", is = "3" }, { query = "SELECT count(*) FROM cost_record WHERE purpose = 'motion_guide' AND provider = 'gemini'", is = "2" }] }]
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", role = "tabitem" }
+until = [{ shows = { starts = "AI checks: ", role = "button" } }]
+
+[[journey.step]]
+do = "Open the models that check"
+click = { starts = "AI checks: ", role = "button" }
+until = [{ shows = { starts = "Claude Opus", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Claude Opus checks"
+click = { starts = "Claude Opus", role = "menuitem" }
+until = [{ shows = { starts = "AI checks: Claude Opus", role = "button" } }]
+
+[[journey.step]]
+do = "Go back to the video"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { starts = "4 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Who checks, and the prices"
+only_the_picture = "only the price line is looked at"
+hover = { starts = "Make the guide again", role = "button" }
+evidence = [{ check = "Q788.02" }]
+
+[[journey.step]]
+do = "Make the guide"
+click = { starts = "Make the guide again", role = "button" }
+within = 120
+until = [
+    { query = "SELECT count(*) FROM job WHERE kind = 'scene_guide' AND state = 'done'", is = "7" },
+    { shows = { name = "Approve guide", role = "button" } },
+]
+
+[[journey.step]]
+do = "The guide that came"
+only_the_picture = "the guide, what was said of it and its buttons are looked at"
+hover = { name = "Approve guide", role = "button" }
+evidence = [{ check = "Q788.02", expect = [{ asked = "guide-checked-by-its-writer", times = 2 }, { query = "SELECT count(*) FROM cost_record WHERE purpose = 'motion_guide' AND provider = 'claude'", is = "10" }, { query = "SELECT count(*) FROM cost_record WHERE purpose = 'motion_guide' AND provider = 'openai'", is = "3" }, { query = "SELECT count(*) FROM cost_record WHERE purpose = 'motion_guide' AND provider = 'gemini'", is = "2" }] }]
+
+[[journey]]
+id = "closed-while-checked"
+about = "Bardo is closed while GPT checks: its answer is lost, and running the job again sends the check alone."
+
+[[journey.step]]
+do = "Go somewhere else first"
+click = { name = "Guide", role = "tabitem" }
+until = [{ chosen = { name = "Guide", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Go to the Overview"
+click = { name = "Overview", role = "tabitem" }
+until = [{ shows = { name = "Open video", role = "button" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "Open video", role = "button" }
+until = [{ shows = { starts = "Clips", pt = "Clipes", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Clips"
+click = { starts = "Clips", pt = "Clipes", role = "tabitem" }
+until = [{ shows = { starts = "1 ·", pt = "1 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", role = "tabitem" }
+until = [{ shows = { name = "Who does the work", role = "listitem" } }]
+
+[[journey.step]]
+do = "Who does the work"
+click = { name = "Who does the work", role = "listitem" }
+until = [{ shows = { starts = "AI checks: ", role = "button" } }]
+
+[[journey.step]]
+do = "Open the models that check"
+click = { starts = "AI checks: ", role = "button" }
+until = [{ shows = { starts = "GPT-6.2 Sol", role = "menuitem" } }]
+
+[[journey.step]]
+do = "GPT-6.2 Sol checks"
+click = { starts = "GPT-6.2 Sol", role = "menuitem" }
+until = [{ shows = { starts = "AI checks: GPT-6.2 Sol", role = "button" } }]
+
+[[journey.step]]
+do = "Go back to the video"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { starts = "4 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick scene 4"
+click = { starts = "4 ·", pt = "4 ·", role = "listitem" }
+until = [{ chosen = { starts = "4 ·", pt = "4 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Make the guide"
+click = { starts = "Make the guide again", role = "button" }
+within = 60
+until = [
+    { query = "SELECT count(*) FROM cost_record WHERE purpose = 'motion_guide' AND provider = 'claude'", is = "11" },
+    { asked = "guide-check-lost", times = 1 },
+]
+
+[[journey.step]]
+do = "Open Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ shows = { name = "Tour this panel", role = "button" } }]
+
+[[journey.step]]
+do = "The power goes"
+bardo = "kill"
+until = [{ closed = true }]
+
+[[journey.step]]
+do = "Open it again"
+bardo = "open"
+until = [{ shows = { name = "Open video", role = "button" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "Open video", role = "button" }
+until = [{ shows = { starts = "Clips", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Clips"
+click = { starts = "Clips", role = "tabitem" }
+until = [{ shows = { starts = "4 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ shows = { name = "Tour this panel", role = "button" } }]
+
+[[journey.step]]
+do = "Its answer was lost"
+within = 180
+until = [{ shows = { name = "Retry", role = "button" } }]
+evidence = [{ check = "Q788.03", expect = [{ query = "SELECT count(*) FROM cost_record WHERE purpose = 'motion_guide' AND provider = 'claude'", is = "11" }, { query = "SELECT count(*) FROM cost_record WHERE purpose = 'motion_guide' AND provider = 'openai'", is = "4" }, { query = "SELECT count(*) FROM cost_record WHERE purpose = 'motion_guide' AND provider = 'gemini'", is = "2" }] }]
+
+[[journey.step]]
+do = "Run the job again"
+click = { name = "Retry", role = "button" }
+within = 180
+until = [{ query = "SELECT count(*) FROM job WHERE kind = 'scene_guide' AND state = 'done'", is = "8" }]
+evidence = [{ check = "Q788.03", expect = [{ asked = "guide-check-lost", times = 1 }, { query = "SELECT count(*) FROM cost_record WHERE purpose = 'motion_guide' AND provider = 'claude'", is = "11" }, { query = "SELECT count(*) FROM cost_record WHERE purpose = 'motion_guide' AND provider = 'openai'", is = "5" }, { query = "SELECT count(*) FROM cost_record WHERE purpose = 'motion_guide' AND provider = 'gemini'", is = "2" }] }]
+
+[[journey.step]]
+do = "Close Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ hides = { name = "Tour this panel", role = "button" } }]
+
+[[journey.step]]
+do = "Pick scene 3"
+click = { starts = "3 ·", pt = "3 ·", role = "listitem" }
+until = [{ chosen = { starts = "3 ·", pt = "3 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick scene 4"
+click = { starts = "4 ·", pt = "4 ·", role = "listitem" }
+until = [{ chosen = { starts = "4 ·", pt = "4 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "The guide that came"
+only_the_picture = "the guide and what was said of it are looked at"
+hover = { name = "Approve guide", role = "button" }
+evidence = [{ check = "Q788.03" }]
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem" }
+until = [{ shows = { name = "Rates", role = "tabitem" } }]
+evidence = [{ check = "Q788.03", expect = [{ query = "SELECT count(*) FROM cost_record WHERE purpose = 'motion_guide' AND provider = 'claude'", is = "11" }, { query = "SELECT count(*) FROM cost_record WHERE purpose = 'motion_guide' AND provider = 'openai'", is = "5" }, { query = "SELECT count(*) FROM cost_record WHERE purpose = 'motion_guide' AND provider = 'gemini'", is = "2" }] }]
+
+[[journey]]
+id = "closed-while-corrected"
+about = "Bardo is closed while Claude corrects the guide, with another model picked to check meanwhile: running the job again sends only the correction, to Claude."
+
+[[journey.step]]
+do = "Go somewhere else first"
+click = { name = "Guide", role = "tabitem" }
+until = [{ chosen = { name = "Guide", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Go to the Overview"
+click = { name = "Overview", role = "tabitem" }
+until = [{ shows = { name = "Open video", role = "button" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "Open video", role = "button" }
+until = [{ shows = { starts = "Clips", pt = "Clipes", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Clips"
+click = { starts = "Clips", pt = "Clipes", role = "tabitem" }
+until = [{ shows = { starts = "1 ·", pt = "1 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick scene 4"
+click = { starts = "4 ·", pt = "4 ·", role = "listitem" }
+until = [{ chosen = { starts = "4 ·", pt = "4 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Make the guide"
+click = { starts = "Make the guide again", role = "button" }
+within = 60
+until = [{ query = "SELECT count(*) FROM cost_record WHERE purpose = 'motion_guide' AND provider = 'openai'", is = "6" }]
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", role = "tabitem" }
+until = [{ shows = { name = "Who does the work", role = "listitem" } }]
+
+[[journey.step]]
+do = "Who does the work"
+click = { name = "Who does the work", role = "listitem" }
+until = [{ shows = { starts = "AI checks: ", role = "button" } }]
+
+[[journey.step]]
+do = "Open the models that check"
+click = { starts = "AI checks: ", role = "button" }
+until = [{ shows = { starts = "Gemini 4 Neon", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Gemini 4 Neon checks"
+click = { starts = "Gemini 4 Neon", role = "menuitem" }
+until = [{ shows = { starts = "AI checks: Gemini 4 Neon", role = "button" } }]
+
+[[journey.step]]
+do = "The power goes"
+bardo = "kill"
+until = [{ closed = true }]
+
+[[journey.step]]
+do = "Open it again"
+bardo = "open"
+until = [{ shows = { name = "Open video", role = "button" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "Open video", role = "button" }
+until = [{ shows = { starts = "Clips", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Clips"
+click = { starts = "Clips", role = "tabitem" }
+until = [{ shows = { starts = "4 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ shows = { name = "Tour this panel", role = "button" } }]
+
+[[journey.step]]
+do = "Its answer was lost"
+within = 180
+until = [{ shows = { name = "Retry", role = "button" } }]
+evidence = [{ check = "Q788.03", expect = [{ query = "SELECT count(*) FROM cost_record WHERE purpose = 'motion_guide' AND provider = 'claude'", is = "13" }, { query = "SELECT count(*) FROM cost_record WHERE purpose = 'motion_guide' AND provider = 'openai'", is = "6" }, { query = "SELECT count(*) FROM cost_record WHERE purpose = 'motion_guide' AND provider = 'gemini'", is = "2" }] }]
+
+[[journey.step]]
+do = "Run the job again"
+click = { name = "Retry", role = "button" }
+within = 180
+until = [{ query = "SELECT count(*) FROM job WHERE kind = 'scene_guide' AND state = 'done'", is = "9" }]
+evidence = [{ check = "Q788.03", expect = [{ asked = "guide-correction-lost", times = 1 }, { query = "SELECT count(*) FROM cost_record WHERE purpose = 'motion_guide' AND provider = 'claude'", is = "14" }, { query = "SELECT count(*) FROM cost_record WHERE purpose = 'motion_guide' AND provider = 'openai'", is = "6" }, { query = "SELECT count(*) FROM cost_record WHERE purpose = 'motion_guide' AND provider = 'gemini'", is = "2" }] }]
+
+[[journey.step]]
+do = "Close Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ hides = { name = "Tour this panel", role = "button" } }]
+
+[[journey.step]]
+do = "Pick scene 3"
+click = { starts = "3 ·", pt = "3 ·", role = "listitem" }
+until = [{ chosen = { starts = "3 ·", pt = "3 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick scene 4"
+click = { starts = "4 ·", pt = "4 ·", role = "listitem" }
+until = [{ chosen = { starts = "4 ·", pt = "4 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "The guide that came"
+only_the_picture = "the guide and what was said of it are looked at"
+hover = { name = "Approve guide", role = "button" }
+evidence = [{ check = "Q788.03" }]
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem" }
+until = [{ shows = { name = "Rates", role = "tabitem" } }]
+evidence = [{ check = "Q788.03", expect = [{ query = "SELECT count(*) FROM cost_record WHERE purpose = 'motion_guide' AND provider = 'claude'", is = "14" }, { query = "SELECT count(*) FROM cost_record WHERE purpose = 'motion_guide' AND provider = 'openai'", is = "6" }, { query = "SELECT count(*) FROM cost_record WHERE purpose = 'motion_guide' AND provider = 'gemini'", is = "2" }] }]
+
+[[journey]]
+id = "no-key-to-check"
+about = "The key of the model that checks is removed: the scene says so under its own button, nothing is sent, and another model clears it."
+
+[[journey.step]]
+do = "Go somewhere else first"
+click = { name = "Guide", role = "tabitem" }
+until = [{ chosen = { name = "Guide", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Go to the Overview"
+click = { name = "Overview", role = "tabitem" }
+until = [{ shows = { name = "Open video", role = "button" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "Open video", role = "button" }
+until = [{ shows = { starts = "Clips", pt = "Clipes", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Clips"
+click = { starts = "Clips", pt = "Clipes", role = "tabitem" }
+until = [{ shows = { starts = "1 ·", pt = "1 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick scene 4"
+click = { starts = "4 ·", pt = "4 ·", role = "listitem" }
+until = [{ chosen = { starts = "4 ·", pt = "4 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", role = "tabitem" }
+until = [{ shows = { name = "Who does the work", role = "listitem" } }]
+
+[[journey.step]]
+do = "Change Google's key"
+click = { name = "Change: Gemini", role = "button" }
+until = [{ shows = { name = "Remove", role = "button" } }]
+
+[[journey.step]]
+do = "Remove it"
+click = { name = "Remove", role = "button" }
+until = [{ hides = { name = "Remove", role = "button" } }]
+
+[[journey.step]]
+do = "Go back to the video"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { starts = "4 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Make the guide"
+only_the_picture = "what the button says of the key"
+click = { starts = "Make the guide again", role = "button" }
+evidence = [{ check = "Q788.04", expect = [{ query = "SELECT count(*) FROM cost_record WHERE purpose = 'motion_guide' AND provider = 'claude'", is = "14" }, { query = "SELECT count(*) FROM cost_record WHERE purpose = 'motion_guide' AND provider = 'openai'", is = "6" }, { query = "SELECT count(*) FROM cost_record WHERE purpose = 'motion_guide' AND provider = 'gemini'", is = "2" }] }]
+
+[[journey.step]]
+do = "Open Settings again"
+click = { name = "Settings", role = "tabitem" }
+until = [{ shows = { name = "Who does the work", role = "listitem" } }]
+
+[[journey.step]]
+do = "Who does the work"
+click = { name = "Who does the work", role = "listitem" }
+until = [{ shows = { starts = "AI checks: ", role = "button" } }]
+
+[[journey.step]]
+do = "Open the models that check"
+click = { starts = "AI checks: ", role = "button" }
+until = [{ shows = { starts = "Claude Opus 5.6", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Claude checks"
+click = { starts = "Claude Opus 5.6", role = "menuitem" }
+until = [{ shows = { starts = "AI checks: Claude Opus 5.6", role = "button" } }]
+
+[[journey.step]]
+do = "Go back to the video"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { starts = "4 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Nothing is missing any more"
+only_the_picture = "the scene is in view"
+hover = { starts = "Make the guide again", role = "button" }
+evidence = [{ check = "Q788.04", expect = [{ query = "SELECT count(*) FROM cost_record WHERE purpose = 'motion_guide' AND provider = 'claude'", is = "14" }, { query = "SELECT count(*) FROM cost_record WHERE purpose = 'motion_guide' AND provider = 'openai'", is = "6" }, { query = "SELECT count(*) FROM cost_record WHERE purpose = 'motion_guide' AND provider = 'gemini'", is = "2" }] }]

@@ -1,0 +1,211 @@
+about = "Clips by Higgsfield: Bardo closed while two are being made, and a model whose rate it does not know. Every answer is a recording."
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"], ["put", "clips-higgsfield", "scenes-table"]]
+every_look = false
+cassettes = ["higgsfield-picture-upload", "higgsfield-clip-estimate", "higgsfield-clip-held:1", "higgsfield-clip-held-second:1", "higgsfield-clip-wan:1", "higgsfield-estimate-wan"]
+
+[[journey]]
+id = "closed-while-made"
+about = "Two clips are being made when the power goes: after opening they arrive, with one request each."
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The probe that never came back", role = "button" }
+until = [{ shows = { starts = "Clips", pt = "Clipes", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Clips"
+click = { starts = "Clips", pt = "Clipes", role = "tabitem" }
+until = [{ shows = { starts = "1 ·", pt = "1 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Animate what is missing"
+click = { starts = "Animate scenes without a clip", role = "button" }
+within = 90
+until = [{ asked = "higgsfield-clip-held" }, { asked = "higgsfield-clip-held-second" }]
+evidence = [{ check = "S3.31", expect = [{ query = "SELECT state FROM job WHERE kind = 'scene_clips' ORDER BY rowid DESC LIMIT 1", is = "running" }] }]
+
+[[journey.step]]
+do = "The power goes"
+bardo = "kill"
+until = [{ closed = true }]
+
+[[journey.step]]
+do = "Open it again"
+bardo = "open"
+within = 270
+until = [{ query = "SELECT count(*) FROM scene_clip WHERE slot = 'pending'", is = "2" }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "Open video", role = "button" }
+until = [{ shows = { starts = "Clips", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Clips"
+click = { starts = "Clips", role = "tabitem" }
+until = [{ shows = { starts = "1 ·", role = "listitem" } }]
+evidence = [{ check = "S3.31", expect = [{ asked = "higgsfield-clip-held", times = 1 }, { asked = "higgsfield-clip-held-second", times = 1 }, { query = "SELECT count(*) FROM scene_clip WHERE slot = 'pending'", is = "2" }] }]
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem" }
+until = [{ shows = { name = "Higgsfield", role = "group" } }]
+evidence = [{ check = "S3.31", expect = [{ query = "SELECT count(*) FROM cost_record WHERE provider = 'higgsfield' AND amount_micros > 0", is = "2" }] }]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+until = [{ closed = true }]
+
+[[journey.step]]
+do = "A scene goes to Hailuo 2.3"
+harness = ["put", "clips-hailuo"]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+until = [{ shows = { name = "Videos", role = "tabitem" } }]
+
+[[journey]]
+id = "no-rate"
+about = "Three models have no rate; the clip of one of them is made, and its reported cost is recorded."
+
+[[journey.step]]
+do = "Go somewhere else first"
+click = { name = "Guide", role = "tabitem" }
+until = [{ chosen = { name = "Guide", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Go to the Overview"
+click = { name = "Overview", role = "tabitem" }
+until = [{ shows = { name = "Open video", role = "button" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "Open video", role = "button" }
+until = [{ shows = { starts = "Clips", pt = "Clipes", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Clips"
+click = { starts = "Clips", pt = "Clipes", role = "tabitem" }
+until = [{ shows = { starts = "1 ·", pt = "1 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick scene 3"
+click = { starts = "3 ·", pt = "3 ·", role = "listitem" }
+until = [{ chosen = { starts = "3 ·", pt = "3 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick scene 2"
+click = { starts = "2 ·", pt = "2 ·", role = "listitem" }
+until = [{ chosen = { starts = "2 ·", pt = "2 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "The price of Seedance 2.0"
+only_the_picture = "the button is scrolled into view"
+hover = { starts = "Animate again", role = "button" }
+evidence = [{ check = "S7.21" }]
+
+[[journey.step]]
+do = "Pick scene 3"
+click = { starts = "3 ·", pt = "3 ·", role = "listitem" }
+until = [{ chosen = { starts = "3 ·", pt = "3 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "The price of Hailuo 2.3"
+only_the_picture = "the pointer is on its model"
+hover = { name = "Hailuo", role = "button" }
+evidence = [{ check = "S7.21" }]
+
+[[journey.step]]
+do = "Pick scene 4"
+click = { starts = "4 ·", pt = "4 ·", role = "listitem" }
+until = [{ chosen = { starts = "4 ·", pt = "4 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "The price of Wan 2.6"
+only_the_picture = "the button is scrolled into view"
+hover = { starts = "Animate again", role = "button" }
+evidence = [{ check = "S7.21" }]
+
+[[journey.step]]
+do = "Make it"
+click = { starts = "Animate again", role = "button" }
+until = [{ shows = { name = "Continue anyway", role = "button" } }]
+evidence = [{ check = "S7.21" }]
+
+[[journey.step]]
+do = "Go on"
+click = { name = "Continue anyway", role = "button" }
+within = 120
+until = [{ shows = { name = "Use new clip", role = "button" } }]
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem" }
+until = [{ shows = { name = "Higgsfield", role = "group" } }]
+evidence = [{ check = "S7.21", expect = [{ asked = "higgsfield-clip-wan", times = 1 }] }]
+
+[[journey.step]]
+do = "Open the rates"
+click = { name = "Rates", role = "tabitem" }
+until = [{ shows = { name = "Add rate", role = "button" } }]
+
+[[journey.step]]
+do = "Scroll to the form"
+only_the_picture = "the long list goes by"
+hover = { name = "Model", role = "edit" }
+
+[[journey.step]]
+do = "All of the form"
+only_the_picture = "the form is in view"
+hover = { name = "Add rate", role = "button" }
+
+[[journey.step]]
+do = "For Higgsfield"
+click = { name = "Higgsfield", within = { name = "Provider", role = "group" }, role = "button" }
+until = [{ chosen = { name = "Higgsfield", within = { name = "Provider", role = "group" }, role = "button" } }]
+
+[[journey.step]]
+do = "By the second of video"
+click = { name = "Video seconds", within = { name = "Meter", role = "group" }, role = "button" }
+until = [{ chosen = { name = "Video seconds", within = { name = "Meter", role = "group" }, role = "button" } }]
+
+[[journey.step]]
+do = "The model's id"
+only_the_picture = "a field's text is not read on every system"
+fill = { field = { name = "Model", role = "edit" }, text = "bytedance/seedance-2.0/image-to-video" }
+
+[[journey.step]]
+do = "Its price"
+only_the_picture = "a field's text is not read on every system"
+fill = { field = { name = "Price (US$) (per second of video)", role = "edit" }, text = "0.05" }
+
+[[journey.step]]
+do = "Add it"
+click = { name = "Add rate", role = "button" }
+until = [{ query = "SELECT count(*) FROM rate WHERE model LIKE 'bytedance/seedance-2.0%' AND provider = 'higgsfield'", is = "1" }]
+evidence = [{ check = "S7.21" }]
+
+[[journey.step]]
+do = "Go back to the video"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { starts = "1 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick scene 3"
+click = { starts = "3 ·", pt = "3 ·", role = "listitem" }
+until = [{ chosen = { starts = "3 ·", pt = "3 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick scene 2"
+click = { starts = "2 ·", pt = "2 ·", role = "listitem" }
+until = [{ chosen = { starts = "2 ·", pt = "2 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Seedance 2.0 has a price now"
+only_the_picture = "the button is scrolled into view"
+hover = { starts = "Animate again", role = "button" }
+evidence = [{ check = "S7.21", expect = [{ shows = { name = "Animate again · about $0.25", role = "button" } }] }]

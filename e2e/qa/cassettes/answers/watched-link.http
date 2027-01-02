@@ -1,0 +1,42 @@
+HTTP/2 200
+content-type: application/json; charset=UTF-8
+server: scaffolding on HTTPServer2
+
+{
+ "candidates": [
+  {
+   "content": {
+    "parts": [
+     {
+      "text": "{\"moments\": [{\"start_second\": 62, \"end_second\": 94, \"title\": \"The elephants turn around\", \"opening_line\": \"Here it comes\", \"reason\": \"Both turn to the camera at once.\", \"kind\": \"reaction\"}, {\"start_second\": 1210, \"end_second\": 1245, \"title\": \"The gate opens by itself\", \"opening_line\": \"Nobody touched it\", \"reason\": \"The gate swings and everybody runs.\", \"kind\": \"action\"}, {\"start_second\": 2900, \"end_second\": 2935, \"title\": \"The last lap\", \"opening_line\": \"One more\", \"reason\": \"It overtakes two in one turn.\", \"kind\": \"action\"}]}"
+     }
+    ],
+    "role": "model"
+   },
+   "finishReason": "STOP",
+   "index": 0
+  }
+ ],
+ "usageMetadata": {
+  "promptTokenCount": 175302,
+  "candidatesTokenCount": 268,
+  "totalTokenCount": 177410,
+  "promptTokensDetails": [
+   {
+    "modality": "TEXT",
+    "tokenCount": 702
+   },
+   {
+    "modality": "VIDEO",
+    "tokenCount": 117000
+   },
+   {
+    "modality": "AUDIO",
+    "tokenCount": 57600
+   }
+  ],
+  "thoughtsTokenCount": 1840
+ },
+ "modelVersion": "gemini-helium",
+ "responseId": "m1"
+}

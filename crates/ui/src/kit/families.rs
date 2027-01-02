@@ -1605,8 +1605,20 @@ impl RenderOnce for Paid {
                 .max_w_full()
                 .gap_1()
                 .items_start()
-                .child(div().flex().min_w_0().child(button))
-                .child(h_flex().flex_none().h(look(cx).tokens.control).child(mark))
+                .child(
+                    div()
+                        .flex()
+                        .min_w_0()
+                        .child(button)
+                        .debug_selector(|| "marked-button".to_owned()),
+                )
+                .child(
+                    h_flex()
+                        .flex_none()
+                        .h(look(cx).tokens.control)
+                        .child(mark)
+                        .debug_selector(|| "paid-mark".to_owned()),
+                )
                 .into_any_element(),
             None => button,
         };
