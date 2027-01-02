@@ -37,6 +37,7 @@ use rusqlite::{Connection, OptionalExtension, params, params_from_iter};
 use uuid::Uuid;
 
 use crate::backup::{MediaFile, copy_whole, walk};
+use crate::steady::SteadyFile;
 use crate::{Database, SCHEMA_VERSION, migrations, sharing, to_unix_millis};
 
 /// The manifest's name in a package. It goes first.
@@ -1509,7 +1510,7 @@ impl LocalPackages {
         };
 
         use zip::write::SimpleFileOptions;
-        let mut zip = zip::ZipWriter::new(BufWriter::new(File::create(part)?));
+        let mut zip = zip::ZipWriter::new(BufWriter::new(SteadyFile::create(part)?));
         let deflated =
             SimpleFileOptions::default().compression_method(zip::CompressionMethod::Deflated);
         // Media is compressed already: stored, it costs no time.
@@ -1596,7 +1597,7 @@ impl LocalPackages {
             if let Some(parent) = target.parent() {
                 fs::create_dir_all(parent)?;
             }
-            let mut out = BufWriter::new(File::create(&target)?);
+            let mut out = BufWriter::new(SteadyFile::create(&target)?);
             copier.copy(&mut entry, &mut out)?;
             out.flush()?;
         }
@@ -1688,7 +1689,7 @@ impl ProjectPackages for LocalPackages {
                     zip::result::ZipError::FileNotFound => PackageError::NotAPackage,
                     other => zip_error(other),
                 })?;
-            let mut out = BufWriter::new(File::create(&scratch.0)?);
+            let mut out = BufWriter::new(SteadyFile::create(&scratch.0)?);
             io::copy(&mut entry, &mut out)?;
             out.flush()?;
         }
@@ -1863,7 +1864,7 @@ impl ProjectPackages for LocalPackages {
 /// name carries an id that changed; the bytes are copied as they are.
 fn rename_ids_in_zip(from: &Path, to: &Path, plan: &Plan) -> Result<(), PackageError> {
     let mut archive = zip::ZipArchive::new(BufReader::new(File::open(from)?)).map_err(zip_error)?;
-    let mut out = zip::ZipWriter::new(BufWriter::new(File::create(to)?));
+    let mut out = zip::ZipWriter::new(BufWriter::new(SteadyFile::create(to)?));
     for index in 0..archive.len() {
         let entry = archive.by_index_raw(index).map_err(zip_error)?;
         let name = entry.name().map_err(zip_error)?.into_owned();

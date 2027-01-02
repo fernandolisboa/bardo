@@ -79,12 +79,10 @@ sealed class Tree : IDisposable
         || (error is System.ComponentModel.Win32Exception && error.Message.Contains("0x800705B4"));
 
     /// Every element in the window now, in the tree's order. A Bardo that is
-    /// busy drawing may not answer the first request in time, and one that
-    /// saves while a large file is written waits for the disk, half a minute on
-    /// a runner.
+    /// busy drawing may not answer the first request in time.
     public List<Node> All()
     {
-        var until = DateTime.UtcNow.AddSeconds(60);
+        var until = DateTime.UtcNow.AddSeconds(15);
         while (true)
         {
             try { return Once(); }

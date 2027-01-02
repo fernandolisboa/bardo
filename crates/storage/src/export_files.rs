@@ -10,6 +10,8 @@ use std::sync::Mutex;
 
 use bardo_domain::{ExportFiles, FrameShape, Network, ProjectFileError};
 
+use crate::steady::SteadyFile;
+
 /// `Videos\Bardo` (the platform's videos folder), else `Documents\Bardo`,
 /// else the home folder's.
 pub fn default_exports_dir() -> PathBuf {
@@ -86,10 +88,10 @@ impl LocalExportFiles {
 fn write_through(
     folder: &Path,
     name: &str,
-    fill: impl FnOnce(&mut std::fs::File) -> std::io::Result<()>,
+    fill: impl FnOnce(&mut SteadyFile) -> std::io::Result<()>,
 ) -> Result<(), ProjectFileError> {
     let partial = folder.join(format!("{name}.partial"));
-    let written = std::fs::File::create(&partial)
+    let written = SteadyFile::create(&partial)
         .and_then(|mut file| {
             fill(&mut file)?;
             file.sync_all()
@@ -115,7 +117,7 @@ impl ExportFiles for LocalExportFiles {
         let name = checked(name)?;
         let folder = self.ensure(package, network, name)?;
         let partial = folder.join(format!("{name}.partial"));
-        let written = std::fs::File::create(&partial)
+        let written = SteadyFile::create(&partial)
             .and_then(|mut file| {
                 file.write_all(bytes)?;
                 file.sync_all()
@@ -139,7 +141,7 @@ impl ExportFiles for LocalExportFiles {
         // Copied beside it, then renamed over the name: as project files
         // copy in.
         let partial = folder.join(format!("{name}.partial"));
-        let copied = std::fs::File::create(&partial)
+        let copied = SteadyFile::create(&partial)
             .and_then(|mut copy| {
                 std::io::copy(source, &mut copy)?;
                 copy.sync_all()
