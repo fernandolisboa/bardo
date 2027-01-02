@@ -1,0 +1,371 @@
+about = "Twelve places in a window of 640 x 600, top and further down, in every look"
+seed = "showcase"
+window = { width = 640, height = 600 }
+prepare = [["save-keys", "app"]]
+minutes = 14
+
+[[journey]]
+id = "narrow-places-pages"
+about = "Opens the pages of the project"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Templates”"
+type = "Templates"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Templates" }, { shows = { name = "Templates", pt = "Modelos de prompt", nth = 1, role = "text" } }]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Modelos”"
+type = "Modelos"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Modelos" }, { shows = { name = "Templates", pt = "Modelos de prompt", nth = 1, role = "text" } }]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Go to Templates"
+click = { name = "Templates", pt = "Modelos de prompt", nth = 1, role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+evidence = [{ check = "Q849.01", look = true }]
+
+[[journey.step]]
+do = "Roll Templates down"
+wheel = { over = { role = "window", at = [0.985, 0.7] }, notches = -4 }
+only_the_picture = "the page rolls"
+evidence = [{ check = "Q849.01", look = true }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Costs”"
+type = "Costs"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Costs" }, { shows = { name = "Costs", pt = "Custos", role = "text" } }]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Custos”"
+type = "Custos"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Custos" }, { shows = { name = "Costs", pt = "Custos", role = "text" } }]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Go to Costs"
+click = { name = "Costs", pt = "Custos", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+evidence = [{ check = "Q849.01", look = true }]
+
+[[journey.step]]
+do = "Roll Costs down"
+wheel = { over = { role = "window", at = [0.67, 0.7] }, notches = -4 }
+only_the_picture = "the page rolls"
+evidence = [{ check = "Q849.01", look = true }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Styles”"
+type = "Styles"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Styles" }, { shows = { name = "Styles", pt = "Estilos", role = "text" } }]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Estilos”"
+type = "Estilos"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Estilos" }, { shows = { name = "Styles", pt = "Estilos", role = "text" } }]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Go to Styles"
+click = { name = "Styles", pt = "Estilos", role = "text", nth = 1 }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+evidence = [{ check = "Q849.01", look = true }]
+
+[[journey.step]]
+do = "Roll Styles down"
+wheel = { over = { role = "window", at = [0.67, 0.7] }, notches = -4 }
+only_the_picture = "the page rolls"
+evidence = [{ check = "Q849.01", look = true }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Channels and accounts”"
+type = "Channels and accounts"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Channels and accounts" }, { shows = { name = "Channels and accounts", pt = "Canais e contas", role = "text" } }]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Canais e contas”"
+type = "Canais e contas"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Canais e contas" }, { shows = { name = "Channels and accounts", pt = "Canais e contas", role = "text" } }]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Go to Channels and accounts"
+click = { name = "Channels and accounts", pt = "Canais e contas", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+evidence = [{ check = "Q849.01", look = true }]
+
+[[journey.step]]
+do = "Roll Channels and accounts down"
+wheel = { over = { role = "window", at = [0.67, 0.7] }, notches = -4 }
+only_the_picture = "the page rolls"
+evidence = [{ check = "Q849.01", look = true }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Ideas”"
+type = "Ideas"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Ideas" }, { shows = { name = "Ideas", pt = "Ideias", role = "text" } }]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Ideias”"
+type = "Ideias"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Ideias" }, { shows = { name = "Ideas", pt = "Ideias", role = "text" } }]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Go to Ideas"
+click = { name = "Ideas", pt = "Ideias", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+evidence = [{ check = "Q849.01", look = true }]
+
+[[journey.step]]
+do = "Roll Ideas down"
+wheel = { over = { role = "window", at = [0.67, 0.7] }, notches = -4 }
+only_the_picture = "the page rolls"
+evidence = [{ check = "Q849.01", look = true }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Performance”"
+type = "Performance"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Performance" }, { shows = { name = "Performance", pt = "Desempenho", role = "text" } }]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Desempenho”"
+type = "Desempenho"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Desempenho" }, { shows = { name = "Performance", pt = "Desempenho", role = "text" } }]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Go to Performance"
+click = { name = "Performance", pt = "Desempenho", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+evidence = [{ check = "Q849.01", look = true }]
+
+[[journey.step]]
+do = "Roll Performance down"
+wheel = { over = { role = "window", at = [0.67, 0.7] }, notches = -4 }
+only_the_picture = "the page rolls"
+evidence = [{ check = "Q849.01", look = true }]
+
+[[journey]]
+id = "narrow-places-settings"
+about = "Opens three places of Settings"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Settings”"
+type = "Settings"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Settings" }, { shows = { name = "Settings", pt = "Configurações", role = "text" } }]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Configurações”"
+type = "Configurações"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Configurações" }, { shows = { name = "Settings", pt = "Configurações", role = "text" } }]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Go to Settings"
+click = { name = "Settings", pt = "Configurações", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Appearance"
+click = { name = "Appearance", pt = "Aparência", role = "listitem" }
+until = [{ hides = { name = "Appearance", pt = "Aparência", role = "listitem" } }]
+evidence = [{ check = "Q849.01", look = true }]
+
+[[journey.step]]
+do = "Roll Appearance down"
+wheel = { over = { role = "window", at = [0.67, 0.7] }, notches = -4 }
+only_the_picture = "the page rolls"
+evidence = [{ check = "Q849.01", look = true }]
+
+[[journey.step]]
+do = "Go back to the list"
+click = { name = "Settings", pt = "Configurações", role = "button" }
+until = [{ shows = { name = "Appearance", pt = "Aparência", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Settings”"
+type = "Settings"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Settings" }, { shows = { name = "Settings", pt = "Configurações", role = "text" } }]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Configurações”"
+type = "Configurações"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Configurações" }, { shows = { name = "Settings", pt = "Configurações", role = "text" } }]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Go to Settings"
+click = { name = "Settings", pt = "Configurações", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Dossier"
+click = { name = "Dossier", pt = "Dossiê", role = "listitem" }
+until = [{ hides = { name = "Dossier", pt = "Dossiê", role = "listitem" } }]
+evidence = [{ check = "Q849.01", look = true }]
+
+[[journey.step]]
+do = "Roll Dossier down"
+wheel = { over = { role = "window", at = [0.67, 0.7] }, notches = -4 }
+only_the_picture = "the page rolls"
+evidence = [{ check = "Q849.01", look = true }]
+
+[[journey.step]]
+do = "Go back to the list"
+click = { name = "Settings", pt = "Configurações", role = "button" }
+until = [{ shows = { name = "Dossier", pt = "Dossiê", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Settings”"
+type = "Settings"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Settings" }, { shows = { name = "Settings", pt = "Configurações", role = "text" } }]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Configurações”"
+type = "Configurações"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Configurações" }, { shows = { name = "Settings", pt = "Configurações", role = "text" } }]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Go to Settings"
+click = { name = "Settings", pt = "Configurações", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Checks"
+click = { name = "Checks", pt = "Checagens", role = "listitem" }
+until = [{ hides = { name = "Checks", pt = "Checagens", role = "listitem" } }]
+evidence = [{ check = "Q849.01", look = true }]
+
+[[journey.step]]
+do = "Roll Checks down"
+wheel = { over = { role = "window", at = [0.67, 0.7] }, notches = -4 }
+only_the_picture = "the page rolls"
+evidence = [{ check = "Q849.01", look = true }]
+
+[[journey.step]]
+do = "Go back to the list"
+click = { name = "Settings", pt = "Configurações", role = "button" }
+until = [{ shows = { name = "Checks", pt = "Checagens", role = "listitem" } }]
+
+[[journey]]
+id = "narrow-places-video"
+about = "Opens three stages of a video"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Videos”"
+type = "Videos"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Videos" }, { shows = { name = "Videos", pt = "Vídeos", role = "text" } }]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Vídeos”"
+type = "Vídeos"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Vídeos" }, { shows = { name = "Videos", pt = "Vídeos", role = "text" } }]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Go to Videos"
+click = { name = "Videos", pt = "Vídeos", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The probe that never came back", role = "button" }
+until = [{ shows = { name = "All videos", pt = "Todos os vídeos", role = "button" } }]
+
+[[journey.step]]
+do = "Open Clips"
+click = { starts = "Clips", pt = "Clipes", role = "tabitem" }
+until = [{ chosen = { starts = "Clips", pt = "Clipes", role = "tabitem" } }]
+evidence = [{ check = "Q849.01", look = true }]
+
+[[journey.step]]
+do = "Roll Clips down"
+wheel = { over = { role = "window", at = [0.67, 0.7] }, notches = -4 }
+only_the_picture = "the page rolls"
+evidence = [{ check = "Q849.01", look = true }]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes", pt = "Cenas", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes", pt = "Cenas", role = "tabitem" } }]
+evidence = [{ check = "Q849.01", look = true }]
+
+[[journey.step]]
+do = "Roll Scenes down"
+wheel = { over = { role = "window", at = [0.67, 0.7] }, notches = -4 }
+only_the_picture = "the page rolls"
+evidence = [{ check = "Q849.01", look = true }]
+
+[[journey.step]]
+do = "Open Render"
+click = { starts = "Render", pt = "Render", role = "tabitem" }
+until = [{ chosen = { starts = "Render", pt = "Render", role = "tabitem" } }]
+evidence = [{ check = "Q849.01", look = true }]
+
+[[journey.step]]
+do = "Roll Render down"
+wheel = { over = { role = "window", at = [0.67, 0.7] }, notches = -4 }
+only_the_picture = "the page rolls"
+evidence = [{ check = "Q849.01", look = true }]

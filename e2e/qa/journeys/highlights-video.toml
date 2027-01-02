@@ -1,0 +1,255 @@
+about = "A kept highlight made into a video (#709), and one made under No project, exported and moved to a project. Every answer is a recording."
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"], ["put", "highlights-kept"], ["source-file", "half-an-hour"]]
+every_look = false
+cassettes = ["ask-highlight-next:1", "highlight-posts:1"]
+
+[[journey]]
+id = "one-made"
+about = "One kept highlight becomes a video, and Videos, the Overview and Ask Bardo speak of its four stages."
+
+[[journey.step]]
+do = "Open Highlights"
+click = { name = "Highlights", role = "tabitem" }
+until = [{ shows = { name = "New source video…", role = "button" } }]
+
+[[journey.step]]
+do = "Open its highlights"
+click = { name = "Highlights", nth = 2, role = "tabitem" }
+until = [{ chosen = { name = "Highlights", nth = 2, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open one that is kept"
+click = { name = "You cannot turn up what you cannot find", role = "button" }
+until = [{ shows = { name = "Title", role = "edit" } }]
+
+[[journey.step]]
+do = "Make a video of it"
+click = { name = "Make video", nth = 3, role = "button" }
+within = 400
+until = [
+    { shows = { name = "Open in the editor", role = "button" } },
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+evidence = [{ check = "Q709.01" }]
+
+[[journey.step]]
+do = "Ask Bardo from there"
+press = "ctrl+f1"
+until = [{ shows = { name = "Search or ask", role = "edit" } }]
+
+[[journey.step]]
+do = "Write the question"
+fill = { field = { name = "Search or ask", role = "edit" }, text = "Is this highlight ready to render and publish?" }
+until = [
+    { field = { name = "Search or ask", role = "edit" }, is = "Is this highlight ready to render and publish?" },
+    { shows = { name = "Ask Bardo", role = "listitem" } },
+]
+
+[[journey.step]]
+do = "Ask it"
+press = "ctrl+enter"
+within = 40
+until = [{ asked = "ask-highlight-next", times = 1 }, { shows = { name = "Show me", role = "button" } }]
+evidence = [{ check = "Q709.01" }]
+
+[[journey.step]]
+do = "Read what it was told of the video"
+harness = ["machine", "last-asked", "{exports}/asked-of-the-highlight.txt", "{log}"]
+until = [{ file = "{exports}/asked-of-the-highlight.txt", holds = "a highlight taken from a source video" }]
+evidence = [{ check = "Q709.01", files = ["{exports}/asked-of-the-highlight.txt"] }]
+
+[[journey.step]]
+do = "Close the panel"
+click = { name = "Close", role = "button" }
+until = [{ hides = { name = "Search or ask", role = "edit" } }]
+
+[[journey.step]]
+do = "Go to the Overview"
+click = { name = "Overview", role = "tabitem" }
+until = [{ chosen = { name = "Overview", role = "tabitem" } }]
+evidence = [{ check = "Q709.01" }]
+
+[[journey.step]]
+do = "Go back to Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "All videos", role = "button" } }]
+
+[[journey.step]]
+do = "Look at all of them"
+click = { name = "All videos", role = "button" }
+until = [{ shows = { name = "New video", role = "button" } }]
+evidence = [{ check = "Q709.01" }]
+
+[[journey]]
+id = "loose-highlight"
+about = "A highlight made with no project open is exported, has no upload, and keeps its credit in a project."
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Close the project"
+click = { name = "No project", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open Highlights"
+click = { name = "Highlights", role = "tabitem" }
+until = [{ shows = { name = "Choose the file…", role = "button" } }]
+
+[[journey.step]]
+do = "Ask for a file"
+only_the_picture = "the system's own window opens"
+click = { name = "Choose the file…", role = "button" }
+
+[[journey.step]]
+do = "Choose the recording"
+choose_file = "{local}/Source videos/half-an-hour.mp4"
+within = 60
+until = [{ shows = { name = "Choose another…", role = "button" } }]
+
+[[journey.step]]
+do = "Say who made it"
+only_the_picture = "a field's text is not read on every system"
+fill = { field = { name = "Author", role = "edit" }, text = "The listening room" }
+
+[[journey.step]]
+do = "Add it"
+click = { name = "Add the source", role = "button" }
+until = [{ query = "SELECT count(*) FROM source_video WHERE author = 'The listening room'", is = "1" }, { shows = { name = "Highlights", nth = 2, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open its tab"
+click = { name = "Highlights", nth = 2, role = "tabitem" }
+until = [{ chosen = { name = "Highlights", nth = 2, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Go to where it starts"
+only_the_picture = "the line of the player moves"
+click = { name = "Playback position", role = "group", at = [0.2, 0.5] }
+
+[[journey.step]]
+do = "It starts here"
+only_the_picture = "the start is marked"
+click = { name = "Highlight starts here", role = "button" }
+
+[[journey.step]]
+do = "Go to where it ends"
+only_the_picture = "the line of the player moves"
+click = { name = "Playback position", role = "group", at = [0.22, 0.5] }
+
+[[journey.step]]
+do = "It ends here"
+only_the_picture = "the end is marked"
+click = { name = "Highlight ends here", role = "button" }
+
+[[journey.step]]
+do = "Make it a highlight"
+click = { name = "Mark as a highlight", role = "button" }
+until = [{ shows = { name = "Make without captions", role = "button" } }]
+
+[[journey.step]]
+do = "Make a video of it"
+click = { name = "Make without captions", role = "button" }
+within = 400
+until = [
+    { shows = { name = "Open in the editor", role = "button" } },
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+evidence = [{ check = "Q709.07" }]
+
+[[journey.step]]
+do = "Go to its render"
+click = { starts = "Render", role = "tabitem" }
+until = [{ shows = { starts = "Render (", role = "button" } }]
+
+[[journey.step]]
+do = "Render it"
+click = { starts = "Render (", role = "button" }
+until = [{ shows = { name = "Render now", role = "button" } }]
+
+[[journey.step]]
+do = "Render now"
+click = { name = "Render now", role = "button" }
+within = 450
+until = [
+    { query = "SELECT count(*) FROM job WHERE kind = 'render' AND state = 'done'", is = "1" },
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish", role = "tabitem" }
+until = [{ shows = { starts = "Write metadata", role = "button" } }]
+
+[[journey.step]]
+do = "Write its posts"
+click = { starts = "Write metadata", role = "button" }
+within = 40
+until = [{ shows = { starts = "Export (", role = "button" } }]
+evidence = [{ check = "Q709.07" }]
+
+[[journey.step]]
+do = "Export it"
+click = { starts = "Export (", role = "button" }
+within = 60
+until = [{ file = "{exports}/**/metadata.txt", holds = "The listening room" }]
+evidence = [{ check = "Q709.07", files = ["{exports}/**/metadata.txt", "{exports}/**/*.mp4"] }]
+
+[[journey.step]]
+do = "Open what else it does"
+click = { name = "More actions", nth = 1, role = "button" }
+until = [{ shows = { name = "Move to a project…", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Ask to move it"
+click = { name = "Move to a project…", role = "menuitem" }
+until = [{ shows = { name = "Project and channel", role = "combobox" } }]
+evidence = [{ check = "Q709.07" }]
+
+[[journey.step]]
+do = "Open the channels"
+click = { name = "Project and channel", role = "combobox" }
+until = [{ shows = { name = "Archives › Space Archives", role = "text" } }]
+
+[[journey.step]]
+do = "Pick one"
+click = { name = "Archives › Space Archives", role = "text" }
+until = [{ hides = { name = "Archives › Vozes do Mar", role = "text" } }]
+
+[[journey.step]]
+do = "Move it"
+click = { name = "Move the video", role = "button" }
+within = 40
+until = [{ query = "SELECT count(*) FROM highlight_video h JOIN video_project v ON v.id = h.project_id WHERE h.author = 'The listening room' AND v.channel_id IS NOT NULL", is = "1" }]
+evidence = [{ check = "Q709.07" }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open Archives"
+click = { name = "Archives", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the video there"
+click = { starts = "Highlight at ", role = "button" }
+until = [{ shows = { starts = "Highlight ·", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open its first stage"
+click = { starts = "Highlight ·", role = "tabitem" }
+until = [{ chosen = { starts = "Highlight ·", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Look at its credit"
+only_the_picture = "it comes into view"
+hover = { name = "In the post's text", role = "checkbox" }
+evidence = [{ check = "Q709.07" }]

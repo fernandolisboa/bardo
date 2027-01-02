@@ -125,6 +125,9 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   source's credit reaches its videos and marks what carried the old one.
   The posts are written from what is said in it. Templates has a new kind
   for them, and the privacy policy says what is sent.
+- **A frame placed by hand stays once Bardo finds who speaks** (#1039):
+  placed in the editor before Bardo had looked at the video, it was lost
+  when the look ended. It now stays in the first shot of the highlight.
 - **The frame follows who speaks** (#710): in a vertical video made of a
   highlight, each shot is framed on the person who is speaking, and the
   frame glides after someone who moves. It is worked out on your computer,
@@ -850,6 +853,18 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
 
 ### Jobs
 
+- **The run ahead form knows what you changed while it was open** (#1039):
+  it sends you to Settings to switch a media bank on, save a key or
+  connect an account, and on your return it still said that it was
+  missing. Now the choice can be ticked at once, and what you had already
+  chosen stays. If the last stage you chose was done meanwhile, or the
+  channel or the visibility of a post changed, it asks you to accept
+  again.
+- **A job that waits for its project's folder says so even after a failed
+  attempt** (#1039): it said that it was trying again by itself, which it
+  does only once the folder is back or the project leaves the archive.
+- **OpenAI's model shows by its name** (#1039): when OpenAI answered with
+  the day of its version, the code of the model was shown in its place.
 - **A job's progress bar says which job it is** (#1039): a screen reader
   read a percentage with no name.
 - **A job that failed for good no longer says it is retrying** (#798): when

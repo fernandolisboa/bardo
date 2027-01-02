@@ -886,3 +886,17 @@ method = "POST"
 host = "{host...}"
 path = "/{path...}"
 fails = "not-sent"
+
+[[cassette]]
+id = "firecrawl-papers-lookup-slow"
+call = "Firecrawl lookup, research papers index, slowly enough to be closed on"
+origin = "written"
+capture = false
+why_not_captured = "the same call as firecrawl-papers-lookup, slowed down"
+
+[[cassette.step]]
+method = "GET"
+host = "api.firecrawl.dev"
+path = "/v2/search/research/papers"
+answer = "crates/ai/tests/fixtures/firecrawl/papers-chicxulub.http"
+wait_ms = 20000

@@ -808,8 +808,10 @@ pub(crate) fn longest_answer(provider: TextProvider) -> u64 {
 }
 
 /// The name of a main model, or of one that transcribes, as people call it.
+/// OpenAI answers with the day of the version that wrote
+/// (`gpt-6.2-sol-2026-11-20`), which is the same model to people.
 pub fn model_name(model: &str) -> &str {
-    match model {
+    match without_date(model) {
         bardo_ai::claude::MODEL => "Claude Opus 5.6",
         "gpt-6.2-sol" => "GPT-6.2 Sol",
         "gpt-6.3-astra" => "GPT-6.3 Astra",
@@ -821,7 +823,20 @@ pub fn model_name(model: &str) -> &str {
         bardo_ai::gemini_text::QUICK_MODEL => "Gemini 3.5 Flash-Lite",
         bardo_ai::elevenlabs::TRANSCRIPTION_MODEL => "Scribe v3",
         bardo_ai::gemini_transcribe::MODEL => "Gemini Transcribe",
-        other => other,
+        _ => model,
+    }
+}
+
+/// `model` without the day at its end, if it has one.
+fn without_date(model: &str) -> &str {
+    let mut parts = model.rsplitn(4, '-');
+    let (day, month, year) = (parts.next(), parts.next(), parts.next());
+    let digits = |part: Option<&str>, count: usize| {
+        part.is_some_and(|p| p.len() == count && p.bytes().all(|b| b.is_ascii_digit()))
+    };
+    match parts.next() {
+        Some(name) if digits(day, 2) && digits(month, 2) && digits(year, 4) => name,
+        _ => model,
     }
 }
 
@@ -836,6 +851,14 @@ mod tests {
                 assert_ne!(model_name(model), *model);
             }
         }
+    }
+
+    #[test]
+    fn a_model_with_the_day_of_its_version_keeps_its_name() {
+        assert_eq!(model_name("gpt-6.2-sol-2026-11-20"), "GPT-6.2 Sol");
+        assert_eq!(model_name("gpt-9-2026-11-20"), "gpt-9-2026-11-20");
+        assert_eq!(model_name("2026-11-20"), "2026-11-20");
+        assert_eq!(model_name("claude-opus-5-6"), "Claude Opus 5.6");
     }
 
     #[test]

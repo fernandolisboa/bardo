@@ -1,0 +1,251 @@
+about = "Every place of Settings, 640 wide, in Palco and in Portuguese"
+seed = "showcase"
+window = { width = 640, height = 600 }
+prepare = [["save-keys", "app"], ["set", "UPDATE persona SET name = 'Narradora dos arquivos do espaço' WHERE name = 'Archivist'"], ["set", "UPDATE product SET name = 'Luminária de mesa Orbit com braço articulado' WHERE name = 'Orbit Desk Lamp'"], ["set", "UPDATE character SET name = 'Capitã Vega, comandante da missão' WHERE name = 'Captain Vega'"]]
+every_look = false
+first_look = true
+minutes = 8
+
+[[journey]]
+id = "narrow-palco-settings"
+about = "Picks Palco and Portuguese, and opens every place of Settings from the list"
+
+[[journey.step]]
+do = "Open Appearance"
+click = { name = "Appearance", role = "button" }
+until = [{ shows = { name = "Palco", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Pick Palco"
+click = { name = "Palco", role = "radiobutton" }
+until = [{ chosen = { name = "Palco", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Close it"
+press = "escape"
+until = [{ hides = { name = "Palco", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Settings”"
+type = "Settings"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Settings" }, { shows = { name = "Settings", role = "text" } }]
+
+[[journey.step]]
+do = "Go to Settings"
+click = { name = "Settings", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Language and help"
+click = { name = "Language and help", role = "listitem" }
+until = [{ hides = { name = "Language and help", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick Português (Brasil)"
+click = { name = "Português (Brasil)", pt = "Português (Brasil)", role = "button" }
+until = [{ chosen = { name = "Português (Brasil)", pt = "Português (Brasil)", role = "button" } }, { shows = { name = "Configurações", pt = "Configurações", role = "button" } }]
+
+[[journey.step]]
+do = "Go back to the list"
+click = { name = "Configurações", pt = "Configurações", role = "button" }
+until = [{ shows = { name = "Aparência", pt = "Aparência", role = "listitem" } }]
+evidence = [{ check = "Q970.02" }]
+
+[[journey.step]]
+do = "Open Aparência"
+click = { name = "Aparência", pt = "Aparência", role = "listitem" }
+until = [{ hides = { name = "Aparência", pt = "Aparência", role = "listitem" } }]
+evidence = [{ check = "Q970.02" }]
+
+[[journey.step]]
+do = "Press Tab: the arrow has the ring"
+press = "tab"
+only_the_picture = "the keyboard's ring is on the arrow"
+evidence = [{ check = "Q970.02" }]
+
+[[journey.step]]
+do = "Go back with Enter"
+press = "enter"
+until = [{ shows = { name = "Aparência", pt = "Aparência", role = "listitem" } }]
+evidence = [{ check = "Q970.02" }]
+
+[[journey.step]]
+do = "Open Idioma e ajuda"
+click = { name = "Idioma e ajuda", pt = "Idioma e ajuda", role = "listitem" }
+until = [{ hides = { name = "Idioma e ajuda", pt = "Idioma e ajuda", role = "listitem" } }]
+evidence = [{ check = "Q970.02" }]
+
+[[journey.step]]
+do = "Go back to the list"
+click = { name = "Configurações", pt = "Configurações", role = "button" }
+until = [{ shows = { name = "Idioma e ajuda", pt = "Idioma e ajuda", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open Armazenamento"
+click = { name = "Armazenamento", pt = "Armazenamento", role = "listitem" }
+until = [{ hides = { name = "Armazenamento", pt = "Armazenamento", role = "listitem" } }]
+evidence = [{ check = "Q970.02" }]
+
+[[journey.step]]
+do = "Go back to the list"
+click = { name = "Configurações", pt = "Configurações", role = "button" }
+until = [{ shows = { name = "Armazenamento", pt = "Armazenamento", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open Backup"
+click = { name = "Backup", pt = "Backup", role = "listitem" }
+until = [{ hides = { name = "Backup", pt = "Backup", role = "listitem" } }]
+evidence = [{ check = "Q970.02" }]
+
+[[journey.step]]
+do = "Go back to the list"
+click = { name = "Configurações", pt = "Configurações", role = "button" }
+until = [{ shows = { name = "Backup", pt = "Backup", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open Sobre"
+click = { name = "Sobre", pt = "Sobre", role = "listitem" }
+until = [{ hides = { name = "Sobre", pt = "Sobre", role = "listitem" } }]
+evidence = [{ check = "Q970.02" }]
+
+[[journey.step]]
+do = "Go back to the list"
+click = { name = "Configurações", pt = "Configurações", role = "button" }
+until = [{ shows = { name = "Sobre", pt = "Sobre", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open Chaves e planos"
+click = { name = "Chaves e planos", pt = "Chaves e planos", role = "listitem" }
+until = [{ hides = { name = "Chaves e planos", pt = "Chaves e planos", role = "listitem" } }]
+evidence = [{ check = "Q970.02" }]
+
+[[journey.step]]
+do = "Go back to the list"
+click = { name = "Configurações", pt = "Configurações", role = "button" }
+until = [{ shows = { name = "Chaves e planos", pt = "Chaves e planos", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open Quem faz o trabalho"
+click = { name = "Quem faz o trabalho", pt = "Quem faz o trabalho", role = "listitem" }
+until = [{ hides = { name = "Quem faz o trabalho", pt = "Quem faz o trabalho", role = "listitem" } }]
+evidence = [{ check = "Q970.02" }]
+
+[[journey.step]]
+do = "Go back to the list"
+click = { name = "Configurações", pt = "Configurações", role = "button" }
+until = [{ shows = { name = "Quem faz o trabalho", pt = "Quem faz o trabalho", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open Checagens"
+click = { name = "Checagens", pt = "Checagens", role = "listitem" }
+until = [{ hides = { name = "Checagens", pt = "Checagens", role = "listitem" } }]
+evidence = [{ check = "Q970.02" }]
+
+[[journey.step]]
+do = "Go back to the list"
+click = { name = "Configurações", pt = "Configurações", role = "button" }
+until = [{ shows = { name = "Checagens", pt = "Checagens", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open Dossiê"
+click = { name = "Dossiê", pt = "Dossiê", role = "listitem" }
+until = [{ hides = { name = "Dossiê", pt = "Dossiê", role = "listitem" } }]
+evidence = [{ check = "Q970.02" }]
+
+[[journey.step]]
+do = "Go back to the list"
+click = { name = "Configurações", pt = "Configurações", role = "button" }
+until = [{ shows = { name = "Dossiê", pt = "Dossiê", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open Acervos de mídia"
+click = { name = "Acervos de mídia", pt = "Acervos de mídia", role = "listitem" }
+until = [{ hides = { name = "Acervos de mídia", pt = "Acervos de mídia", role = "listitem" } }]
+evidence = [{ check = "Q970.02" }]
+
+[[journey.step]]
+do = "Go back to the list"
+click = { name = "Configurações", pt = "Configurações", role = "button" }
+until = [{ shows = { name = "Acervos de mídia", pt = "Acervos de mídia", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open Guias de movimento"
+click = { name = "Guias de movimento", pt = "Guias de movimento", role = "listitem" }
+until = [{ hides = { name = "Guias de movimento", pt = "Guias de movimento", role = "listitem" } }]
+evidence = [{ check = "Q970.02" }]
+
+[[journey.step]]
+do = "Go back to the list"
+click = { name = "Configurações", pt = "Configurações", role = "button" }
+until = [{ shows = { name = "Guias de movimento", pt = "Guias de movimento", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open Cenas livres"
+click = { name = "Cenas livres", pt = "Cenas livres", role = "listitem" }
+until = [{ hides = { name = "Cenas livres", pt = "Cenas livres", role = "listitem" } }]
+evidence = [{ check = "Q970.02" }]
+
+[[journey.step]]
+do = "Go back to the list"
+click = { name = "Configurações", pt = "Configurações", role = "button" }
+until = [{ shows = { name = "Cenas livres", pt = "Cenas livres", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open Cenas 3D"
+click = { name = "Cenas 3D", pt = "Cenas 3D", role = "listitem" }
+until = [{ hides = { name = "Cenas 3D", pt = "Cenas 3D", role = "listitem" } }]
+evidence = [{ check = "Q970.02" }]
+
+[[journey.step]]
+do = "Go back to the list"
+click = { name = "Configurações", pt = "Configurações", role = "button" }
+until = [{ shows = { name = "Cenas 3D", pt = "Cenas 3D", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open Redes"
+click = { name = "Redes", pt = "Redes", role = "listitem" }
+until = [{ hides = { name = "Redes", pt = "Redes", role = "listitem" } }]
+evidence = [{ check = "Q970.02" }]
+
+[[journey.step]]
+do = "Go back to the list"
+click = { name = "Configurações", pt = "Configurações", role = "button" }
+until = [{ shows = { name = "Redes", pt = "Redes", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open Publicação"
+click = { name = "Publicação", pt = "Publicação", role = "listitem" }
+until = [{ hides = { name = "Publicação", pt = "Publicação", role = "listitem" } }]
+evidence = [{ check = "Q970.02" }]
+
+[[journey.step]]
+do = "Go back to the list"
+click = { name = "Configurações", pt = "Configurações", role = "button" }
+until = [{ shows = { name = "Publicação", pt = "Publicação", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open Métricas"
+click = { name = "Métricas", pt = "Métricas", role = "listitem" }
+until = [{ hides = { name = "Métricas", pt = "Métricas", role = "listitem" } }]
+evidence = [{ check = "Q970.02" }]
+
+[[journey.step]]
+do = "Go back to the list"
+click = { name = "Configurações", pt = "Configurações", role = "button" }
+until = [{ shows = { name = "Métricas", pt = "Métricas", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open Este projeto"
+click = { name = "Este projeto", pt = "Este projeto", role = "listitem" }
+until = [{ hides = { name = "Este projeto", pt = "Este projeto", role = "listitem" } }]
+evidence = [{ check = "Q970.02" }]
+
+[[journey.step]]
+do = "Go back to the list"
+click = { name = "Configurações", pt = "Configurações", role = "button" }
+until = [{ shows = { name = "Este projeto", pt = "Este projeto", role = "listitem" } }]

@@ -1,0 +1,91 @@
+about = "What a style brings to the scene plan, in the tour of Styles and in the guide"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+prepare = [["set", "INSERT OR REPLACE INTO tour_progress SELECT id, 'styles', 1, 'completed', 0, 1798773147800 FROM user_profile"]]
+every_look = false
+leave_offers = true
+minutes = 6
+
+[[journey]]
+id = "styles-in-plan"
+about = "Takes the Styles tour, shown as new, and opens the guide from Visual"
+
+[[journey.step]]
+do = "Open Styles"
+click = { name = "Styles", role = "tabitem" }
+until = [{ chosen = { name = "Styles", role = "tabitem" } }]
+evidence = [{ check = "S12.484" }]
+
+[[journey.step]]
+do = "Open what helps here"
+click = { name = "Tour this screen", role = "button" }
+only_the_picture = "it opens"
+evidence = [{ check = "S12.484" }]
+
+[[journey.step]]
+do = "Close it"
+press = "escape"
+only_the_picture = "it closes"
+
+[[journey.step]]
+do = "Take the tour"
+press = "shift+f1"
+until = [{ shows = { name = "Next", role = "button" } }]
+
+[[journey.step]]
+do = "Go to step 2"
+click = { name = "Next", role = "button" }
+only_the_picture = "the next step is lit"
+
+[[journey.step]]
+do = "Go to step 3"
+click = { name = "Next", role = "button" }
+only_the_picture = "the next step is lit"
+
+[[journey.step]]
+do = "Go to step 4"
+click = { name = "Next", role = "button" }
+only_the_picture = "the next step is lit"
+
+[[journey.step]]
+do = "Go to step 5"
+click = { name = "Next", role = "button" }
+only_the_picture = "the next step is lit"
+
+[[journey.step]]
+do = "Go to step 6"
+click = { name = "Next", role = "button" }
+only_the_picture = "the next step is lit"
+
+[[journey.step]]
+do = "Go to step 7"
+click = { name = "Next", role = "button" }
+only_the_picture = "the next step is lit"
+evidence = [{ check = "S12.484" }]
+
+[[journey]]
+id = "styles-in-plan-guide"
+about = "Opens the guide from Visual, on a channel"
+
+[[journey.step]]
+do = "Open Channels and accounts"
+click = { name = "Channels and accounts", role = "tabitem" }
+until = [{ chosen = { name = "Channels and accounts", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Bring Visual into view"
+hover = { name = "Visual", role = "checkbox" }
+only_the_picture = "it comes into view"
+evidence = [{ check = "S12.484" }]
+
+[[journey.step]]
+do = "Ask about it"
+click = { name = "About: The learned look", role = "button" }
+only_the_picture = "it says"
+evidence = [{ check = "S12.484" }]
+
+[[journey.step]]
+do = "Open the guide"
+click = { name = "More in the guide", nth = 2, role = "hyperlink" }
+until = [{ chosen = { name = "Guide", nth = 1, role = "tabitem" } }]
+evidence = [{ check = "S12.484" }]

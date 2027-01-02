@@ -68,7 +68,8 @@ only_the_picture = "it is saved"
 
 [[journey.step]]
 do = "Wait for what is under way"
-harness = ["wait-jobs"]
+within = 90
+until = [{ query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running')", is = "0" }]
 
 [[journey.step]]
 do = "See what would be read, and by whom"

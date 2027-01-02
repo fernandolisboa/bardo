@@ -1,0 +1,171 @@
+about = "A video run ahead from its script to its clips, and what it leaves to look at"
+seed = "showcase"
+window = { width = 1420, height = 1000 }
+prepare = [["save-keys", "app"], ["set", "DELETE FROM project_key"], ["set", "UPDATE video_project SET spend_cap_kind = 'off'"], ["set", "DELETE FROM budget"], ["set", "DELETE FROM project_budget"], ["set", "DELETE FROM metrics_snapshot WHERE publication_id IN (SELECT id FROM publication WHERE project_id = (SELECT id FROM video_project WHERE title = 'The cosmonaut who was erased'))"], ["set", "DELETE FROM publication WHERE project_id = (SELECT id FROM video_project WHERE title = 'The cosmonaut who was erased')"], ["set", "UPDATE video_project SET video_format = 'long' WHERE id = (SELECT id FROM video_project WHERE title = 'The cosmonaut who was erased')"]]
+cassettes = ["run-script", "run-voice", "run-plan-cast", "gemini-pictures-nano-banana-3", "kling-clip"]
+every_look = false
+minutes = 10
+
+[[journey]]
+id = "ahead-to-clips"
+about = "Runs a video with no script ahead to its clips"
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The cosmonaut who was erased", role = "button" }
+until = [{ shows = { name = "All videos", role = "button" } }]
+
+[[journey.step]]
+do = "Open the form of a run ahead"
+click = { name = "Run ahead…", role = "button" }
+until = [{ shows = { name = "Start", role = "button" } }]
+
+[[journey.step]]
+do = "Go as far as Clips"
+click = { name = "Clips", role = "button" }
+until = [{ chosen = { name = "Clips", role = "button" } }]
+evidence = [{ check = "Q507.01" }]
+
+[[journey.step]]
+do = "Roll the form to its end"
+wheel = { over = { name = "Halt when the script has flagged statements", role = "checkbox" }, notches = -30 }
+only_the_picture = "the form is scrolled"
+evidence = [{ check = "Q507.01" }]
+
+[[journey.step]]
+do = "Accept the risks"
+click = { name = "I accept these risks", role = "checkbox" }
+until = [{ chosen = { name = "I accept these risks", role = "checkbox" } }]
+evidence = [{ check = "Q507.01" }]
+
+[[journey.step]]
+do = "Start it"
+click = { name = "Start", role = "button" }
+until = [{ hides = { name = "Start", role = "button" } }, { query = "SELECT state FROM run_ahead ORDER BY started_at DESC LIMIT 1", is = "going" }]
+evidence = [{ check = "Q507.01" }]
+
+[[journey.step]]
+do = "Open Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ chosen = { name = "Jobs", role = "tabitem" } }]
+evidence = [{ check = "Q507.01" }]
+
+[[journey.step]]
+do = "It reached Clips"
+press = "shift"
+until = [{ query = "SELECT state FROM run_ahead ORDER BY started_at DESC LIMIT 1", is = "reached" }]
+within = 200
+evidence = [{ check = "Q507.01" }]
+
+[[journey.step]]
+do = "Count what was asked"
+harness = ["machine", "asked", "{exports}/asked.txt", "{log}"]
+until = [{ file = "{exports}/asked.txt" }]
+evidence = [
+    { check = "Q507.01", expect = [{ file = "{exports}/asked.txt", holds = "You write narration scripts" }], files = ["{exports}/asked.txt"] },
+]
+
+[[journey]]
+id = "ahead-unseen"
+about = "Looks at what the run ahead left: the counts, the marks and the list"
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The cosmonaut who was erased", role = "button" }
+until = [{ shows = { name = "All videos", role = "button" } }]
+evidence = [{ check = "Q507.02" }]
+
+[[journey.step]]
+do = "Open what was not seen"
+click = { starts = "Unseen: ", role = "button" }
+until = [{ shows = { name = "Mark all seen", role = "button" } }]
+evidence = [{ check = "Q507.02" }]
+
+[[journey.step]]
+do = "Roll the list to its end"
+wheel = { over = { name = "Mark seen", nth = 1, role = "button" }, notches = -40 }
+only_the_picture = "the list is scrolled"
+evidence = [{ check = "Q507.02" }]
+
+[[journey.step]]
+do = "Close the list"
+press = "escape"
+until = [{ hides = { name = "Mark all seen", role = "button" } }]
+
+[[journey.step]]
+do = "Open Narration"
+click = { starts = "Narration ", role = "tabitem" }
+until = [{ chosen = { starts = "Narration ", role = "tabitem" } }]
+evidence = [{ check = "Q507.02" }]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes ", role = "tabitem" } }]
+evidence = [{ check = "Q507.02" }]
+
+[[journey.step]]
+do = "Open Clips"
+click = { starts = "Clips ", role = "tabitem" }
+until = [{ chosen = { starts = "Clips ", role = "tabitem" } }]
+evidence = [{ check = "Q507.02" }]
+
+[[journey.step]]
+do = "Open the list again"
+click = { starts = "Unseen: ", role = "button" }
+until = [{ shows = { name = "Mark all seen", role = "button" } }]
+
+[[journey.step]]
+do = "Mark the clips seen"
+click = { name = "Mark these seen", nth = 2, role = "button" }
+until = [{ hides = { name = "Mark these seen", nth = 2, role = "button" } }]
+evidence = [{ check = "Q507.02" }]
+
+[[journey.step]]
+do = "Open the scenes from the list"
+click = { name = "Open", nth = 3, role = "button" }
+until = [{ hides = { name = "Mark all seen", role = "button" } }, { chosen = { starts = "Scenes ", role = "tabitem" } }]
+evidence = [{ check = "Q507.02" }]
+
+[[journey.step]]
+do = "See the gallery"
+click = { name = "Scenes view: Gallery", role = "button" }
+until = [{ chosen = { name = "Scenes view: Gallery", role = "button" } }]
+not_in = ["palco"]
+evidence = [{ check = "Q507.02" }]
+
+[[journey.step]]
+do = "See the table"
+click = { name = "Scenes view: Table", role = "button" }
+until = [{ chosen = { name = "Scenes view: Table", role = "button" } }]
+
+[[journey.step]]
+do = "Edit the scene's prompt"
+click = { name = "Edit prompt", role = "button" }
+until = [{ shows = { name = "Cancel", role = "button" } }]
+
+[[journey.step]]
+do = "Change it"
+fill = { field = { name = "Image prompt", role = "edit" }, text = "An empty seaside villa in the early morning, 1961" }
+until = [{ field = { name = "Image prompt", role = "edit" }, is = "An empty seaside villa in the early morning, 1961" }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save prompt", role = "button" }
+until = [{ hides = { name = "Save prompt", role = "button" } }]
+
+[[journey.step]]
+do = "The plan is off the list"
+click = { starts = "Unseen: ", role = "button" }
+until = [{ shows = { name = "Mark all seen", role = "button" } }]
+evidence = [{ check = "Q507.02" }]

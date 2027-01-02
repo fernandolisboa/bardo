@@ -1,0 +1,161 @@
+about = "The title bar and the post's link, with the keyboard alone"
+seed = "showcase"
+window = { width = 1260, height = 900 }
+prepare = [["save-keys", "app"], ["set", "UPDATE user_profile SET metrics_sync = 'off'"], ["render", "youtube"], ["export", "youtube"], ["set", "INSERT INTO publication (id, project_id, network, profile_id, account_id, render_id, kind, post_id, url, posted_at, linked_at) SELECT substr(r.id, 1, 34) || 'e4', r.project_id, 'youtube', r.profile_id, r.account_id, r.id, 'manual', p.post_id || '9', p.url || '9', p.posted_at, p.linked_at FROM render r, publication p WHERE r.project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back') AND r.network = 'youtube' LIMIT 1"]]
+every_look = false
+minutes = 8
+
+[[journey]]
+id = "title-bar-by-keyboard"
+about = "Reaches the search field and the jobs line with Tab, and opens them with Enter"
+
+[[journey.step]]
+do = "Press Tab"
+press = "tab"
+only_the_picture = "the keyboard's ring moves"
+
+[[journey.step]]
+do = "Press Tab again: the search field"
+press = "tab"
+only_the_picture = "the keyboard's ring moves"
+evidence = [{ check = "Q1021.04" }]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+evidence = [{ check = "Q1021.04" }]
+
+[[journey.step]]
+do = "Close it"
+press = "escape"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Go on to Appearance"
+press = "tab"
+only_the_picture = "the keyboard's ring moves"
+
+[[journey.step]]
+do = "Go on to the jobs line"
+press = "tab"
+only_the_picture = "the keyboard's ring moves"
+evidence = [{ check = "Q1021.04" }]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ chosen = { name = "Jobs", role = "tabitem" } }]
+evidence = [{ check = "Q1021.04" }]
+
+[[journey]]
+id = "post-link-by-keyboard"
+about = "Keeps, then unlinks, the link of a post, with the keyboard in the right place after each"
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The probe that never came back", role = "button" }
+until = [{ shows = { name = "All videos", role = "button" } }]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish", role = "tabitem" }
+until = [{ chosen = { starts = "Publish", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Pick TikTok"
+click = { starts = "TikTok", role = "listitem" }
+until = [{ chosen = { starts = "TikTok", role = "listitem" } }]
+
+[[journey.step]]
+do = "Go up to YouTube"
+press = "up"
+until = [{ chosen = { starts = "YouTube", role = "listitem" } }]
+
+[[journey.step]]
+do = "Press Tab 1"
+press = "tab"
+only_the_picture = "the keyboard's ring moves"
+
+[[journey.step]]
+do = "Press Tab 2"
+press = "tab"
+only_the_picture = "the keyboard's ring moves"
+
+[[journey.step]]
+do = "Press Tab 3"
+press = "tab"
+only_the_picture = "the keyboard's ring moves"
+
+[[journey.step]]
+do = "Press Tab 4"
+press = "tab"
+only_the_picture = "the keyboard's ring moves"
+
+[[journey.step]]
+do = "Press Tab 5"
+press = "tab"
+only_the_picture = "the keyboard's ring moves"
+evidence = [{ check = "Q1021.04" }]
+
+[[journey.step]]
+do = "Press Tab 6"
+press = "tab"
+only_the_picture = "the keyboard's ring moves"
+evidence = [{ check = "Q1021.04" }]
+
+[[journey.step]]
+do = "Press Tab 7"
+press = "tab"
+only_the_picture = "the keyboard's ring moves"
+evidence = [{ check = "Q1021.04" }]
+
+[[journey.step]]
+do = "Unlink"
+press = "enter"
+until = [{ shows = { name = "Keep", role = "button" } }]
+evidence = [{ check = "Q1021.04" }]
+
+[[journey.step]]
+do = "Keep the link"
+press = "enter"
+until = [{ hides = { name = "Keep", role = "button" } }]
+evidence = [{ check = "Q1021.04" }]
+
+[[journey.step]]
+do = "Tab to Change link"
+press = "tab"
+only_the_picture = "the keyboard's ring moves"
+
+[[journey.step]]
+do = "Tab to Unlink"
+press = "tab"
+only_the_picture = "the keyboard's ring moves"
+
+[[journey.step]]
+do = "Unlink again"
+press = "enter"
+until = [{ shows = { name = "Keep", role = "button" } }]
+
+[[journey.step]]
+do = "Tab to the confirmation"
+press = "tab"
+only_the_picture = "the keyboard's ring moves"
+evidence = [{ check = "Q1021.04" }]
+
+[[journey.step]]
+do = "Confirm it"
+press = "enter"
+until = [{ hides = { name = "Keep", role = "button" } }, { shows = { name = "Paste the post's link", role = "edit" } }]
+evidence = [{ check = "Q1021.04" }]
+
+[[journey.step]]
+do = "Type in the field without a click"
+type = "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
+only_the_picture = "the link is in the field"
+evidence = [{ check = "Q1021.04" }]

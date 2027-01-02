@@ -1,0 +1,302 @@
+about = "What a Bardo from before project folders left, after the update"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+cassettes = ["youtube-posts"]
+every_look = false
+minutes = 10
+
+[[journey]]
+id = "update-projects-made"
+about = "Opens channels of 0.4.0, each in a project of its own, and two linked by a version in one"
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Put back a profile of 0.4.0"
+harness = ["seed-release", "v0.4.0", "INSERT INTO channel (id, profile_id, name, niche, aesthetic_notes, language, country, created_at, updated_at) SELECT '7c1f0b52-3f1a-4a57-9a43-5f0f0d6f2b11', profile_id, 'Kitchen Notes', 'cooking science', '', 'en', 'US', '2027-01-01T03:12:18.000Z', '2027-01-01T03:12:18.000Z' FROM channel LIMIT 1", "INSERT INTO localization SELECT p.id, p.profile_id, s.id, s.title, 'en', 'US', 24000, '578b1584-aed8-40fe-ac7e-6e80e92db0f8', 'short', 'clean', 'off', 1, 1, 120, 1798773147800 FROM video_project p, video_project s WHERE p.title = 'O navio que sumiu duas vezes' AND s.title = 'The probe that never came back'"]
+
+[[journey.step]]
+do = "Save the keys"
+harness = ["save-keys", "app"]
+
+[[journey.step]]
+do = "Open Bardo, which updates it"
+bardo = "open"
+
+[[journey.step]]
+do = "Wait for its media to move"
+until = [{ query = "SELECT COUNT(*) FROM job WHERE kind = 'move_media' AND state <> 'done'", is = "0" }]
+within = 90
+
+[[journey.step]]
+do = "Open the list of projects"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "Space Archives", role = "radiobutton" } }]
+evidence = [{ check = "S12.146" }]
+
+[[journey.step]]
+do = "Open the older channel's"
+click = { name = "Space Archives", role = "radiobutton" }
+until = [{ hides = { name = "Space Archives", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Open its channels"
+click = { name = "Channels and accounts", role = "tabitem" }
+until = [{ chosen = { name = "Channels and accounts", role = "tabitem" } }]
+evidence = [{ check = "S12.146" }]
+
+[[journey.step]]
+do = "Open Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ chosen = { name = "Jobs", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open whose jobs it shows"
+click = { name = "Project", role = "combobox" }
+until = [{ shows = { name = "Not for a project", role = "text" } }]
+
+[[journey.step]]
+do = "Show every project's"
+click = { name = "All projects", role = "text" }
+until = [{ hides = { name = "Not for a project", role = "text" } }]
+
+[[journey.step]]
+do = "Look at what was there before"
+hover = { name = "Costs", role = "tabitem" }
+only_the_picture = "the row is lit"
+evidence = [{ check = "S12.146" }]
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem" }
+until = [{ chosen = { name = "Costs", role = "tabitem" } }]
+evidence = [{ check = "S12.146" }]
+
+[[journey]]
+id = "update-projects-moved"
+about = "Opens a profile of 0.4.0 whose media lies by the database, and finds it in the project's folder"
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Put back a profile of 0.4.0"
+harness = ["seed-release", "v0.4.0", "DELETE FROM network_account WHERE network <> 'youtube'"]
+
+[[journey.step]]
+do = "Save the keys"
+harness = ["save-keys", "app"]
+
+[[journey.step]]
+do = "Open Bardo, which updates it"
+bardo = "open"
+
+[[journey.step]]
+do = "Open Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ chosen = { name = "Jobs", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open whose jobs it shows"
+click = { name = "Project", role = "combobox" }
+until = [{ shows = { name = "Not for a project", role = "text" } }]
+
+[[journey.step]]
+do = "Show every project's"
+click = { name = "All projects", role = "text" }
+until = [{ hides = { name = "Not for a project", role = "text" } }]
+evidence = [{ check = "S12.164" }]
+
+[[journey.step]]
+do = "Wait for its media to move"
+until = [{ query = "SELECT COUNT(*) FROM job WHERE kind = 'move_media' AND state <> 'done'", is = "0" }]
+within = 90
+evidence = [{ check = "S12.164" }]
+
+[[journey.step]]
+do = "List what the project's folder holds"
+harness = ["machine", "list", "{exports}/moved.txt", "{projects}/Space Archives"]
+until = [{ file = "{exports}/moved.txt", holds = "scene-1.png" }]
+evidence = [
+    { check = "S12.164", expect = [{ file = "{exports}/moved.txt", holds = "Videos" }], files = ["{exports}/moved.txt"] },
+]
+
+[[journey.step]]
+do = "List where the media lay"
+harness = ["machine", "list", "{exports}/left.txt", "{local}"]
+until = [{ file = "{exports}/left.txt" }]
+evidence = [{ check = "S12.164", files = ["{exports}/left.txt"] }]
+
+[[journey.step]]
+do = "Close Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ hides = { name = "Project", role = "combobox" } }]
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open its video"
+click = { name = "The probe that never came back", role = "button" }
+until = [{ shows = { name = "All videos", role = "button" } }]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes", role = "tabitem" } }]
+evidence = [{ check = "S12.164" }]
+
+[[journey.step]]
+do = "Open Clips"
+click = { starts = "Clips", role = "tabitem" }
+until = [{ chosen = { starts = "Clips", role = "tabitem" } }]
+evidence = [{ check = "S12.164" }]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit", role = "tabitem" }
+until = [{ hides = { name = "All videos", role = "button" } }]
+within = 30
+evidence = [{ check = "S12.164" }]
+
+[[journey.step]]
+do = "Go back to the video"
+click = { name = "Videos", role = "button" }
+until = [{ shows = { name = "All videos", role = "button" } }]
+
+[[journey.step]]
+do = "Open Render"
+click = { starts = "Render", role = "tabitem" }
+until = [{ chosen = { starts = "Render", role = "tabitem" } }, { shows = { starts = "Render (", role = "button" } }]
+within = 60
+
+[[journey.step]]
+do = "Ask for a smaller file"
+click = { name = "720p", role = "button" }
+until = [{ chosen = { name = "720p", role = "button" } }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save settings", role = "button" }
+until = [{ off = { name = "Save settings", role = "button" } }]
+
+[[journey.step]]
+do = "Ask for the render"
+click = { starts = "Render (", role = "button" }
+until = [{ shows = { name = "Render now", role = "button" } }]
+
+[[journey.step]]
+do = "Render it"
+click = { name = "Render now", role = "button" }
+until = [{ query = "SELECT state FROM job WHERE kind = 'render' ORDER BY rowid DESC LIMIT 1", is = "done" }]
+within = 300
+
+[[journey.step]]
+do = "Look at the file"
+hover = { name = "Costs", role = "tabitem" }
+only_the_picture = "the row is lit"
+evidence = [{ check = "S12.164", files = ["{projects}/Space Archives/**/*.mp4"] }]
+
+[[journey]]
+id = "update-projects-backup"
+about = "Restores a backup made with 0.4.0, whose media then goes to the projects' folders"
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Start over"
+harness = ["start-over"]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Backup"
+click = { name = "Backup", role = "listitem" }
+until = [{ chosen = { name = "Backup", role = "listitem" } }]
+
+[[journey.step]]
+do = "Ask for a backup to restore"
+click = { name = "Restore from a file…", role = "button" }
+until = [{ window = "file" }]
+
+[[journey.step]]
+do = "Pick the one of 0.4.0"
+choose_file = "{repository}/e2e/qa/profiles/v0.4.0.zip"
+until = [{ shows = { name = "Restore and restart", role = "button" } }]
+within = 30
+evidence = [{ check = "S12.993" }]
+
+[[journey.step]]
+do = "Restore it"
+click = { name = "Restore and restart", role = "button" }
+until = [{ closed = true }]
+within = 60
+
+[[journey.step]]
+do = "Wait for Bardo to start again"
+bardo = "again"
+
+[[journey.step]]
+do = "Open Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ chosen = { name = "Jobs", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open whose jobs it shows"
+click = { name = "Project", role = "combobox" }
+until = [{ shows = { name = "Not for a project", role = "text" } }]
+
+[[journey.step]]
+do = "Show every project's"
+click = { name = "All projects", role = "text" }
+until = [{ hides = { name = "Not for a project", role = "text" } }]
+evidence = [{ check = "S12.993" }]
+
+[[journey.step]]
+do = "Wait for its media to move"
+until = [{ query = "SELECT COUNT(*) FROM job WHERE kind = 'move_media' AND state <> 'done'", is = "0" }]
+within = 90
+evidence = [{ check = "S12.993" }]
+
+[[journey.step]]
+do = "List what the project's folder holds"
+harness = ["machine", "list", "{exports}/restored.txt", "{projects}/Space Archives"]
+until = [{ file = "{exports}/restored.txt", holds = "scene-1.png" }]
+evidence = [
+    { check = "S12.993", expect = [{ file = "{exports}/restored.txt", holds = "Videos" }], files = ["{exports}/restored.txt"] },
+]
+
+[[journey.step]]
+do = "Close Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ hides = { name = "Project", role = "combobox" } }]
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open its video"
+click = { name = "The probe that never came back", role = "button" }
+until = [{ shows = { name = "All videos", role = "button" } }]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes", role = "tabitem" } }]
+evidence = [{ check = "S12.993" }]

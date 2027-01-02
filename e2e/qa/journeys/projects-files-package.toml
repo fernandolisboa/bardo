@@ -54,6 +54,7 @@ do = "List what the package holds"
 harness = ["machine", "look-in", "{exports}/package.txt", "{work}/Archives.bardo-project"]
 until = [{ file = "{exports}/package.txt", holds = "records.db" }]
 evidence = [
+    { check = "S12.235", files = ["{exports}/package.txt"] },
     { check = "S12.237", expect = [{ file = "{exports}/package.txt", holds = "bardo-package.json" }], files = ["{exports}/package.txt"] },
     { check = "S12.523", expect = [{ file = "{exports}/package.txt", holds = "bardo-package.json" }], files = ["{exports}/package.txt"] },
     { check = "S12.708", expect = [{ file = "{exports}/package.txt", holds = "bardo-package.json" }], files = ["{exports}/package.txt"] },

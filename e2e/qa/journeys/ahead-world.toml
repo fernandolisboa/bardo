@@ -1,0 +1,96 @@
+about = "A run ahead that would draw a character of the World for the first time"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+prepare = [["save-keys", "app"], ["set", "DELETE FROM project_key"], ["set", "UPDATE video_project SET spend_cap_kind = 'off'"], ["set", "DELETE FROM budget"], ["set", "DELETE FROM project_budget"], ["set", "DELETE FROM metrics_snapshot WHERE publication_id IN (SELECT id FROM publication WHERE project_id = (SELECT id FROM video_project WHERE title = 'The cosmonaut who was erased'))"], ["set", "DELETE FROM publication WHERE project_id = (SELECT id FROM video_project WHERE title = 'The cosmonaut who was erased')"], ["set", "UPDATE video_project SET video_format = 'long' WHERE id = (SELECT id FROM video_project WHERE title = 'The cosmonaut who was erased')"], ["set", "INSERT INTO character (id, profile_id, owner_project_id, name, appearance, created_at) SELECT '5b1f0c52-6f0e-4c0b-9b53-3f0a7f1c2d11', profile_id, (SELECT id FROM project WHERE name = 'Archives'), 'The cosmonaut', 'A man of 27 with short dark hair, a straight brow and a white short-sleeved shirt', created_at FROM video_project WHERE id = (SELECT id FROM video_project WHERE title = 'The cosmonaut who was erased')"], ["set", "INSERT INTO video_cast_pick (project_id, character_id, position) VALUES ((SELECT id FROM video_project WHERE title = 'The cosmonaut who was erased'), '5b1f0c52-6f0e-4c0b-9b53-3f0a7f1c2d11', 0)"]]
+cassettes = ["run-script", "run-voice", "run-plan-cast", "gemini-look:1", "gemini-pictures-nano-banana-3"]
+every_look = false
+minutes = 6
+
+[[journey]]
+id = "ahead-world"
+about = "Runs a video ahead with a character of the World that has no picture: it halts, the picture is drawn on World, and it goes on"
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The cosmonaut who was erased", role = "button" }
+until = [{ shows = { name = "All videos", role = "button" } }]
+
+[[journey.step]]
+do = "Open the form of a run ahead"
+click = { name = "Run ahead…", role = "button" }
+until = [{ shows = { name = "Start", role = "button" } }]
+
+[[journey.step]]
+do = "Go as far as Scenes"
+click = { name = "Scenes", role = "button" }
+until = [{ chosen = { name = "Scenes", role = "button" } }]
+
+[[journey.step]]
+do = "Roll the form to its end"
+wheel = { over = { name = "Halt when the script has flagged statements", role = "checkbox" }, notches = -30 }
+only_the_picture = "the form is scrolled"
+
+[[journey.step]]
+do = "Accept the risks"
+click = { name = "I accept these risks", role = "checkbox" }
+until = [{ chosen = { name = "I accept these risks", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Start it: it halts before it draws"
+click = { name = "Start", role = "button" }
+until = [{ query = "SELECT state FROM run_ahead ORDER BY started_at DESC LIMIT 1", is = "halted" }, { query = "SELECT COUNT(*) FROM reference_picture WHERE character_id = '5b1f0c52-6f0e-4c0b-9b53-3f0a7f1c2d11'", is = "0" }, { shows = { starts = "Unseen: ", role = "button" } }]
+within = 60
+evidence = [{ check = "Q507.06" }]
+
+[[journey.step]]
+do = "Read why"
+click = { name = "Details", nth = 1, role = "button" }
+only_the_picture = "the line is open"
+evidence = [{ check = "Q507.06" }]
+
+[[journey.step]]
+do = "Open World"
+click = { name = "World", role = "tabitem" }
+until = [{ chosen = { name = "World", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the cosmonaut"
+click = { name = "The cosmonaut", role = "listitem" }
+only_the_picture = "the character is open"
+evidence = [{ check = "Q507.06" }]
+
+[[journey.step]]
+do = "Draw the picture"
+click = { starts = "Draw picture", role = "button" }
+until = [{ asked = "gemini-look" }, { query = "SELECT COUNT(*) FROM reference_picture WHERE character_id = '5b1f0c52-6f0e-4c0b-9b53-3f0a7f1c2d11'", is = "1" }, { shows = { name = "Keep", role = "button" } }]
+within = 30
+evidence = [{ check = "Q507.06" }]
+
+[[journey.step]]
+do = "Keep it"
+click = { name = "Keep", role = "button" }
+until = [{ hides = { name = "Keep", role = "button" } }, { query = "SELECT kept FROM reference_picture WHERE character_id = '5b1f0c52-6f0e-4c0b-9b53-3f0a7f1c2d11'", is = "1" }]
+evidence = [{ check = "Q507.06" }]
+
+[[journey.step]]
+do = "Go back to the video"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "Continue", role = "button" } }]
+
+[[journey.step]]
+do = "Go on, through Scenes"
+click = { name = "Continue", role = "button" }
+until = [{ query = "SELECT state FROM run_ahead ORDER BY started_at DESC LIMIT 1", is = "reached" }, { query = "SELECT COUNT(*) FROM reference_picture WHERE character_id = '5b1f0c52-6f0e-4c0b-9b53-3f0a7f1c2d11'", is = "1" }, { hides = { name = "Continue", role = "button" } }]
+within = 60
+evidence = [{ check = "Q507.06" }]
+
+[[journey.step]]
+do = "See the scenes"
+click = { starts = "Scenes ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes ", role = "tabitem" } }]
+evidence = [{ check = "Q507.06" }]

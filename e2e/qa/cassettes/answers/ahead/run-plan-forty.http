@@ -1,0 +1,564 @@
+HTTP/2 200
+content-type: text/event-stream; charset=utf-8
+
+event: message_start
+data: {"type":"message_start","message":{"id":"msg_01RunPlanForty","type":"message","role":"assistant","model":"claude-opus-5-6","content":[],"stop_reason":null,"stop_sequence":null,"usage":{"input_tokens":1460,"cache_creation_input_tokens":0,"cache_read_input_tokens":0,"output_tokens":1}}}
+
+event: content_block_start
+data: {"type":"content_block_start","index":0,"content_block":{"type":"text","text":""}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"{\"story\": \"A group portrait loses a man, his story is told, "}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"and the first print gives him back.\", \"cast\": [{\"name\": \"The"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":" cosmonaut\", \"description\": \"A man of 27 with short dark hai"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"r, a straight brow and a white short-sleeved shirt\", \"item_e"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"nd\": true}, {\"name\": \"The patrolman\", \"description\": \"A man "}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"of about 50 in a long grey coat and a peaked cap, with a gre"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"y moustache\", \"item_end\": true}], \"places\": [], \"props\": [],"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":" \"scenes\": [{\"first_sentence\": 0, \"place\": -1, \"prompt\": \"A "}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"night sky over a launch pad, number 1 of the album, 1961\", \""}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"cast\": [0], \"motion\": \"Slow push in\", \"objects\": [], \"props\""}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":": [], \"continues\": false, \"camera\": {\"position\": \"\", \"lens\":"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":" \"\", \"move\": \"\", \"learns\": \"\"}}, {\"first_sentence\": 1, \"plac"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"e\": -1, \"prompt\": \"A row of pilots at attention, number 2 of"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":" the album, 1961\", \"cast\": [], \"motion\": \"Slow push in\", \"ob"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"jects\": [], \"props\": [], \"continues\": false, \"camera\": {\"pos"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"ition\": \"\", \"lens\": \"\", \"move\": \"\", \"learns\": \"\"}}, {\"first_"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"sentence\": 2, \"place\": -1, \"prompt\": \"A flight helmet under "}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"a lamp, number 3 of the album, 1961\", \"cast\": [], \"motion\": "}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"\"Slow push in\", \"objects\": [], \"props\": [], \"continues\": fal"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"se, \"camera\": {\"position\": \"\", \"lens\": \"\", \"move\": \"\", \"lear"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"ns\": \"\"}}, {\"first_sentence\": 3, \"place\": -1, \"prompt\": \"A v"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"illa by a calm sea, number 4 of the album, 1961\", \"cast\": []"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":", \"motion\": \"Slow push in\", \"objects\": [], \"props\": [], \"con"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"tinues\": false, \"camera\": {\"position\": \"\", \"lens\": \"\", \"move"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"\": \"\", \"learns\": \"\"}}, {\"first_sentence\": 4, \"place\": -1, \"p"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"rompt\": \"Lockers with the doors open, number 5 of the album,"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":" 1961\", \"cast\": [0], \"motion\": \"Slow push in\", \"objects\": []"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":", \"props\": [], \"continues\": false, \"camera\": {\"position\": \"\""}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":", \"lens\": \"\", \"move\": \"\", \"learns\": \"\"}}, {\"first_sentence\":"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":" 5, \"place\": -1, \"prompt\": \"A rocket on its stand at dawn, n"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"umber 6 of the album, 1961\", \"cast\": [], \"motion\": \"Slow pus"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"h in\", \"objects\": [], \"props\": [], \"continues\": false, \"came"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"ra\": {\"position\": \"\", \"lens\": \"\", \"move\": \"\", \"learns\": \"\"}}"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":", {\"first_sentence\": 6, \"place\": -1, \"prompt\": \"An empty cha"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"ir in a briefing room, number 7 of the album, 1961\", \"cast\":"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":" [], \"motion\": \"Slow push in\", \"objects\": [], \"props\": [], \""}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"continues\": false, \"camera\": {\"position\": \"\", \"lens\": \"\", \"m"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"ove\": \"\", \"learns\": \"\"}}, {\"first_sentence\": 7, \"place\": -1,"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":" \"prompt\": \"A snowy platform with two lamps, number 8 of the"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":" album, 1961\", \"cast\": [], \"motion\": \"Slow push in\", \"object"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"s\": [], \"props\": [], \"continues\": false, \"camera\": {\"positio"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"n\": \"\", \"lens\": \"\", \"move\": \"\", \"learns\": \"\"}}, {\"first_sent"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"ence\": 8, \"place\": -1, \"prompt\": \"A patrolman's gloves on a "}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"table, number 9 of the album, 1961\", \"cast\": [0], \"motion\": "}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"\"Slow push in\", \"objects\": [], \"props\": [], \"continues\": fal"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"se, \"camera\": {\"position\": \"\", \"lens\": \"\", \"move\": \"\", \"lear"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"ns\": \"\"}}, {\"first_sentence\": 9, \"place\": -1, \"prompt\": \"A b"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"iplane over a white field, number 10 of the album, 1961\", \"c"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"ast\": [], \"motion\": \"Slow push in\", \"objects\": [], \"props\": "}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"[], \"continues\": false, \"camera\": {\"position\": \"\", \"lens\": \""}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"\", \"move\": \"\", \"learns\": \"\"}}, {\"first_sentence\": 10, \"place"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"\": -1, \"prompt\": \"A night sky over a launch pad, number 11 o"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"f the album, 1961\", \"cast\": [], \"motion\": \"Slow push in\", \"o"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"bjects\": [], \"props\": [], \"continues\": false, \"camera\": {\"po"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"sition\": \"\", \"lens\": \"\", \"move\": \"\", \"learns\": \"\"}}, {\"first"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"_sentence\": 11, \"place\": -1, \"prompt\": \"A row of pilots at a"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"ttention, number 12 of the album, 1961\", \"cast\": [], \"motion"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"\": \"Slow push in\", \"objects\": [], \"props\": [], \"continues\": "}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"false, \"camera\": {\"position\": \"\", \"lens\": \"\", \"move\": \"\", \"l"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"earns\": \"\"}}, {\"first_sentence\": 12, \"place\": -1, \"prompt\": "}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"\"A flight helmet under a lamp, number 13 of the album, 1961\""}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":", \"cast\": [0], \"motion\": \"Slow push in\", \"objects\": [], \"pro"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"ps\": [], \"continues\": false, \"camera\": {\"position\": \"\", \"len"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"s\": \"\", \"move\": \"\", \"learns\": \"\"}}, {\"first_sentence\": 13, \""}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"place\": -1, \"prompt\": \"A villa by a calm sea, number 14 of t"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"he album, 1961\", \"cast\": [], \"motion\": \"Slow push in\", \"obje"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"cts\": [], \"props\": [], \"continues\": false, \"camera\": {\"posit"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"ion\": \"\", \"lens\": \"\", \"move\": \"\", \"learns\": \"\"}}, {\"first_se"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"ntence\": 14, \"place\": -1, \"prompt\": \"Lockers with the doors "}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"open, number 15 of the album, 1961\", \"cast\": [], \"motion\": \""}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"Slow push in\", \"objects\": [], \"props\": [], \"continues\": fals"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"e, \"camera\": {\"position\": \"\", \"lens\": \"\", \"move\": \"\", \"learn"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"s\": \"\"}}, {\"first_sentence\": 15, \"place\": -1, \"prompt\": \"A r"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"ocket on its stand at dawn, number 16 of the album, 1961\", \""}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"cast\": [], \"motion\": \"Slow push in\", \"objects\": [], \"props\":"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":" [], \"continues\": false, \"camera\": {\"position\": \"\", \"lens\": "}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"\"\", \"move\": \"\", \"learns\": \"\"}}, {\"first_sentence\": 16, \"plac"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"e\": -1, \"prompt\": \"An empty chair in a briefing room, number"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":" 17 of the album, 1961\", \"cast\": [0], \"motion\": \"Slow push i"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"n\", \"objects\": [], \"props\": [], \"continues\": false, \"camera\""}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":": {\"position\": \"\", \"lens\": \"\", \"move\": \"\", \"learns\": \"\"}}, {"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"\"first_sentence\": 17, \"place\": -1, \"prompt\": \"A snowy platfo"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"rm with two lamps, number 18 of the album, 1961\", \"cast\": []"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":", \"motion\": \"Slow push in\", \"objects\": [], \"props\": [], \"con"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"tinues\": false, \"camera\": {\"position\": \"\", \"lens\": \"\", \"move"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"\": \"\", \"learns\": \"\"}}, {\"first_sentence\": 18, \"place\": -1, \""}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"prompt\": \"A patrolman's gloves on a table, number 19 of the "}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"album, 1961\", \"cast\": [], \"motion\": \"Slow push in\", \"objects"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"\": [], \"props\": [], \"continues\": false, \"camera\": {\"position"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"\": \"\", \"lens\": \"\", \"move\": \"\", \"learns\": \"\"}}, {\"first_sente"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"nce\": 19, \"place\": -1, \"prompt\": \"A biplane over a white fie"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"ld, number 20 of the album, 1961\", \"cast\": [], \"motion\": \"Sl"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"ow push in\", \"objects\": [], \"props\": [], \"continues\": false,"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":" \"camera\": {\"position\": \"\", \"lens\": \"\", \"move\": \"\", \"learns\""}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":": \"\"}}, {\"first_sentence\": 20, \"place\": -1, \"prompt\": \"A nig"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"ht sky over a launch pad, number 21 of the album, 1961\", \"ca"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"st\": [0], \"motion\": \"Slow push in\", \"objects\": [], \"props\": "}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"[], \"continues\": false, \"camera\": {\"position\": \"\", \"lens\": \""}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"\", \"move\": \"\", \"learns\": \"\"}}, {\"first_sentence\": 21, \"place"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"\": -1, \"prompt\": \"A row of pilots at attention, number 22 of"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":" the album, 1961\", \"cast\": [], \"motion\": \"Slow push in\", \"ob"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"jects\": [], \"props\": [], \"continues\": false, \"camera\": {\"pos"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"ition\": \"\", \"lens\": \"\", \"move\": \"\", \"learns\": \"\"}}, {\"first_"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"sentence\": 22, \"place\": -1, \"prompt\": \"A flight helmet under"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":" a lamp, number 23 of the album, 1961\", \"cast\": [], \"motion\""}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":": \"Slow push in\", \"objects\": [], \"props\": [], \"continues\": f"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"alse, \"camera\": {\"position\": \"\", \"lens\": \"\", \"move\": \"\", \"le"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"arns\": \"\"}}, {\"first_sentence\": 23, \"place\": -1, \"prompt\": \""}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"A villa by a calm sea, number 24 of the album, 1961\", \"cast\""}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":": [], \"motion\": \"Slow push in\", \"objects\": [], \"props\": [], "}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"\"continues\": false, \"camera\": {\"position\": \"\", \"lens\": \"\", \""}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"move\": \"\", \"learns\": \"\"}}, {\"first_sentence\": 24, \"place\": -"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"1, \"prompt\": \"Lockers with the doors open, number 25 of the "}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"album, 1961\", \"cast\": [0, 1], \"motion\": \"Slow push in\", \"obj"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"ects\": [], \"props\": [], \"continues\": false, \"camera\": {\"posi"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"tion\": \"\", \"lens\": \"\", \"move\": \"\", \"learns\": \"\"}}, {\"first_s"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"entence\": 25, \"place\": -1, \"prompt\": \"A rocket on its stand "}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"at dawn, number 26 of the album, 1961\", \"cast\": [], \"motion\""}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":": \"Slow push in\", \"objects\": [], \"props\": [], \"continues\": f"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"alse, \"camera\": {\"position\": \"\", \"lens\": \"\", \"move\": \"\", \"le"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"arns\": \"\"}}, {\"first_sentence\": 26, \"place\": -1, \"prompt\": \""}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"An empty chair in a briefing room, number 27 of the album, 1"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"961\", \"cast\": [], \"motion\": \"Slow push in\", \"objects\": [], \""}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"props\": [], \"continues\": false, \"camera\": {\"position\": \"\", \""}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"lens\": \"\", \"move\": \"\", \"learns\": \"\"}}, {\"first_sentence\": 27"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":", \"place\": -1, \"prompt\": \"A snowy platform with two lamps, n"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"umber 28 of the album, 1961\", \"cast\": [], \"motion\": \"Slow pu"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"sh in\", \"objects\": [], \"props\": [], \"continues\": false, \"cam"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"era\": {\"position\": \"\", \"lens\": \"\", \"move\": \"\", \"learns\": \"\"}"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"}, {\"first_sentence\": 28, \"place\": -1, \"prompt\": \"A patrolma"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"n's gloves on a table, number 29 of the album, 1961\", \"cast\""}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":": [0], \"motion\": \"Slow push in\", \"objects\": [], \"props\": [],"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":" \"continues\": false, \"camera\": {\"position\": \"\", \"lens\": \"\", "}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"\"move\": \"\", \"learns\": \"\"}}, {\"first_sentence\": 29, \"place\": "}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"-1, \"prompt\": \"A biplane over a white field, number 30 of th"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"e album, 1961\", \"cast\": [], \"motion\": \"Slow push in\", \"objec"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"ts\": [], \"props\": [], \"continues\": false, \"camera\": {\"positi"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"on\": \"\", \"lens\": \"\", \"move\": \"\", \"learns\": \"\"}}, {\"first_sen"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"tence\": 30, \"place\": -1, \"prompt\": \"A night sky over a launc"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"h pad, number 31 of the album, 1961\", \"cast\": [], \"motion\": "}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"\"Slow push in\", \"objects\": [], \"props\": [], \"continues\": fal"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"se, \"camera\": {\"position\": \"\", \"lens\": \"\", \"move\": \"\", \"lear"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"ns\": \"\"}}, {\"first_sentence\": 31, \"place\": -1, \"prompt\": \"A "}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"row of pilots at attention, number 32 of the album, 1961\", \""}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"cast\": [], \"motion\": \"Slow push in\", \"objects\": [], \"props\":"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":" [], \"continues\": false, \"camera\": {\"position\": \"\", \"lens\": "}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"\"\", \"move\": \"\", \"learns\": \"\"}}, {\"first_sentence\": 32, \"plac"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"e\": -1, \"prompt\": \"A flight helmet under a lamp, number 33 o"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"f the album, 1961\", \"cast\": [0], \"motion\": \"Slow push in\", \""}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"objects\": [], \"props\": [], \"continues\": false, \"camera\": {\"p"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"osition\": \"\", \"lens\": \"\", \"move\": \"\", \"learns\": \"\"}}, {\"firs"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"t_sentence\": 33, \"place\": -1, \"prompt\": \"A villa by a calm s"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"ea, number 34 of the album, 1961\", \"cast\": [], \"motion\": \"Sl"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"ow push in\", \"objects\": [], \"props\": [], \"continues\": false,"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":" \"camera\": {\"position\": \"\", \"lens\": \"\", \"move\": \"\", \"learns\""}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":": \"\"}}, {\"first_sentence\": 34, \"place\": -1, \"prompt\": \"Locke"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"rs with the doors open, number 35 of the album, 1961\", \"cast"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"\": [], \"motion\": \"Slow push in\", \"objects\": [], \"props\": [],"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":" \"continues\": false, \"camera\": {\"position\": \"\", \"lens\": \"\", "}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"\"move\": \"\", \"learns\": \"\"}}, {\"first_sentence\": 35, \"place\": "}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"-1, \"prompt\": \"A rocket on its stand at dawn, number 36 of t"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"he album, 1961\", \"cast\": [], \"motion\": \"Slow push in\", \"obje"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"cts\": [], \"props\": [], \"continues\": false, \"camera\": {\"posit"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"ion\": \"\", \"lens\": \"\", \"move\": \"\", \"learns\": \"\"}}, {\"first_se"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"ntence\": 36, \"place\": -1, \"prompt\": \"An empty chair in a bri"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"efing room, number 37 of the album, 1961\", \"cast\": [0], \"mot"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"ion\": \"Slow push in\", \"objects\": [], \"props\": [], \"continues"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"\": false, \"camera\": {\"position\": \"\", \"lens\": \"\", \"move\": \"\","}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":" \"learns\": \"\"}}, {\"first_sentence\": 37, \"place\": -1, \"prompt"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"\": \"A snowy platform with two lamps, number 38 of the album,"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":" 1961\", \"cast\": [], \"motion\": \"Slow push in\", \"objects\": [],"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":" \"props\": [], \"continues\": false, \"camera\": {\"position\": \"\","}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":" \"lens\": \"\", \"move\": \"\", \"learns\": \"\"}}, {\"first_sentence\": "}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"38, \"place\": -1, \"prompt\": \"A patrolman's gloves on a table,"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":" number 39 of the album, 1961\", \"cast\": [], \"motion\": \"Slow "}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"push in\", \"objects\": [], \"props\": [], \"continues\": false, \"c"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"amera\": {\"position\": \"\", \"lens\": \"\", \"move\": \"\", \"learns\": \""}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"\"}}, {\"first_sentence\": 39, \"place\": -1, \"prompt\": \"A biplan"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"e over a white field, number 40 of the album, 1961\", \"cast\":"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":" [], \"motion\": \"Slow push in\", \"objects\": [], \"props\": [], \""}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"continues\": false, \"camera\": {\"position\": \"\", \"lens\": \"\", \"m"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"ove\": \"\", \"learns\": \"\"}}]}"}}
+
+event: content_block_stop
+data: {"type":"content_block_stop","index":0}
+
+event: message_delta
+data: {"type":"message_delta","delta":{"stop_reason":"end_turn","stop_sequence":null},"usage":{"output_tokens":3041}}
+
+event: message_stop
+data: {"type":"message_stop"}
+

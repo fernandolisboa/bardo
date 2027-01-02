@@ -1,0 +1,275 @@
+about = "A run ahead that would pass the cap or a budget, or finds no price or no key, and goes on once that is mended"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+prepare = [["save-keys", "app"], ["set", "DELETE FROM project_key"], ["set", "UPDATE video_project SET spend_cap_kind = 'off'"], ["set", "DELETE FROM budget"], ["set", "DELETE FROM project_budget"]]
+cassettes = ["run-script"]
+every_look = false
+minutes = 8
+
+[[journey]]
+id = "ahead-over-its-cap"
+about = "The script would pass the video's cap"
+
+[[journey.step]]
+do = "Open Ideas"
+click = { name = "Ideas", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Ideas", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Approve an idea and open the form"
+click = { name = "Approve and run ahead…", nth = 1, role = "button" }
+until = [{ shows = { name = "Start", role = "button" } }]
+
+[[journey.step]]
+do = "Go as far as Script"
+click = { name = "Script", nth = 2, role = "button" }
+until = [{ chosen = { name = "Script", nth = 2, role = "button" } }]
+
+[[journey.step]]
+do = "Raise the video's cap"
+fill = { field = { name = "The video's cap", role = "edit" }, text = "0.01" }
+only_the_picture = "the new cap is in the field"
+
+[[journey.step]]
+do = "Roll the form to its end"
+wheel = { over = { name = "Halt when the script has flagged statements", role = "checkbox" }, notches = -30 }
+only_the_picture = "the form is scrolled"
+evidence = [{ check = "Q506.03" }]
+
+[[journey.step]]
+do = "Accept the risks"
+click = { name = "I accept these risks", role = "checkbox" }
+until = [{ chosen = { name = "I accept these risks", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Start it all the same"
+click = { name = "Start", role = "button" }
+until = [{ hides = { name = "Start", role = "button" } }, { query = "SELECT state FROM run_ahead ORDER BY started_at DESC LIMIT 1", is = "halted" }]
+within = 20
+evidence = [{ check = "Q506.03" }]
+
+[[journey.step]]
+do = "Read why it halted"
+click = { name = "See all", role = "button" }
+until = [{ shows = { name = "Continue", role = "button" } }]
+evidence = [{ check = "Q506.03" }]
+
+[[journey.step]]
+do = "Look at it on Overview"
+click = { name = "Overview", role = "tabitem" }
+until = [{ chosen = { name = "Overview", role = "tabitem" } }]
+evidence = [{ check = "Q506.03" }]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Raise its cap"
+harness = ["set", "UPDATE video_project SET spend_cap_micros = 20000000 WHERE title = 'The satellite that fell on Canada'"]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ chosen = { name = "Videos", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The satellite that fell on Canada", role = "button" }
+until = [{ shows = { name = "All videos", role = "button" } }]
+
+[[journey.step]]
+do = "Read it again"
+click = { name = "Details", nth = 1, role = "button" }
+until = [{ shows = { name = "Continue", role = "button" } }]
+
+[[journey.step]]
+do = "Go on"
+click = { name = "Continue", role = "button" }
+until = [{ query = "SELECT state FROM run_ahead ORDER BY started_at DESC LIMIT 1", is = "reached" }, { hides = { name = "Continue", role = "button" } }]
+within = 30
+evidence = [{ check = "Q506.03", expect = [{ asked = "run-script" }] }]
+
+[[journey]]
+id = "ahead-over-the-budget"
+about = "The month's budget is already spent"
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Spend the month's budget"
+harness = ["set", "INSERT INTO budget (profile_id, provider, monthly_micros) SELECT id, 'claude', 10000 FROM user_profile"]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+
+[[journey.step]]
+do = "Open Ideas"
+click = { name = "Ideas", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Ideas", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Approve an idea and open the form"
+click = { name = "Approve and run ahead…", nth = 1, role = "button" }
+until = [{ shows = { name = "Start", role = "button" } }]
+
+[[journey.step]]
+do = "Roll the form to its end"
+wheel = { over = { name = "Halt when the script has flagged statements", role = "checkbox" }, notches = -30 }
+only_the_picture = "the form is scrolled"
+evidence = [{ check = "Q506.03" }]
+
+[[journey.step]]
+do = "Accept the risks"
+click = { name = "I accept these risks", role = "checkbox" }
+until = [{ chosen = { name = "I accept these risks", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Start it all the same"
+click = { name = "Start", role = "button" }
+until = [{ hides = { name = "Start", role = "button" } }, { query = "SELECT state FROM run_ahead ORDER BY started_at DESC LIMIT 1", is = "halted" }]
+within = 20
+evidence = [{ check = "Q506.03" }]
+
+[[journey.step]]
+do = "Read why it halted"
+click = { name = "See all", role = "button" }
+until = [{ shows = { name = "Continue", role = "button" } }]
+evidence = [{ check = "Q506.03" }]
+
+[[journey.step]]
+do = "Look at it on Overview"
+click = { name = "Overview", role = "tabitem" }
+until = [{ chosen = { name = "Overview", role = "tabitem" } }]
+evidence = [{ check = "Q506.03" }]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Take the budget off"
+harness = ["set", "DELETE FROM budget"]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ chosen = { name = "Videos", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The last message from Mars 3", role = "button" }
+until = [{ shows = { name = "All videos", role = "button" } }]
+
+[[journey.step]]
+do = "Read it again"
+click = { name = "Details", nth = 1, role = "button" }
+until = [{ shows = { name = "Continue", role = "button" } }]
+
+[[journey.step]]
+do = "Go on"
+click = { name = "Continue", role = "button" }
+until = [{ query = "SELECT state FROM run_ahead ORDER BY started_at DESC LIMIT 1", is = "reached" }, { hides = { name = "Continue", role = "button" } }]
+within = 30
+evidence = [{ check = "Q506.03", expect = [{ asked = "run-script" }] }]
+
+[[journey]]
+id = "ahead-without-a-key"
+about = "No key of the provider is saved"
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Delete the key by hand"
+harness = ["machine", "forget-key", "claude"]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+
+[[journey.step]]
+do = "Open Ideas"
+click = { name = "Ideas", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Ideas", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Approve an idea and open the form"
+click = { name = "Approve and run ahead…", nth = 1, role = "button" }
+until = [{ shows = { name = "Start", role = "button" } }]
+
+[[journey.step]]
+do = "Roll the form to its end"
+wheel = { over = { name = "Halt when the script has flagged statements", role = "checkbox" }, notches = -30 }
+only_the_picture = "the form is scrolled"
+evidence = [{ check = "Q506.03" }]
+
+[[journey.step]]
+do = "Accept the risks"
+click = { name = "I accept these risks", role = "checkbox" }
+until = [{ chosen = { name = "I accept these risks", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Start it all the same"
+click = { name = "Start", role = "button" }
+until = [{ hides = { name = "Start", role = "button" } }, { query = "SELECT state FROM run_ahead ORDER BY started_at DESC LIMIT 1", is = "halted" }]
+within = 20
+evidence = [{ check = "Q506.03" }]
+
+[[journey.step]]
+do = "Read why it halted"
+click = { name = "Details", nth = 1, role = "button" }
+until = [{ shows = { name = "Continue", role = "button" } }]
+evidence = [{ check = "Q506.03" }]
+
+[[journey.step]]
+do = "Look at it on Overview"
+click = { name = "Overview", role = "tabitem" }
+until = [{ chosen = { name = "Overview", role = "tabitem" } }]
+evidence = [{ check = "Q506.03" }]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Save the key again"
+harness = ["save-keys", "app"]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ chosen = { name = "Videos", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The thirteen who never flew", role = "button" }
+until = [{ shows = { name = "All videos", role = "button" } }]
+
+[[journey.step]]
+do = "Read it again"
+click = { name = "Details", nth = 1, role = "button" }
+until = [{ shows = { name = "Continue", role = "button" } }]
+
+[[journey.step]]
+do = "Go on"
+click = { name = "Continue", role = "button" }
+until = [{ query = "SELECT state FROM run_ahead ORDER BY started_at DESC LIMIT 1", is = "reached" }, { hides = { name = "Continue", role = "button" } }]
+within = 30
+evidence = [{ check = "Q506.03", expect = [{ asked = "run-script" }] }]

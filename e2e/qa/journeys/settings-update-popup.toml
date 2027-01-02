@@ -53,6 +53,25 @@ click = { name = "See what's new", role = "button" }
 until = [{ shows = { name = "Release page", role = "button" } }]
 
 [[journey.step]]
+do = "Make the window low"
+resize = [1260, 560]
+until = [{ window = "1260x560" }]
+not_in = ["narrow"]
+
+[[journey.step]]
+do = "Roll its notes"
+wheel = { over = { role = "window", at = [0.5, 0.55] }, notches = -5 }
+only_the_picture = "the notes roll, the buttons stay"
+not_in = ["narrow"]
+evidence = [{ check = "S12.259" }]
+
+[[journey.step]]
+do = "Make it as it was"
+resize = [1260, 780]
+until = [{ window = "1260x780" }]
+not_in = ["narrow"]
+
+[[journey.step]]
 do = "Close it with its X"
 click = { name = "Close", role = "button" }
 until = [{ hides = { name = "Release page", role = "button" } }]
@@ -63,6 +82,17 @@ evidence = [
 
 [[journey.step]]
 do = "Open it once more"
+click = { name = "See what's new", role = "button" }
+until = [{ shows = { name = "Release page", role = "button" } }]
+
+[[journey.step]]
+do = "Close it with Esc again"
+press = "escape"
+until = [{ hides = { name = "Release page", role = "button" } }]
+evidence = [{ check = "S12.262", expect = [{ shows = { name = "See what's new", role = "button" } }] }]
+
+[[journey.step]]
+do = "Open it for the last time"
 click = { name = "See what's new", role = "button" }
 until = [{ shows = { name = "Release page", role = "button" } }]
 

@@ -1,0 +1,296 @@
+# More of what a video that runs ahead is given.
+# Written by `answers/ahead.py`: change it there.
+
+[[cassette]]
+id = "run-plan-cast"
+call = "Claude scene plan of the cosmonaut's narration, with two characters"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured once for each provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-opus-{version}", "/system" = { contains = "You plan the visuals of a faceless YouTube video" }, "/output_config/format/schema/properties/scenes" = { present = true } }
+answer = "e2e/qa/cassettes/answers/ahead/run-plan-cast.http"
+
+[[cassette]]
+id = "run-plan-forty"
+call = "Claude scene plan of the cosmonaut's longer narration, forty scenes with two characters"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured once for each provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-opus-{version}", "/system" = { contains = "You plan the visuals of a faceless YouTube video" }, "/output_config/format/schema/properties/scenes" = { present = true } }
+answer = "e2e/qa/cassettes/answers/ahead/run-plan-forty.http"
+
+[[cassette]]
+id = "run-script-long"
+call = "Claude script of the cosmonaut's video, forty short sentences"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured once for each provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-opus-{version}", "/system" = { contains = "You write narration scripts" } }
+answer = "e2e/qa/cassettes/answers/ahead/run-script-long.http"
+
+[[cassette]]
+id = "run-voice-long"
+call = "ElevenLabs narration with its timings, of the script run-script-long answers"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured once for each provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.elevenlabs.io"
+path = "/v1/text-to-speech/{voice}/with-timestamps"
+body = { "/text" = { contains = "first man in space" } }
+answer = "e2e/qa/cassettes/answers/ahead/run-voice-long.http"
+media = { file = "e2e/qa/cassettes/media/voice-cosmonaut-long.mp3", at = "/audio_base64" }
+
+[[cassette]]
+id = "posts-one-title"
+call = "Claude post texts with one title for YouTube, as a template of an older release asks for"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured once for each provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-opus-{version}", "/output_config/format/schema/properties/posts" = { present = true }, "/output_config/format/schema/properties/ad" = { present = false } }
+answer = "e2e/qa/cassettes/answers/ahead/posts-one-title.http"
+
+[[cassette]]
+id = "posts-ad"
+call = "Claude post texts of an ad"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured once for each provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-opus-{version}", "/system" = { contains = "You write the post text of a short video ad" }, "/output_config/format/schema/properties/posts" = { present = true } }
+answer = "e2e/qa/cassettes/answers/ahead/posts-ad.http"
+
+[[cassette]]
+id = "posts-ad-check"
+call = "Claude claims check of an ad's post texts"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured once for each provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-opus-{version}", "/system" = { contains = "You check the post texts of a video ad" }, "/output_config/format/schema/properties/statements" = { present = true } }
+answer = "e2e/qa/cassettes/answers/ahead/posts-ad-check.http"
+
+[[cassette]]
+id = "posts-highlight"
+call = "Claude post texts of a highlight"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured once for each provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-opus-{version}", "/system" = { contains = "You write the post text of a short video cut from a longer one" }, "/output_config/format/schema/properties/posts" = { present = true } }
+answer = "e2e/qa/cassettes/answers/ahead/posts-highlight.http"
+
+[[cassette]]
+id = "cosmonaut-script-claude"
+call = "Claude script of the cosmonaut's video"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured once for each provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-opus-{version}", "/system" = { contains = "You write narration scripts" } }
+answer = "e2e/qa/cassettes/answers/ahead/cosmonaut-script-claude.http"
+
+[[cassette]]
+id = "cosmonaut-dossier-check-claude"
+call = "Claude dossier check of the cosmonaut's script"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured once for each provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-opus-{version}", "/system" = { contains = "You check the narration of a video against its dossier" }, "/output_config/format/schema/properties/statements" = { present = true } }
+answer = "e2e/qa/cassettes/answers/ahead/cosmonaut-dossier-check-claude.http"
+
+[[cassette]]
+id = "cosmonaut-script-openai"
+call = "OpenAI script of the cosmonaut's video"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured once for each provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.openai.com"
+path = "/v1/responses"
+body = { "/model" = "gpt-6.{version}", "/instructions" = { contains = "You write narration scripts" } }
+answer = "e2e/qa/cassettes/answers/ahead/cosmonaut-script-openai.http"
+
+[[cassette]]
+id = "cosmonaut-dossier-check-openai"
+call = "OpenAI dossier check of the cosmonaut's script"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured once for each provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.openai.com"
+path = "/v1/responses"
+body = { "/model" = "gpt-6.{version}", "/instructions" = { contains = "You check the narration of a video against its dossier" }, "/text/format/schema/properties/statements" = { present = true } }
+answer = "e2e/qa/cassettes/answers/ahead/cosmonaut-dossier-check-openai.http"
+
+[[cassette]]
+id = "cosmonaut-script-gemini"
+call = "Gemini script of the cosmonaut's video"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured once for each provider"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/models/{gemini-4-neon|gemini-4-carbon|gemini-helium}:streamGenerateContent"
+body = { "/systemInstruction/parts/0/text" = { contains = "You write narration scripts" } }
+answer = "e2e/qa/cassettes/answers/ahead/cosmonaut-script-gemini.http"
+
+[[cassette]]
+id = "cosmonaut-dossier-check-gemini"
+call = "Gemini dossier check of the cosmonaut's script"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured once for each provider"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/models/{gemini-4-neon|gemini-4-carbon|gemini-helium}:streamGenerateContent"
+body = { "/systemInstruction/parts/0/text" = { contains = "You check the narration of a video against its dossier" }, "/generationConfig/responseJsonSchema/properties/statements" = { present = true } }
+answer = "e2e/qa/cassettes/answers/ahead/cosmonaut-dossier-check-gemini.http"
+
+[[cassette]]
+id = "cosmonaut-script-helium"
+call = "Gemini Helium script of the cosmonaut's video"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured once for each provider"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/models/gemini-helium:streamGenerateContent"
+body = { "/systemInstruction/parts/0/text" = { contains = "You write narration scripts" } }
+answer = "e2e/qa/cassettes/answers/ahead/cosmonaut-script-helium.http"
+
+[[cassette]]
+id = "ask-declared-import"
+call = "Claude text on the quick model, which points at a button of the dossier"
+origin = "written"
+capture = false
+why_not_captured = "an answer to a question is not the same twice: this one points where a journey follows"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-haiku-{version}" }
+answer = "e2e/qa/cassettes/answers/ahead/ask-declared-import.http"
+
+[[cassette]]
+id = "ask-highlight-next"
+call = "Claude text on the quick model, which says what is left to do in a highlight"
+origin = "written"
+capture = false
+why_not_captured = "an answer to a question is not the same twice: this one points where a journey follows"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-haiku-{version}" }
+answer = "e2e/qa/cassettes/answers/ahead/ask-highlight-next.http"
+
+[[cassette]]
+id = "elevenlabs-music-not-allowed"
+call = "ElevenLabs music refused for a key with no music permission"
+origin = "written"
+capture = false
+why_not_captured = "a failure: a live call cannot be made to fail this way"
+
+[[cassette.step]]
+method = "POST"
+host = "api.elevenlabs.io"
+path = "/v1/music"
+answer = "crates/ai/tests/fixtures/elevenlabs/music-missing-permission.http"
+
+[[cassette]]
+id = "gemini-thumbnail-filtered"
+call = "Gemini picture of a thumbnail's background, filtered out by the provider"
+origin = "written"
+capture = false
+why_not_captured = "a failure: a live call cannot be made to fail this way"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/models/gemini-nano-banana-3:generateContent"
+body = { "/contents/0/parts/0/text" = { contains = "A panel of small mirrors on grey lunar dust" } }
+answer = "crates/ai/tests/fixtures/gemini/generate-image-safety.http"
+
+[[cassette]]
+id = "reels-room-slow"
+call = "Instagram's room today, read before a run ahead posts, whose answer takes its time"
+origin = "written"
+capture = false
+why_not_captured = "a network: the capture run signs in to nobody's account and posts nothing"
+
+[[cassette.step]]
+method = "GET"
+host = "graph.facebook.com"
+path = "/v25.0/{user}/content_publishing_limit"
+answer = "crates/publish/tests/fixtures/instagram-upload/limit-room.http"
+wait_ms = 60000
+
+[[cassette]]
+id = "tiktok-start-slow"
+call = "TikTok upload to the inbox, whose start is answered late"
+origin = "written"
+capture = false
+why_not_captured = "a network: the capture run signs in to nobody's account and posts nothing"
+
+[[cassette.step]]
+method = "POST"
+host = "open.tiktokapis.com"
+path = "/v2/post/publish/inbox/video/init/"
+answer = "crates/publish/tests/fixtures/tiktok-upload/init-ok.http"
+wait_ms = 60000

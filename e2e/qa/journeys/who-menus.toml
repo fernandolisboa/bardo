@@ -1,0 +1,218 @@
+about = "Every menu of models, open, in every look"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+prepare = [["save-keys", "app"], ["set", "DELETE FROM project_key"], ["set", "UPDATE video_project SET spend_cap_kind = 'off'"], ["set", "DELETE FROM budget"], ["set", "DELETE FROM project_budget"]]
+cassettes = []
+minutes = 14
+
+[[journey]]
+id = "who-menus-settings"
+about = "Opens who does the AI checks, and Gemini's three models, in Settings"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Settings”"
+type = "Settings"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Settings" }, { shows = { name = "Settings", pt = "Configurações", role = "text" } }]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Configurações”"
+type = "Configurações"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Configurações" }, { shows = { name = "Settings", pt = "Configurações", role = "text" } }]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Go to Settings"
+click = { name = "Settings", pt = "Configurações", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Who does the work"
+click = { name = "Who does the work", role = "listitem" }
+until = [{ chosen = { name = "Who does the work", role = "listitem" } }]
+not_in = ["narrow"]
+
+[[journey.step]]
+do = "Open Who does the work"
+click = { name = "Who does the work", role = "listitem" }
+until = [{ hides = { name = "Who does the work", role = "listitem" } }]
+only_in = ["narrow"]
+
+[[journey.step]]
+do = "Bring who checks into view"
+hover = { starts = "AI checks: ", pt = "Revisão por IA: ", role = "button" }
+only_the_picture = "it comes into view"
+evidence = [{ check = "Q787.09", look = true }]
+
+[[journey.step]]
+do = "Open who does the AI checks"
+click = { starts = "AI checks: ", pt = "Revisão por IA: ", role = "button" }
+until = [{ shows = { starts = "GPT-6.2 Sol", pt = "GPT-6.2 Sol", role = "menuitem" } }]
+evidence = [{ check = "Q787.09", look = true }]
+
+[[journey.step]]
+do = "Close it"
+press = "escape"
+until = [{ hides = { starts = "GPT-6.2 Sol", pt = "GPT-6.2 Sol", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Have Gemini write"
+click = { name = "Gemini", nth = 1, role = "button" }
+until = [{ chosen = { name = "Gemini", nth = 1, role = "button" } }]
+evidence = [{ check = "Q729.02", look = true }]
+
+[[journey.step]]
+do = "Bring Gemini's main models into view"
+hover = { name = "Gemini Helium", role = "button" }
+only_the_picture = "they come into view"
+evidence = [{ check = "Q729.02", look = true }]
+
+[[journey.step]]
+do = "Have Claude write again"
+click = { name = "Claude", nth = 1, role = "button" }
+until = [{ chosen = { name = "Claude", nth = 1, role = "button" } }]
+
+[[journey]]
+id = "who-menus-channel"
+about = "Opens who does the AI checks on a channel"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Channels and accounts”"
+type = "Channels and accounts"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Channels and accounts" }, { shows = { name = "Channels and accounts", pt = "Canais e contas", role = "text" } }]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Canais e contas”"
+type = "Canais e contas"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Canais e contas" }, { shows = { name = "Channels and accounts", pt = "Canais e contas", role = "text" } }]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Go to Channels and accounts"
+click = { name = "Channels and accounts", pt = "Canais e contas", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Bring who checks into view"
+hover = { starts = "AI checks: ", pt = "Revisão por IA: ", role = "button" }
+only_the_picture = "it comes into view"
+evidence = [{ check = "Q787.09", look = true }]
+
+[[journey.step]]
+do = "Open who does the AI checks"
+click = { starts = "AI checks: ", pt = "Revisão por IA: ", role = "button" }
+until = [{ shows = { starts = "GPT-6.2 Sol", pt = "GPT-6.2 Sol", role = "menuitem" } }]
+evidence = [{ check = "Q787.09", look = true }]
+
+[[journey.step]]
+do = "Close it"
+press = "escape"
+until = [{ hides = { starts = "GPT-6.2 Sol", pt = "GPT-6.2 Sol", role = "menuitem" } }]
+
+[[journey]]
+id = "who-menus-video"
+about = "Opens the four menus of a video's models"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Videos”"
+type = "Videos"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Videos" }, { shows = { name = "Videos", pt = "Vídeos", role = "text" } }]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Vídeos”"
+type = "Vídeos"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Vídeos" }, { shows = { name = "Videos", pt = "Vídeos", role = "text" } }]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Go to Videos"
+click = { name = "Videos", pt = "Vídeos", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The probe that never came back", role = "button" }
+until = [{ shows = { name = "All videos", pt = "Todos os vídeos", role = "button" } }]
+
+[[journey.step]]
+do = "Open its settings"
+click = { name = "Edit", pt = "Editar", nth = 1, role = "button" }
+until = [{ shows = { name = "Close", pt = "Fechar", role = "button" } }]
+
+[[journey.step]]
+do = "Bring the models into view"
+hover = { starts = "Pictures: ", pt = "Imagens: ", role = "button" }
+only_the_picture = "they come into view"
+evidence = [{ check = "Q607.10", look = true }]
+
+[[journey.step]]
+do = "Open who writes"
+click = { starts = "Text: ", pt = "Texto: ", role = "button" }
+until = [{ shows = { starts = "GPT-6.3 Astra", pt = "GPT-6.3 Astra", role = "menuitem" } }]
+evidence = [{ check = "Q607.10", look = true }]
+
+[[journey.step]]
+do = "Close it"
+press = "escape"
+until = [{ hides = { starts = "GPT-6.3 Astra", pt = "GPT-6.3 Astra", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Open who does the AI checks"
+click = { starts = "AI checks: ", pt = "Revisão por IA: ", role = "button" }
+until = [{ shows = { starts = "GPT-6.2 Sol", pt = "GPT-6.2 Sol", role = "menuitem" } }]
+evidence = [{ check = "Q607.10", look = true }, { check = "Q787.09", look = true }]
+
+[[journey.step]]
+do = "Close it"
+press = "escape"
+until = [{ hides = { starts = "GPT-6.2 Sol", pt = "GPT-6.2 Sol", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Open who draws"
+click = { starts = "Pictures: ", pt = "Imagens: ", role = "button" }
+until = [{ shows = { starts = "Nano Banana Pro", pt = "Nano Banana Pro", role = "menuitem" } }]
+evidence = [{ check = "Q607.10", look = true }]
+
+[[journey.step]]
+do = "Close it"
+press = "escape"
+until = [{ hides = { starts = "Nano Banana Pro", pt = "Nano Banana Pro", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Bring the clips into view"
+hover = { name = "3.0", role = "button" }
+only_the_picture = "they come into view"
+evidence = [{ check = "Q607.10", look = true }]
+
+[[journey.step]]
+do = "Open the clips' versions"
+click = { name = "3.0", role = "button" }
+until = [{ shows = { starts = "2.5", pt = "2.5", role = "menuitem" } }]
+evidence = [{ check = "Q607.10", look = true }]
+
+[[journey.step]]
+do = "Close it"
+press = "escape"
+until = [{ hides = { starts = "2.5", pt = "2.5", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Close the settings"
+press = "escape"
+until = [{ hides = { name = "Close", pt = "Fechar", role = "button" } }]

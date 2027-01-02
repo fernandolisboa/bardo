@@ -36,13 +36,15 @@ sealed class Stage(string program, string repository, string cassettes, string w
 
     /// `{exports}/x`, `{data}`, `{local}`, `{projects}`, `{documents}`, `{work}` (the
     /// journeys' own files), `{program}` (where Bardo is installed), `{models}` (the
-    /// vision models beside it), `{repository}` and `{cassettes}`
-    /// (the run's recordings and requests) in a path.
+    /// vision models beside it), `{repository}`, `{cassettes}`
+    /// (the run's recordings and requests) and `{log}` (what was asked of the
+    /// providers) in a path.
     public string Fill(string text) => text
         .Replace("{exports}", Exports).Replace("{data}", Roaming).Replace("{local}", Local).Replace("{projects}", Projects)
         .Replace("{logs}", Path.Combine(Local, "logs"))
         .Replace("{documents}", Folder(Environment.SpecialFolder.MyDocuments)).Replace("{work}", work)
-        .Replace("{program}", program).Replace("{models}", Models).Replace("{repository}", repository).Replace("{cassettes}", cassettes);
+        .Replace("{program}", program).Replace("{models}", Models).Replace("{repository}", repository).Replace("{cassettes}", cassettes)
+        .Replace("{log}", Log);
 
     /// The files a path stands for: `*` in a piece of it, `**` in place of one
     /// for every folder under it.

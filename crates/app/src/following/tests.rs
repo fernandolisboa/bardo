@@ -298,6 +298,54 @@ fn a_failure_halfway_leaves_the_video_made() {
 }
 
 #[test]
+fn a_window_placed_before_the_shots_were_known_stays_where_the_highlight_starts() {
+    let s = ready(Some(two_people));
+    // The piece has another shot in what it keeps before the highlight.
+    *s.h.media.shot_changes.lock().unwrap() = vec![secs(1), cut(10), cut(20)];
+    let probes = std::mem::take(&mut *s.h.media.probes.lock().unwrap());
+    let video = s.make();
+    *s.h.media.probes.lock().unwrap() = probes;
+    let mut editor = editing(&s, video);
+    let shot = editor.shot_in_hand().unwrap();
+    let hand = ShotWindow::At(CropPosition::new(900, 500));
+    let set = |window| EditAction::SetShotWindow {
+        shot: shot.starts,
+        window,
+    };
+    // One kept before the highlight starts moves with the next.
+    let before = EditAction::SetShotWindow {
+        shot: Duration::ZERO,
+        window: Some(ShotWindow::CENTERED),
+    };
+    s.app.edit(&mut editor, before).unwrap();
+    let again = editor.shot_in_hand().unwrap();
+    assert_eq!(
+        (again.starts, again.pick),
+        (shot.starts, Some(ShotWindow::CENTERED))
+    );
+    s.app.edit(&mut editor, set(Some(hand))).unwrap();
+    assert_eq!(editor.shot_in_hand().unwrap().pick, Some(hand));
+
+    s.app.look_for_speakers(video).unwrap();
+    arriving::ended(&s.app, s.app.following_job(video).unwrap().id());
+    s.app.refresh_editor(&mut editor).unwrap();
+    editor.select(Some(ItemRef::video(0)));
+    let first = editor.shot_in_hand().unwrap();
+    assert_eq!((first.shots, first.pick), (3, Some(hand)));
+    let shown = framing(&editor);
+    assert!(middle(&shown, cut(5)) > 0.7, "{shown:?}");
+
+    // It is let go like any other.
+    let back = EditAction::SetShotWindow {
+        shot: first.starts,
+        window: None,
+    };
+    s.app.edit(&mut editor, back).unwrap();
+    assert_eq!(editor.shot_in_hand().unwrap().pick, None);
+    assert!((middle(&framing(&editor), cut(5)) - 0.25).abs() < 0.02);
+}
+
+#[test]
 fn stopped_while_it_looks_the_video_stands_and_can_be_looked_over_later() {
     let s = ready(Some(two_people));
     s.h.vision.seen.hold.store(true, Ordering::SeqCst);

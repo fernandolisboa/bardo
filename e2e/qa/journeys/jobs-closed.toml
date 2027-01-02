@@ -85,6 +85,12 @@ click = { name = "Costs", role = "tabitem" }
 until = [{ chosen = { name = "Costs", role = "tabitem" } }]
 evidence = [{ check = "G03.01" }]
 
+[[journey.step]]
+do = "See what was sent"
+harness = ["machine", "asked", "{exports}/asked-jobs-closed-text.txt", "{log}"]
+until = [{ file = "{exports}/asked-jobs-closed-text.txt" }]
+evidence = [{ check = "G03.01", files = ["{exports}/asked-jobs-closed-text.txt"] }]
+
 [[journey]]
 id = "jobs-closed-picture"
 about = "Asks for a picture, and leaves while Gemini draws it"
@@ -148,3 +154,9 @@ do = "Open Costs"
 click = { name = "Costs", role = "tabitem" }
 until = [{ chosen = { name = "Costs", role = "tabitem" } }]
 evidence = [{ check = "G03.01" }]
+
+[[journey.step]]
+do = "See what was sent"
+harness = ["machine", "asked", "{exports}/asked-jobs-closed-picture.txt", "{log}"]
+until = [{ file = "{exports}/asked-jobs-closed-picture.txt" }]
+evidence = [{ check = "G03.01", files = ["{exports}/asked-jobs-closed-picture.txt"] }]

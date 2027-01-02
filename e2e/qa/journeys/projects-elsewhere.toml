@@ -1,0 +1,135 @@
+about = "A job that waits for a project's folder, a folder of another copy of Bardo, and a backup whose project key is not here"
+seed = "showcase"
+window = { width = 1260, height = 900 }
+prepare = [["save-keys", "app"], ["set", "DELETE FROM project_key"], ["set", "UPDATE video_project SET spend_cap_kind = 'off'"], ["set", "DELETE FROM budget"], ["set", "DELETE FROM project_budget"], ["set", "DELETE FROM metrics_snapshot WHERE publication_id IN (SELECT id FROM publication WHERE project_id = (SELECT id FROM video_project WHERE title = 'The cosmonaut who was erased'))"], ["set", "DELETE FROM publication WHERE project_id = (SELECT id FROM video_project WHERE title = 'The cosmonaut who was erased')"], ["set", "UPDATE video_project SET video_format = 'long' WHERE id = (SELECT id FROM video_project WHERE title = 'The cosmonaut who was erased')"]]
+cassettes = ["claude-text-overloaded:8", "claude-script"]
+every_look = false
+minutes = 10
+
+[[journey]]
+id = "project-jobs-wait"
+about = "Moves a project's folder while a script is asked for, and points Bardo at it by its file"
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The cosmonaut who was erased", role = "button" }
+until = [{ shows = { name = "All videos", role = "button" } }]
+
+[[journey.step]]
+do = "Ask for the script"
+click = { starts = "Generate script", role = "button" }
+until = [{ query = "SELECT state || ' ' || attempts FROM job WHERE kind = 'script_generation' ORDER BY rowid DESC LIMIT 1", is = "queued 2" }]
+within = 60
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+within = 60
+
+[[journey.step]]
+do = "Move the folder away"
+harness = ["machine", "move", "{projects}/Archives", "{work}/Elsewhere"]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+
+[[journey.step]]
+do = "Open Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ chosen = { name = "Jobs", role = "tabitem" } }]
+evidence = [{ check = "S12.169" }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Ask for its folder"
+click = { name = "Locate…", nth = 2, role = "button" }
+until = [{ window = "file" }]
+within = 20
+
+[[journey.step]]
+do = "Pick its file"
+choose_file = "{work}/Elsewhere/bardo-project.json"
+until = [{ query = "SELECT COUNT(*) FROM project WHERE folder LIKE '%Elsewhere%'", is = "1" }, { query = "SELECT state FROM job WHERE kind = 'script_generation' ORDER BY rowid DESC LIMIT 1", is = "done" }]
+within = 60
+evidence = [{ check = "S12.169" }]
+
+[[journey.step]]
+do = "Close the switcher"
+press = "escape"
+until = [{ hides = { name = "New project…", role = "button" } }]
+evidence = [{ check = "S12.169" }]
+
+[[journey]]
+id = "project-of-another"
+about = "Opens the folder of a project of another copy of Bardo, and a package written by a newer one"
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Start over, as another user of Windows"
+harness = ["start-over"]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the ways to bring one in"
+click = { name = "Open or import…", role = "button" }
+until = [{ shows = { name = "Open a project from a folder…", role = "text" } }]
+
+[[journey.step]]
+do = "Pick Open a project from a folder…"
+click = { name = "Open a project from a folder…", role = "text" }
+until = [{ window = "file" }]
+within = 20
+
+[[journey.step]]
+do = "Pick the folder of the other's project"
+choose_file = "{work}/Elsewhere"
+only_the_picture = "the refusal shows"
+evidence = [{ check = "S12.245" }]
+
+[[journey.step]]
+do = "Close the switcher"
+press = "escape"
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the ways to bring one in"
+click = { name = "Open or import…", role = "button" }
+until = [{ shows = { name = "Import a project package…", role = "text" } }]
+
+[[journey.step]]
+do = "Pick Import a project package…"
+click = { name = "Import a project package…", role = "text" }
+until = [{ window = "file" }]
+within = 20
+
+[[journey.step]]
+do = "Pick a package of a newer Bardo"
+choose_file = "{repository}/e2e/qa/files/newer.bardo-project"
+only_the_picture = "the refusal shows"
+evidence = [{ check = "S12.245" }]

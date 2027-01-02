@@ -1,0 +1,53 @@
+about = "With no project open, the guide shows a button in the global library instead"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+every_look = false
+first_look = true
+
+[[journey]]
+id = "guide-show-instead"
+about = "Goes from the guide to New product, with no project open"
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "No project", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Open No project"
+click = { name = "No project", role = "radiobutton" }
+until = [{ hides = { name = "No project", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Open Products"
+click = { name = "Products", role = "tabitem" }
+until = [{ chosen = { name = "Products", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open its guide"
+press = "f1"
+until = [{ chosen = { name = "Guide", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Go to Your products"
+click = { name = "Your products", role = "button" }
+only_the_picture = "the page rolls to the section"
+
+[[journey.step]]
+do = "Follow its “show me”"
+click = { name = "Search or ask", role = "edit" }
+away = [181, 82]
+until = [{ shows = { name = "Show it on Global library › Products", role = "button" } }]
+evidence = [{ check = "S12.417" }]
+
+[[journey.step]]
+do = "Show it there instead"
+click = { name = "Show it on Global library › Products", role = "button" }
+until = [{ chosen = { name = "Global library", role = "tabitem" } }, { chosen = { name = "Products", nth = 2, role = "tabitem" } }]
+evidence = [{ check = "S12.417" }]
+
+[[journey.step]]
+do = "Press the button it rings"
+click = { name = "New product", role = "button" }
+until = [{ shows = { name = "Name", role = "edit" } }, { hides = { name = "Got it", role = "button" } }]
+evidence = [{ check = "S12.417" }]

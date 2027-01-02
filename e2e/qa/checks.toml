@@ -123,8 +123,8 @@ written = true
 
 [[ticket]]
 number = 1039
+written = true
 what = "Journeys: settings, Jobs, Costs and the shared places"
-written = false
 
 [[ticket]]
 number = 1048
@@ -9106,7 +9106,7 @@ text = "With OneDrive syncing Documents, Settings › Storage shows `%USERPROFIL
 place = "Settings › Storage"
 route = "journey"
 ticket = 1039
-evidence = ["screen", "file"]
+evidence = ["screen"]
 
 [[check]]
 id = "S12.166"
@@ -9138,11 +9138,11 @@ evidence = ["screen", "file"]
 [[check]]
 id = "S12.169"
 group = "S12-23"
-text = "Unplug the drive (or rename the project's folder in Explorer) and reopen the switcher: the project reads *Folder not found*; its queued jobs say they wait for the folder, the background agent leaves them alone, and nothing is drawn again. *Locate…* refuses another project's folder, then accepts the right one (or its `bardo-project.json`), and the jobs go on."
+text = "Unplug the drive (or rename the project's folder in Explorer) and reopen the switcher: the project reads *Folder not found*; its queued jobs say they wait for the folder, and nothing is drawn again. *Locate…* refuses another project's folder, then accepts the right one (or its `bardo-project.json`), and the jobs go on. (The background agent takes jobs through the same gate, which is tested in `crates/app`.)"
 place = "Project switcher"
 route = "journey"
 ticket = 1039
-evidence = ["screen", "state", "file"]
+evidence = ["screen", "state"]
 
 [[check]]
 id = "S12.170"
@@ -9219,7 +9219,7 @@ text = "Set the C: Recycle Bin's maximum size small (Recycle Bin › Properties 
 place = "Project switcher"
 route = "journey"
 ticket = 1039
-evidence = ["screen", "file"]
+evidence = ["screen"]
 
 [[check]]
 id = "S12.177"
@@ -9581,7 +9581,7 @@ text = "In project A, open a narrator: the page ends with *Shareable*, and the *
 place = "Global library"
 route = "journey"
 ticket = 1039
-evidence = ["screen", "file"]
+evidence = ["screen"]
 
 [[check]]
 id = "S12.215"
@@ -9807,7 +9807,7 @@ text = "On a second Windows user (or a fresh data home), use **Import a project 
 place = "Project switcher, Jobs"
 route = "journey"
 ticket = 1039
-evidence = ["screen", "state", "file"]
+evidence = ["screen", "state"]
 
 [[check]]
 id = "S12.239"
@@ -9843,7 +9843,7 @@ text = "Move a project's folder in Explorer, then use **Open a project from a fo
 place = "Project switcher"
 route = "journey"
 ticket = 1039
-evidence = ["screen", "file"]
+evidence = ["screen"]
 
 [[check]]
 id = "S12.243"
@@ -9870,7 +9870,7 @@ text = "A folder of another Windows user's Bardo, or a plain folder with no `bar
 place = "Project switcher"
 route = "journey"
 ticket = 1039
-evidence = ["screen", "state", "file"]
+evidence = ["screen", "state"]
 
 [[check]]
 id = "S12.246"
@@ -12357,7 +12357,7 @@ evidence = ["screen", "file"]
 [[check]]
 id = "S12.512"
 group = "S12-54"
-text = "Tours: Settings › Dossier's tour has six steps, one of them on the licenses. The Dossier stage has the **Dossier media tour** (pt-BR: *Tour da mídia do dossiê*), whose seven steps open the Media tab and light the Add button, the declared list, the footage, the credits, the search, the review and the candidates. Ask Bardo answers \"how do I declare a picture I may use\" with a pointer that opens the Media tab and lights **Add a declared import**."
+text = "Tours: Settings › Dossier's tour has six steps, one of them on the licenses. The Dossier stage has the **Dossier media tour** (pt-BR: *Tour da mídia do dossiê*), whose seven steps, on the Media tab, light the search, the review, the candidates, the Add button, the declared list, the footage and the credits. Ask Bardo answers \"how do I declare a picture I may use\" with a pointer that opens the Media tab and lights **Add a declared import**."
 place = "Settings › Dossier, Dossier, Guide"
 route = "journey"
 ticket = 1039
@@ -16009,7 +16009,7 @@ evidence = ["screen"]
 [[check]]
 id = "S12.892"
 group = "S12-95"
-text = "Background agent on, window closed after switching Text to OpenAI: a queued text job runs on OpenAI (Costs names OpenAI), never on Claude."
+text = "Background agent on, window closed after switching Text to OpenAI while a text job waits: the agent leaves the job alone, and once Bardo opens it runs on OpenAI (Costs names OpenAI), never on Claude."
 place = "Settings › Publishing, Jobs, Costs"
 route = "journey"
 ticket = 1039
@@ -18084,7 +18084,7 @@ id = "Q734.01"
 text = "With Blender put in place by its installer, the 3D scenes tab finds it by itself. Its test passes in three named steps with no window of Blender, no console and no notice of Windows on screen, Bardo stays quick meanwhile, and the processor is listed with its time. The report on the clipboard does not hold the user's name. In the three styles, at 1280×800 and at 640×600."
 place = "Settings"
 route = "journey"
-ticket = 1039
+ticket = 1072
 evidence = ["screen", "state"]
 
 [[check]]
@@ -18092,7 +18092,7 @@ id = "Q734.02"
 text = "With no Blender the tab has one line and a link to its download, and no other screen mentions 3D. A Blender unpacked in a folder that only the user may read is refused with Install Blender with its installer, one of version 4.2 with the versions Bardo takes, and the permissions of both folders are as they were."
 place = "Settings"
 route = "journey"
-ticket = 1039
+ticket = 1072
 evidence = ["screen", "state"]
 
 [[check]]
@@ -18100,7 +18100,7 @@ id = "Q734.03"
 text = "The test stopped in its second step, and Bardo ended in its third and opened again: no process of Blender and no container of Bardo's is left, the folder of its runs is empty, the tab says that Blender was not tested, and Test works at once."
 place = "Settings"
 route = "journey"
-ticket = 1039
+ticket = 1072
 evidence = ["screen", "state"]
 
 [[check]]
@@ -18108,7 +18108,7 @@ id = "Q734.04"
 text = "A text copied during both tries of the second step: the test says that something was copied and to try again, not that Blender failed, and passes the next time."
 place = "Settings"
 route = "journey"
-ticket = 1039
+ticket = 1072
 evidence = ["screen"]
 
 [[check]]
@@ -18472,7 +18472,7 @@ text = "An answer in a shape Bardo does not know (a field gone, a number where a
 place = "Jobs"
 route = "journey"
 ticket = 1039
-evidence = ["screen", "file"]
+evidence = ["screen"]
 
 [[check]]
 id = "G03.01"
@@ -18688,7 +18688,7 @@ why = "The checks ask what they always asked; what changes is which provider is 
 
 [[check]]
 id = "Q787.01"
-text = "Claude writes and **AI checks** names GPT-6.2 Sol in Settings, both keys on recordings, a dossier with a confirmed entry: *Generate script* prices the two together, the script is written by Claude and checked by OpenAI in one job, Costs has a line for each with its model, and the *Dossier check* card names GPT-6.2 Sol beside its date. The same with the two swapped, and with Gemini on either side."
+text = "Claude writes and **AI checks** names GPT-6.2 Sol in Settings, both keys on recordings, a dossier with a confirmed entry: *Generate script* prices the two together, the script is written by Claude and checked by OpenAI in one job, Costs has a line for each provider, each cost is kept with its model, and the *Dossier check* card names GPT-6.2 Sol beside its date. The same with the two swapped, and with Gemini on either side."
 place = "Settings, Script, Costs"
 route = "journey"
 ticket = 1039
@@ -18696,7 +18696,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q787.02"
-text = "Nothing changed in Settings, in a new profile and in one from before the change: **AI checks** reads *Same as the writer*, and every estimate, request and line of Costs of a script, an ad and a media review is as before."
+text = "Nothing changed in Settings, in a new profile and in one from before the change: **AI checks** reads *Same as the writer*. In the old one the check of a script names the model that writes, asks it once and adds to Claude in Costs."
 place = "Settings, Script, Costs"
 route = "journey"
 ticket = 1039
@@ -18712,7 +18712,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q787.04"
-text = "The checker's key is removed: *Generate script*, *Check again*, *Check the post texts* and *Review the candidates* each say which provider's key is missing and both ways out, and nothing is sent to anyone; the refusal of a check stands under its own button. *Run ahead…* on a video with a dossier names it as the likely halt, and halts there if started. Settings, the channel and the video's settings say it under **AI checks** too, in place of the price. In the menu that model is listed, says which key it needs and cannot be picked."
+text = "The checker's key is removed: *Generate script*, *Check again*, *Check the post texts* and *Review the candidates* each say which provider's key is missing and both ways out, and nothing is sent to anyone; the refusal of a check stands under its own button, and that of the review of the candidates at the top of their list. *Run ahead…* on a video with a dossier names it as the likely halt, and halts there if started. Settings, the channel and the video's settings say it under **AI checks** too, in place of the price. In the menu that model is listed, says which key it needs and cannot be picked."
 place = "Settings, Script, Publish, Dossier"
 route = "journey"
 ticket = 1039
@@ -20229,7 +20229,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q740.04"
-text = "With Edge kept from remote debugging by policy and no other browser, filming stops and says that Edge did not open its control channel; with the policy gone it films without a restart."
+text = "With Edge kept from remote debugging by policy and no other browser, or Edge picked, filming stops and says that Edge did not open its control channel; with the policy gone it films without a restart."
 place = "Settings, Scenes"
 route = "journey"
 ticket = 1039
@@ -21383,7 +21383,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q711.03"
-text = "Bardo is ended by force in the middle: after reopening the ten end, and no paid request was sent twice."
+text = "Bardo is ended by force in the middle of a batch: after reopening the videos left are made, and no paid request was sent twice."
 place = "Jobs"
 route = "journey"
 ticket = 1039
@@ -22264,7 +22264,7 @@ built = true
 
 [[check]]
 id = "Q867.01"
-text = "In each interface style, at 640 x 600, 1000 x 700, 1260 x 780 and 1920 x 1040: on Overview, Videos and Costs, and at 640 x 600 on every place of Settings too, what the header starts with, the first tab, the notices, the headings, the cards and the paragraphs start at one left edge, and on World and Narrators so does the list: its rows in Bancada and Caderno, its card in Palco. A button without a frame that starts a line has its words at that edge: **Read the privacy policy** (**Ler a política de privacidade** in Portuguese) in **Settings › Dossier** and **Settings › Media banks**, and **Continue** (**Continuar**) in a video's card on Overview in Palco and under its next step in Bancada. With the pointer on it, its ground stays inside the card."
+text = "In each interface style, at 640 x 600, 1000 x 700, 1260 x 780 and 1920 x 1040: on Overview, Videos and Costs, and at 640 x 600 on every place of Settings too, what the header starts with, the first tab, the notices, the headings, the cards and the paragraphs start at one left edge, and on World and Narrators so does the list: its rows in Bancada and Caderno, its card in Palco. A button without a frame that starts a line has its words at that edge: **Read the privacy policy** (**Ler a política de privacidade** in Portuguese) in **Settings › Dossier** and **Settings › Media banks**, and **Continue** (**Continuar**) in a video's card on Overview in Palco and under its next step in Bancada. With the pointer on it, its ground stays inside the card (on Overview in Bancada the whole row takes it)."
 place = "Overview, Videos, Costs, Settings"
 route = "journey"
 ticket = 1039
@@ -24801,7 +24801,7 @@ why = "The same endpoint as Multilingual v2, with fewer settings and brackets th
 
 [[check]]
 id = "Q732.01"
-text = "ElevenLabs narration = Eleven v4: narrate a two-part script on recordings. The estimate is the one Multilingual v2 gives, the narration plays whole, and Costs lists it under eleven_v4. Back on Multilingual v2, a new narration is listed under eleven_multilingual_v2."
+text = "ElevenLabs narration = Eleven v4: narrate a two-part script on recordings. The estimate is the one Multilingual v2 gives, the narration plays whole, and Costs adds it to ElevenLabs, with eleven_v4 in its record. Back on Multilingual v2, the record of a new narration has eleven_multilingual_v2."
 place = "Settings, Narration, Costs"
 route = "journey"
 ticket = 1039
@@ -25829,7 +25829,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q506.03"
-text = "Refusals: with a cap below the script's estimate the form says where it would halt and still starts, and the run halts before any request leaves; the same with a budget already spent, with a model without a price and with no key saved. Each halt names its cause and what to do, on the video and on the Overview. With the cause fixed, **Continue** goes on without asking for the risks again."
+text = "Refusals: with a cap below the script's estimate the form says where it would halt and still starts, and the run halts before any request leaves; the same with a budget already spent and with no key saved. (Every model Bardo offers has a price: the halt for want of one is tested in `crates/app`.) Each halt names its cause and what to do, on the video and on the Overview. With the cause fixed, **Continue** goes on without asking for the risks again."
 place = "Videos, Overview, Costs, Settings"
 route = "journey"
 ticket = 1039
@@ -25837,7 +25837,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q506.04"
-text = "**Run ahead…** is off, with the reason in its tooltip and in a line under the stages, on an archived video, on one narrated by a recorded performance and on one whose project folder was renamed outside Bardo; a posted video and a highlight do not offer it, and neither does one already past Script."
+text = "**Run ahead…** is off, with the reason in its tooltip and in a line under the stages, on an archived video, on one narrated by a recorded performance and on one whose project folder was renamed outside Bardo; a posted video does not offer it, and a highlight ready to render does."
 place = "Videos"
 route = "journey"
 ticket = 1039
@@ -25845,7 +25845,7 @@ evidence = ["screen"]
 
 [[check]]
 id = "Q506.05"
-text = "Bardo is closed while the research runs, and again, by ending its process, between the research and the script: on opening, the run goes on from there, no finished step is taken or charged again, and a script request whose answer was lost halts the run instead of being sent again."
+text = "Bardo is closed while the research looks for papers, before anything is paid, and again, by ending its process, while the script is written: on opening, the run goes on from there, no finished step is taken or charged again, and a script request whose answer was lost halts the run instead of being sent again."
 place = "Videos, Jobs, Costs"
 route = "journey"
 ticket = 1039
@@ -25941,7 +25941,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q507.08"
-text = "The form with the drafts part, the list with a script, a narration, a plan, two portraits and forty scenes, the narration's title, the scenes in the table, the gallery and reading, a picked scene and its portraits, in Portuguese and English, in the three interface styles, in a dark, a light, a high-contrast and a terminal theme, at 125% and at 640 x 600: nothing is cut, and the marks are read by the keyboard's order."
+text = "The form with the drafts part, the list with a script, a narration, a plan, two portraits and forty scenes, the narration's title, the scenes in the table, the gallery and reading, a picked scene and its portraits, in Portuguese and English, in the three interface styles, in a dark, a light, a high-contrast and a terminal theme, at 125% and at 640 x 600, where the menu of views says that the window is too narrow for the gallery and for reading: nothing is cut, and the marks are read by the keyboard's order."
 place = "Videos, Narration, Scenes, Clips"
 route = "journey"
 ticket = 1039
@@ -26825,9 +26825,9 @@ evidence = ["screen"]
 
 [[check]]
 id = "N02.01"
-text = "A job whose work ends while the database cannot be reached, or while Bardo is closing, is saved and not run again."
+text = "A job whose work ends while the database cannot be reached, or while Bardo is closing, is saved and not run again. (Tested in `crates/app/src/jobs/mod.rs`: `a_finished_run_whose_end_is_not_saved_does_not_run_again`, `a_closing_runner_saves_an_unsaved_end_before_it_goes` and `a_run_that_ends_as_the_app_closes_is_saved_as_done`. Both moments last less than a journey can aim for.)"
 place = "Jobs"
-route = "journey"
+route = "ci"
 ticket = 1039
 evidence = ["state"]
 

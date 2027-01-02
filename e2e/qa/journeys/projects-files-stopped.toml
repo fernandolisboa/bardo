@@ -47,6 +47,7 @@ evidence = [{ check = "S12.236" }]
 do = "Open Jobs"
 click = { name = "Jobs", role = "tabitem" }
 until = [{ chosen = { name = "Jobs", role = "tabitem" } }]
+evidence = [{ check = "S12.235" }]
 
 [[journey.step]]
 do = "Cancel it"
@@ -90,6 +91,22 @@ within = 20
 [[journey.step]]
 do = "Say where"
 choose_file = "{work}/Big.bardo-project"
+until = [{ query = "SELECT state FROM job WHERE kind = 'project_export' ORDER BY created_at DESC LIMIT 1", is = "running" }]
+within = 30
+
+[[journey.step]]
+do = "See what its menu says meanwhile"
+click = { name = "More actions", nth = 1, role = "button" }
+until = [{ shows = { starts = "Exporting", pt = "Exportando", role = "text" } }]
+evidence = [{ check = "S12.235" }]
+
+[[journey.step]]
+do = "Close the menu"
+press = "escape"
+until = [{ hides = { starts = "Exporting", pt = "Exportando", role = "text" } }]
+
+[[journey.step]]
+do = "Wait for it to end"
 until = [{ file = "{work}/Big.bardo-project" }, { query = "SELECT state FROM job WHERE kind = 'project_export' ORDER BY created_at DESC LIMIT 1", is = "done" }]
 within = 120
 
@@ -129,7 +146,6 @@ do = "Import it"
 click = { name = "Import", role = "button" }
 until = [{ query = "SELECT state FROM job WHERE kind = 'project_import' ORDER BY created_at DESC LIMIT 1", is = "running" }, { shows = { name = "New project…", role = "button" } }]
 within = 30
-evidence = [{ check = "S12.241" }]
 
 [[journey.step]]
 do = "Close the switcher"

@@ -140,9 +140,18 @@ class Tree:
         session = Gio.bus_get_sync(Gio.BusType.SESSION)
         session.call_sync("org.a11y.Bus", "/org/a11y/bus", "org.freedesktop.DBus.Properties", "Set",
                           GLib.Variant("(ssv)", ("org.a11y.Status", "IsEnabled", GLib.Variant("b", True))), None, 0, -1)
-        address = session.call_sync("org.a11y.Bus", "/org/a11y/bus", "org.a11y.Bus", "GetAddress", None, None, 0, -1).unpack()[0]
         flags = Gio.DBusConnectionFlags.AUTHENTICATION_CLIENT | Gio.DBusConnectionFlags.MESSAGE_BUS_CONNECTION
-        self.bus = Gio.DBusConnection.new_for_address_sync(address, flags)
+        # Bardo ended by force may take the accessibility bus with it: for a
+        # moment its address is the one that is gone.
+        for again in range(20):
+            address = session.call_sync("org.a11y.Bus", "/org/a11y/bus", "org.a11y.Bus", "GetAddress", None, None, 0, -1).unpack()[0]
+            try:
+                self.bus = Gio.DBusConnection.new_for_address_sync(address, flags)
+                break
+            except GLib.Error:
+                if again == 19:
+                    raise
+                time.sleep(0.5)
         self.pid, self.name = pid, None
 
     def _call(self, name, path, interface, method, arguments=None):
@@ -364,7 +373,7 @@ class Player:
 
     def fill(self, text):
         places = {"{program}": self.program, "{exports}": self.home / "Videos/Bardo", "{data}": self.home / "data/Bardo Dev", "{local}": self.home / "data/Bardo Dev", "{logs}": self.home / "data/Bardo Dev/logs", "{projects}": self.home / "Documents/Bardo Dev", "{documents}": self.home / "Documents",
-                  "{work}": self.home / "work", "{models}": self.home / "models", "{repository}": REPOSITORY, "{cassettes}": self.cassettes}
+                  "{work}": self.home / "work", "{models}": self.home / "models", "{repository}": REPOSITORY, "{cassettes}": self.cassettes, "{log}": self.cassettes / "requests.jsonl"}
         for name, place in places.items():
             text = str(text).replace(name, str(place))
         return text
@@ -430,7 +439,7 @@ class Player:
         if self.run["leave_offers"]:
             return
         was = None
-        for _ in range(4 if self.put_away else 12):
+        for _ in range(8 if self.put_away else 12):
             offer = [node for node in self.nodes() if node.name == self.run["not_now"]]
             # The tree may still say where it stood before the window took its size.
             if offer and offer[0].x < self.size[0] and offer[0].y < self.size[1]:
@@ -595,11 +604,7 @@ class Player:
                 break
         # A page may end under a stage's bars, which end at 275 at most. What
         # stands in a bar, or at the top of its page, does not move.
-        top, bottom, middle = 275, height - 120, height // 2
-        above = target.get("above") if isinstance(target, dict) else None
-        if above:
-            bottom = self.one(above).y - 12
-            middle = bottom - 60
+        top, bottom = 275, height - 120
         # The title bar's come first in the tree; what else is there is rolled
         # under it.
         names = [other.type for other in self.nodes()]
@@ -662,6 +667,16 @@ class Player:
             x, y = self.one(target).middle(at)
             if top <= y < bottom or (0 <= y < (bottom + 12 if above else height) and node.h < 100):
                 break
+        # Where it stands, not where the last frame it was read from had it.
+        for _ in range(25):
+            was = (x, y)
+            self.jog()
+            time.sleep(0.2)
+            x, y = self.one(target).middle(at)
+            if was == (x, y):
+                break
+        else:
+            raise Stop(f"{words(target)} does not stand still")
         if not (0 <= x < width and 0 <= y < height):
             raise Stop(f"{words(target)} is at {x}, {y}, out of the window, and the wheel does not bring it")
         if above and y >= bottom + 12:
@@ -824,7 +839,7 @@ class Player:
         if condition.get("opened"):
             opened = self.home / "opened.txt"
             return opened.exists() and self.fill(condition["opened"]) in opened.read_text(), f"nothing opened {condition['opened']}"
-        kind = next(kind for kind in ("shows", "hides", "chosen", "off", "field") if condition.get(kind))
+        kind = next(kind for kind in ("shows", "hides", "chosen", "off", "on", "field") if condition.get(kind))
         target = condition[kind]
         found = find(self.nodes(), target)
         if kind == "shows":
@@ -837,6 +852,8 @@ class Player:
             return found[0].state in ("selected", "On"), f"{words(target)} is not the chosen one"
         if kind == "off":
             return found[0].type == "Button" and "invoke" not in found[0].does, f"{words(target)} is not off"
+        if kind == "on":
+            return found[0].type == "Button" and "invoke" in found[0].does, f"{words(target)} is off"
         value = self.tree.value(found[0])
         if value is None:
             self.cannot.append(f"what {words(target)} holds")

@@ -1,0 +1,94 @@
+about = "A batch of highlights (#711) on a drive that fills half-way, and goes on once there is room. Every answer is a recording."
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"], ["put", "highlights-kept"]]
+every_look = false
+cassettes = ["highlight-posts"]
+
+[[journey]]
+id = "batch-disk"
+about = "The project is on a drive of its own, which a large file fills after the first render."
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+until = [{ closed = true }]
+
+[[journey.step]]
+do = "Connect a small drive"
+harness = ["machine", "drive", "add", "Q", "1000"]
+
+[[journey.step]]
+do = "Move the project there"
+harness = ["machine", "move", "{projects}/Archives", "Q:/Archives"]
+
+[[journey.step]]
+do = "Say where it is"
+harness = ["set", "UPDATE project SET folder = 'Q:/Archives' WHERE name = 'Archives'"]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+within = 40
+until = [{ shows = { name = "Highlights", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Highlights"
+click = { name = "Highlights", role = "tabitem" }
+until = [{ shows = { name = "New source video…", role = "button" } }]
+
+[[journey.step]]
+do = "Open its highlights"
+click = { name = "Highlights", nth = 2, role = "tabitem" }
+until = [{ chosen = { name = "Highlights", nth = 2, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the options"
+click = { name = "Make 4 highlights…", role = "button" }
+until = [{ shows = { name = "How far to go", role = "combobox" } }]
+
+[[journey.step]]
+do = "Make them"
+click = { starts = "Make 4 video", role = "button" }
+within = 300
+until = [
+    { query = "SELECT count(*) > 0 FROM job WHERE kind = 'render' AND state = 'done'", is = "1" },
+    { query = "SELECT count(*) > 0 FROM job WHERE kind = 'render' AND state = 'running'", is = "1" },
+]
+
+[[journey.step]]
+do = "The drive fills"
+harness = ["disk", "fill", "Q:/recordings.mov", "0"]
+within = 300
+until = [
+    { shows = { name = "Continue all that stopped", role = "button" } },
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+evidence = [{ check = "Q711.04" }]
+
+[[journey.step]]
+do = "The others"
+only_the_picture = "the results are scrolled"
+hover = { name = "Play You cannot turn up what you cannot find", role = "button" }
+evidence = [{ check = "Q711.04" }]
+
+[[journey.step]]
+do = "Make room"
+harness = ["disk", "free", "Q:/recordings.mov"]
+
+[[journey.step]]
+do = "Continue the others"
+click = { name = "Continue all that stopped", role = "button" }
+within = 400
+until = [
+    { query = "SELECT count(*) FROM job WHERE kind = 'metadata' AND state = 'done'", is = "4" },
+    { hides = { name = "Continue all that stopped", role = "button" } },
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+evidence = [{ check = "Q711.04", expect = [{ asked = "highlight-posts", times = 4 }] }]
+
+[[journey.step]]
+do = "All of them"
+only_the_picture = "the results are scrolled"
+hover = { name = "Play You cannot turn up what you cannot find", role = "button" }
+evidence = [{ check = "Q711.04" }]

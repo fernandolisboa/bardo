@@ -1,0 +1,326 @@
+about = "Custom scenes with Edge kept from being driven, and with Chrome beside it"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+prepare = [["save-keys"], ["put", "custom-to-film", "scenes-table", "no-caps"]]
+cassettes = ["bardo-release-none"]
+every_look = false
+minutes = 14
+
+[[journey]]
+id = "browsers-listed"
+about = "Looks at the browsers of this computer, and picks two programs that cannot film"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Custom scenes"
+click = { name = "Custom scenes", role = "listitem" }
+until = [{ chosen = { name = "Custom scenes", role = "listitem" } }]
+
+[[journey.step]]
+do = "Wait for the test of the browsers"
+hover = { name = "Use another…", role = "button" }
+until = [{ shows = { name = "Test again", role = "button" } }]
+within = 150
+evidence = [{ check = "Q742.01" }]
+
+[[journey.step]]
+do = "Use another browser"
+click = { name = "Use another…", role = "button" }
+only_the_picture = "Windows' own window opens"
+
+[[journey.step]]
+do = "Pick a program that is no browser"
+choose_file = "{repository}/e2e/qa/states/media/not-a-browser.exe"
+until = [{ shows = { name = "Film with: not-a-browser", role = "button" } }, { on = { name = "Test again", role = "button" } }]
+within = 150
+evidence = [{ check = "Q742.01" }]
+
+[[journey.step]]
+do = "Copy it to a folder of Opera's"
+harness = ["machine", "copy", "{repository}/e2e/qa/states/media/not-a-browser.exe", "{exports}/Opera/opera.exe"]
+
+[[journey.step]]
+do = "Use another browser"
+click = { name = "Use another…", role = "button" }
+only_the_picture = "Windows' own window opens"
+
+[[journey.step]]
+do = "Pick Opera"
+choose_file = "{exports}/Opera/opera.exe"
+until = [{ shows = { name = "Film with: opera", role = "button" } }, { on = { name = "Test again", role = "button" } }]
+within = 150
+evidence = [{ check = "Q742.01" }]
+
+[[journey.step]]
+do = "Open the browsers to pick"
+click = { starts = "Film with", role = "button" }
+until = [{ shows = { starts = "Edge", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Pick Edge"
+click = { starts = "Edge", role = "menuitem" }
+until = [{ shows = { starts = "Film with: Edge", role = "button" } }]
+evidence = [{ check = "Q742.01" }, { check = "Q740.04" }]
+
+[[journey]]
+id = "edge-kept"
+about = "Films with Edge picked while a policy keeps it from being driven, and again with the policy gone"
+
+[[journey.step]]
+do = "Keep Edge from being driven"
+harness = ["machine", "edge-debugging", "off"]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the cosmonaut"
+until = [{ shows = { name = "The cosmonaut who was erased", role = "text" } }, { hides = { name = "World", role = "text" } }]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Film the two scenes"
+click = { name = "Film now (2)", role = "button" }
+until = [{ query = "SELECT count(*) FROM job WHERE kind = 'filming' AND state = 'failed'", is = "1" }, { query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running')", is = "0" }]
+within = 150
+evidence = [{ check = "Q740.04" }, { check = "Q742.02" }]
+
+[[journey.step]]
+do = "See all notices"
+click = { name = "See all", role = "button" }
+until = [{ hides = { name = "See all", role = "button" } }]
+evidence = [{ check = "Q740.04" }, { check = "Q742.02" }]
+
+[[journey.step]]
+do = "Read what stopped it"
+click = { name = "Details", nth = 1, role = "button" }
+only_the_picture = "what the browser did shows"
+evidence = [{ check = "Q740.04" }]
+
+[[journey.step]]
+do = "Let Edge be driven"
+harness = ["machine", "edge-debugging", "on"]
+
+[[journey.step]]
+do = "Film the two again"
+click = { name = "Film now (2)", role = "button" }
+until = [{ query = "SELECT count(*) FROM job WHERE kind = 'filming' AND state = 'done'", is = "1" }, { query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running')", is = "0" }]
+within = 150
+evidence = [
+    { check = "Q740.04", expect = [{ query = "SELECT count(*) FROM scene WHERE custom ->> '$.in_use.clip.browser' LIKE 'Edge%'", is = "2" }] },
+]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Give the two clips other colours than the channel's now"
+harness = ["set", "UPDATE scene SET custom = json_set(custom, '$.in_use.clip.fingerprint', 'another') WHERE custom ->> '$.in_use.clip.browser' IS NOT NULL"]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+
+[[journey]]
+id = "chrome-films"
+about = "Films with Chrome while Edge is kept from being driven, with nothing while Edge is picked, and with Edge after a new test"
+
+[[journey.step]]
+do = "Keep Edge from being driven"
+harness = ["machine", "edge-debugging", "off"]
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Custom scenes"
+click = { name = "Custom scenes", role = "listitem" }
+until = [{ chosen = { name = "Custom scenes", role = "listitem" } }]
+
+[[journey.step]]
+do = "Wait for the test of the browsers"
+hover = { name = "Use another…", role = "button" }
+until = [{ shows = { name = "Test again", role = "button" } }]
+within = 150
+
+[[journey.step]]
+do = "Open the browsers to pick"
+click = { starts = "Film with", role = "button" }
+until = [{ shows = { name = "Automatic", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Pick Automatic"
+click = { name = "Automatic", role = "menuitem" }
+until = [{ shows = { name = "Film with: Automatic", role = "button" } }]
+
+[[journey.step]]
+do = "Test the browsers"
+click = { name = "Test again", role = "button" }
+until = [{ off = { name = "Test again", role = "button" } }]
+
+[[journey.step]]
+do = "Wait for the test to end"
+hover = { name = "Use another…", role = "button" }
+until = [{ on = { name = "Test again", role = "button" } }]
+within = 150
+evidence = [{ check = "Q742.02" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the cosmonaut"
+until = [{ shows = { name = "The cosmonaut who was erased", role = "text" } }, { hides = { name = "World", role = "text" } }]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Film the two scenes"
+click = { name = "Film now (2)", role = "button" }
+until = [{ query = "SELECT count(*) FROM job WHERE kind = 'filming' AND state = 'done'", is = "2" }, { query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running')", is = "0" }]
+within = 150
+
+[[journey.step]]
+do = "Look at what filmed them"
+hover = { name = "More actions", role = "button" }
+until = [{ shows = { role = "tooltip" } }]
+evidence = [
+    { check = "Q742.02", expect = [{ query = "SELECT count(*) FROM scene WHERE custom ->> '$.in_use.clip.browser' LIKE 'Chrome%'", is = "2" }] },
+]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Give the two clips other colours than the channel's now"
+harness = ["set", "UPDATE scene SET custom = json_set(custom, '$.in_use.clip.fingerprint', 'another') WHERE custom ->> '$.in_use.clip.browser' IS NOT NULL"]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Custom scenes"
+click = { name = "Custom scenes", role = "listitem" }
+until = [{ chosen = { name = "Custom scenes", role = "listitem" } }]
+
+[[journey.step]]
+do = "Wait for the test of the browsers"
+hover = { name = "Use another…", role = "button" }
+until = [{ shows = { name = "Test again", role = "button" } }]
+within = 150
+
+[[journey.step]]
+do = "Open the browsers to pick"
+click = { starts = "Film with", role = "button" }
+until = [{ shows = { starts = "Edge", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Pick Edge"
+click = { starts = "Edge", role = "menuitem" }
+until = [{ shows = { starts = "Film with: Edge", role = "button" } }]
+evidence = [{ check = "Q742.02" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the cosmonaut"
+until = [{ shows = { name = "The cosmonaut who was erased", role = "text" } }, { hides = { name = "World", role = "text" } }]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Film the two scenes"
+click = { name = "Film now (2)", role = "button" }
+until = [{ query = "SELECT count(*) FROM job WHERE kind = 'filming' AND state = 'failed'", is = "2" }, { query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running')", is = "0" }]
+within = 150
+evidence = [{ check = "Q742.02" }]
+
+[[journey.step]]
+do = "See all notices"
+click = { name = "See all", role = "button" }
+until = [{ hides = { name = "See all", role = "button" } }]
+evidence = [{ check = "Q742.02" }]
+
+[[journey.step]]
+do = "Let Edge be driven"
+harness = ["machine", "edge-debugging", "on"]
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Test the browsers again"
+click = { name = "Test again", role = "button" }
+until = [{ off = { name = "Test again", role = "button" } }]
+
+[[journey.step]]
+do = "Wait for the test to end"
+hover = { name = "Use another…", role = "button" }
+until = [{ on = { name = "Test again", role = "button" } }]
+within = 150
+evidence = [{ check = "Q742.02" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the cosmonaut"
+until = [{ shows = { name = "The cosmonaut who was erased", role = "text" } }, { hides = { name = "World", role = "text" } }]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Film the two scenes again"
+click = { name = "Film now (2)", role = "button" }
+until = [{ query = "SELECT count(*) FROM job WHERE kind = 'filming' AND state = 'done'", is = "3" }, { query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running')", is = "0" }]
+within = 150
+
+[[journey.step]]
+do = "Look at what filmed them"
+hover = { name = "More actions", role = "button" }
+until = [{ shows = { role = "tooltip" } }]
+evidence = [
+    { check = "Q742.02", expect = [{ query = "SELECT count(*) FROM scene WHERE custom ->> '$.in_use.clip.browser' LIKE 'Edge%'", is = "2" }] },
+]

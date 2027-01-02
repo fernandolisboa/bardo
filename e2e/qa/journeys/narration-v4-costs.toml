@@ -1,0 +1,188 @@
+about = "A script of two parts narrated by Eleven v4, and then by Multilingual v2 again"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"], ["seed-texts"]]
+cassettes = ["elevenlabs-neptune-1:2", "elevenlabs-neptune-2:2"]
+every_look = false
+
+[[journey]]
+id = "v4-costs"
+about = "Narrates with each of the two models and reads what each cost"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", role = "tabitem", nth = 1 }
+until = [{ shows = { name = "Who does the work", pt = "Quem faz o trabalho", role = "listitem" } }]
+
+[[journey.step]]
+do = "Look at who does the work"
+click = { name = "Who does the work", pt = "Quem faz o trabalho", role = "listitem" }
+until = [{ shows = { name = "Multilingual v2", role = "button" } }]
+
+[[journey.step]]
+do = "See Multilingual v2 picked"
+only_the_picture = "it is the one a new Bardo has"
+hover = { name = "Multilingual v2", role = "button" }
+evidence = [{ check = "Q732.01" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “One night over Neptune”"
+type = "One night over Neptune"
+until = [
+    { shows = { name = "One night over Neptune", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "One night over Neptune" },
+]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "One night over Neptune", role = "text", nth = 1 }
+until = [
+    { shows = { starts = "Script", pt = "Roteiro", role = "tabitem" } },
+    { hides = { name = "Search or go to…", role = "edit" } },
+]
+
+[[journey.step]]
+do = "Go to Narration, for what Multilingual v2 would cost"
+click = { starts = "Narration", pt = "Narração", role = "tabitem" }
+until = [{ shows = { starts = "Generate again", pt = "Gerar de novo", role = "button" } }]
+evidence = [{ check = "Q732.01" }]
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", role = "tabitem", nth = 1 }
+until = [{ shows = { name = "Eleven v4", role = "button" } }]
+
+[[journey.step]]
+do = "Pick Eleven v4"
+click = { name = "Eleven v4", role = "button" }
+until = [{ chosen = { name = "Eleven v4", role = "button" } }]
+evidence = [{ check = "Q732.01" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “One night over Neptune”"
+type = "One night over Neptune"
+until = [
+    { shows = { name = "One night over Neptune", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "One night over Neptune" },
+]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "One night over Neptune", role = "text", nth = 1 }
+until = [
+    { shows = { starts = "Generate again", pt = "Gerar de novo", role = "button" } },
+    { hides = { name = "Search or go to…", role = "edit" } },
+]
+evidence = [{ check = "Q732.01" }]
+
+[[journey.step]]
+do = "Generate it again with eleven_v4"
+within = 60
+click = { starts = "Generate again", pt = "Gerar de novo", role = "button" }
+until = [
+    { asked = "elevenlabs-neptune-1", times = 1 },
+    { asked = "elevenlabs-neptune-2", times = 1 },
+    { shows = { starts = "Generate again", pt = "Gerar de novo", role = "button" } },
+    { query = "SELECT narration.model FROM narration JOIN video_project ON video_project.id = narration.project_id WHERE title = 'One night over Neptune'", is = "eleven_v4" },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+evidence = [{ check = "Q732.01" }]
+
+[[journey.step]]
+do = "Play it"
+click = { name = "Play", role = "button" }
+until = [{ shows = { name = "Pause", role = "button" } }]
+evidence = [{ check = "Q732.01", video = true }]
+
+[[journey.step]]
+do = "Go near the end of the first part"
+only_the_picture = "the line of the wave is there"
+click = { role = "slider", nth = 1, at = [0.62, 0.5] }
+evidence = [{ check = "Q732.01", video = true }]
+
+[[journey.step]]
+do = "Hear it to its end"
+within = 30
+click = { role = "slider", nth = 1, at = [0.95, 0.5] }
+until = [{ shows = { name = "Play", role = "button" } }]
+evidence = [{ check = "Q732.01", video = true }]
+
+[[journey.step]]
+do = "Look at Costs after eleven_v4"
+click = { name = "Costs", role = "tabitem", nth = 1 }
+until = [{ shows = { name = "ElevenLabs", role = "group" } }]
+evidence = [{ check = "Q732.01" }]
+
+[[journey.step]]
+do = "Read what Bardo keeps of the cost"
+harness = ["machine", "rows", "{exports}/narrated-by-v4.txt", "SELECT provider, model, purpose, basis, amount_micros AS millionths_of_a_dollar FROM cost_record WHERE purpose = 'narration' ORDER BY at DESC, rowid DESC LIMIT 4"]
+until = [{ file = "{exports}/narrated-by-v4.txt", holds = "eleven_v4" }]
+evidence = [{ check = "Q732.01", files = ["{exports}/narrated-by-v4.txt"] }]
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", role = "tabitem", nth = 1 }
+until = [{ shows = { name = "Eleven v4", role = "button" } }]
+
+[[journey.step]]
+do = "Pick Multilingual v2"
+click = { name = "Multilingual v2", role = "button" }
+until = [{ chosen = { name = "Multilingual v2", role = "button" } }]
+evidence = [{ check = "Q732.01" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “One night over Neptune”"
+type = "One night over Neptune"
+until = [
+    { shows = { name = "One night over Neptune", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "One night over Neptune" },
+]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "One night over Neptune", role = "text", nth = 1 }
+until = [
+    { shows = { starts = "Generate again", pt = "Gerar de novo", role = "button" } },
+    { hides = { name = "Search or go to…", role = "edit" } },
+]
+evidence = [{ check = "Q732.01" }]
+
+[[journey.step]]
+do = "Generate it again with eleven_multilingual_v2"
+within = 60
+click = { starts = "Generate again", pt = "Gerar de novo", role = "button" }
+until = [
+    { asked = "elevenlabs-neptune-1", times = 2 },
+    { asked = "elevenlabs-neptune-2", times = 2 },
+    { shows = { starts = "Generate again", pt = "Gerar de novo", role = "button" } },
+    { query = "SELECT narration.model FROM narration JOIN video_project ON video_project.id = narration.project_id WHERE title = 'One night over Neptune'", is = "eleven_multilingual_v2" },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+evidence = [{ check = "Q732.01" }]
+
+[[journey.step]]
+do = "Look at Costs after eleven_multilingual_v2"
+click = { name = "Costs", role = "tabitem", nth = 1 }
+until = [{ shows = { name = "ElevenLabs", role = "group" } }]
+evidence = [{ check = "Q732.01" }]
+
+[[journey.step]]
+do = "Read what Bardo keeps of the cost"
+harness = ["machine", "rows", "{exports}/narrated-by-v2.txt", "SELECT provider, model, purpose, basis, amount_micros AS millionths_of_a_dollar FROM cost_record WHERE purpose = 'narration' ORDER BY at DESC, rowid DESC LIMIT 4"]
+until = [{ file = "{exports}/narrated-by-v2.txt", holds = "eleven_multilingual_v2" }]
+evidence = [{ check = "Q732.01", files = ["{exports}/narrated-by-v2.txt"] }]

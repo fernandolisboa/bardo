@@ -93,7 +93,8 @@ click = { name = "Save thumbnail", role = "button" }
 
 [[journey.step]]
 do = "Wait for what is under way"
-harness = ["wait-jobs"]
+within = 90
+until = [{ query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running')", is = "0" }]
 
 [[journey.step]]
 do = "Write the chapters"

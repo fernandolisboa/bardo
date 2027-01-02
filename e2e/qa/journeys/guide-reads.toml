@@ -1,0 +1,64 @@
+about = "Two pages of the guide read in every look: a project's own keys, with its tour, and the music of a script"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+
+[[journey]]
+id = "guide-project-keys"
+about = "Reads A project's own keys and takes what it shows"
+
+[[journey.step]]
+do = "Open the Guide"
+press = "f1"
+until = [{ shows = { name = "Search or ask", role = "edit" } }]
+
+[[journey.step]]
+do = "Ask “A project's own keys”"
+fill = { field = { name = "Search or ask", role = "edit" }, text = "A project's own keys" }
+until = [{ field = { name = "Search or ask", role = "edit" }, is = "A project's own keys" }, { shows = { name = "A project's own keys › Own keys", pt = "As chaves próprias de um projeto › Chaves próprias", role = "listitem" } }]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Ask “As chaves próprias de um projeto”"
+fill = { field = { name = "Search or ask", role = "edit" }, text = "As chaves próprias de um projeto" }
+until = [{ field = { name = "Search or ask", role = "edit" }, is = "As chaves próprias de um projeto" }, { shows = { name = "A project's own keys › Own keys", pt = "As chaves próprias de um projeto › Chaves próprias", role = "listitem" } }]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Open what it found"
+click = { name = "A project's own keys › Own keys", pt = "As chaves próprias de um projeto › Chaves próprias", role = "listitem" }
+until = [{ chosen = { name = "A project's own keys › Own keys", pt = "As chaves próprias de um projeto › Chaves próprias", role = "listitem" } }]
+evidence = [{ check = "S12.257", look = true }]
+
+[[journey.step]]
+do = "Take it to the screen"
+click = { name = "Show me", role = "button" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+not_in = ["narrow"]
+evidence = [{ check = "S12.257" }]
+
+[[journey]]
+id = "guide-script-music"
+about = "Reads how music is made from the prompt"
+
+[[journey.step]]
+do = "Open the Guide"
+press = "f1"
+until = [{ shows = { name = "Search or ask", role = "edit" } }]
+
+[[journey.step]]
+do = "Ask “Music from the prompt”"
+fill = { field = { name = "Search or ask", role = "edit" }, text = "Music from the prompt" }
+until = [{ field = { name = "Search or ask", role = "edit" }, is = "Music from the prompt" }, { shows = { name = "Script › Music from the prompt", pt = "Roteiro › Música a partir do prompt", role = "listitem" } }]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Ask “Música a partir do prompt”"
+fill = { field = { name = "Search or ask", role = "edit" }, text = "Música a partir do prompt" }
+until = [{ field = { name = "Search or ask", role = "edit" }, is = "Música a partir do prompt" }, { shows = { name = "Script › Music from the prompt", pt = "Roteiro › Música a partir do prompt", role = "listitem" } }]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Open what it found"
+click = { name = "Script › Music from the prompt", pt = "Roteiro › Música a partir do prompt", role = "listitem" }
+until = [{ chosen = { name = "Script › Music from the prompt", pt = "Roteiro › Música a partir do prompt", role = "listitem" } }]
+evidence = [{ check = "S12.916", look = true }]

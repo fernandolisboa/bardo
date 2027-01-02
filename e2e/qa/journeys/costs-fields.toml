@@ -149,6 +149,12 @@ evidence = [
 ]
 
 [[journey.step]]
+do = "Roll back to the first"
+hover = { name = "Save", nth = 1, role = "button" }
+only_the_picture = "the page rolls up to it"
+only_in = ["narrow"]
+
+[[journey.step]]
 do = "Save the first"
 click = { name = "Save", nth = 1, role = "button" }
 until = [{ hides = { name = "Price (US$)", nth = 2, role = "edit" } }]
@@ -161,3 +167,16 @@ do = "Save the other"
 click = { name = "Save", role = "button" }
 until = [{ hides = { name = "Price (US$)", role = "edit" } }]
 evidence = [{ check = "Q1011.04", look = true }]
+
+[[journey.step]]
+do = "Make the window 1000 wide"
+resize = [1000, 780]
+only_the_picture = "the table follows the window"
+not_in = ["narrow"]
+evidence = [{ check = "S12.750", look = true }]
+
+[[journey.step]]
+do = "Open Budgets"
+click = { name = "Budgets", role = "tabitem" }
+until = [{ chosen = { name = "Budgets", role = "tabitem" } }]
+evidence = [{ check = "S12.750", look = true }]

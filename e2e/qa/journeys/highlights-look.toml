@@ -1,6 +1,8 @@
 about = "Highlights in every look (#705 to #716): the sources and their forms, the transcript, the moments found, the options and the results, and the stage of a highlight."
 seed = "showcase"
 window = { width = 1260, height = 900 }
+# Its videos play while it works, which makes each step slow on Windows.
+minutes = 40
 prepare = [["save-keys"]]
 
 [[journey]]

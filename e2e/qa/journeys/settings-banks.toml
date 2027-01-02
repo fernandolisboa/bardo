@@ -103,3 +103,9 @@ evidence = [
     { check = "S12.587", look = true },
     { check = "S12.526", look = true },
 ]
+
+[[journey.step]]
+do = "Press the box that searches it"
+click = { name = "Search this bank", role = "checkbox", within = { name = "Example Archive", role = "group" } }
+nothing_happens = "a bank is searched only after its test passed"
+evidence = [{ check = "S12.584" }]

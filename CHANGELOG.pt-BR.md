@@ -131,6 +131,10 @@ as versões anteriores estão só no `CHANGELOG.md`.
   que levava o antigo. Os posts são escritos a partir do que é dito nele.
   Modelos de prompt tem um tipo novo para eles, e a política de privacidade diz o
   que é enviado.
+- **Um quadro colocado à mão fica depois que o Bardo acha quem fala**
+  (#1039): colocado no editor antes de o Bardo olhar o vídeo, ele se
+  perdia quando a busca terminava. Agora ele fica no primeiro plano do
+  corte.
 - **O quadro segue quem fala** (#710): em um vídeo vertical feito de um
   corte, cada plano é enquadrado na pessoa que está falando, e o quadro
   desliza atrás de quem se mexe. Tudo é feito no seu computador, sem
@@ -893,6 +897,18 @@ as versões anteriores estão só no `CHANGELOG.md`.
 
 ### Tarefas
 
+- **O formulário do Adiantar percebe o que você mudou com ele aberto**
+  (#1039): ele leva você às Configurações para ligar um banco de mídia,
+  salvar uma chave ou conectar uma conta, e na volta ainda dizia que
+  faltava. Agora a opção já pode ser marcada, e o que você tinha escolhido
+  continua lá. Se a última etapa que você escolheu ficou pronta nesse
+  meio-tempo, ou se o canal ou a visibilidade de uma postagem mudou, ele
+  pede que você aceite de novo.
+- **Uma tarefa que aguarda a pasta do projeto diz isso mesmo depois de uma
+  tentativa que falhou** (#1039): ela dizia que tentaria de novo sozinha, o
+  que só acontece quando a pasta volta ou o projeto sai do arquivo.
+- **O modelo da OpenAI aparece pelo nome** (#1039): quando a OpenAI
+  respondia com o dia da versão, o código do modelo aparecia no lugar.
 - **A barra de progresso de uma tarefa diz de qual tarefa é** (#1039): o
   leitor de tela lia uma porcentagem sem nome.
 - **Uma tarefa que falhou de vez não diz mais que está tentando de novo**

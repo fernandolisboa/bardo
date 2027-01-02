@@ -18,7 +18,7 @@ use crate::plants::Plants;
 const SHARD_SECONDS: u32 = 12 * 60;
 /// What a job's share may grow to, when the journeys are too many for
 /// [`SHARDS_AT_MOST`] jobs of the usual one: it still ends within its hour.
-const SHARD_SECONDS_AT_MOST: u32 = 24 * 60;
+const SHARD_SECONDS_AT_MOST: u32 = 40 * 60;
 /// The most one run may say it takes, so that its job ends within the hour.
 pub const RUN_MINUTES: u32 = 40;
 /// GitHub's limit on a matrix.

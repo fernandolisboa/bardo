@@ -1,0 +1,92 @@
+about = "The variables of the script, image prompt, music and thumbnail templates, read whole in every look"
+seed = "showcase"
+window = { width = 1260, height = 900 }
+
+[[journey]]
+id = "templates-variables-read"
+about = "Opens four templates and rolls each through its list of variables"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Templates”"
+type = "Templates"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Templates" }, { shows = { name = "Templates", pt = "Modelos de prompt", nth = 1, role = "text" } }]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Modelos”"
+type = "Modelos"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Modelos" }, { shows = { name = "Templates", pt = "Modelos de prompt", nth = 1, role = "text" } }]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Go to Templates"
+click = { name = "Templates", pt = "Modelos de prompt", nth = 1, role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { chosen = { name = "Script", role = "listitem" } }]
+
+[[journey.step]]
+do = "Roll to the end of its variables"
+wheel = { over = { name = "Version 1", role = "listitem" }, notches = -200 }
+only_the_picture = "the page is scrolled"
+evidence = [{ check = "Q852.04", look = true }]
+
+[[journey.step]]
+do = "Roll back through them"
+wheel = { over = { role = "window", at = [0.9, 0.9] }, notches = 5 }
+only_the_picture = "the page is scrolled"
+evidence = [{ check = "Q852.04", look = true }]
+
+[[journey.step]]
+do = "Roll back through them"
+wheel = { over = { role = "window", at = [0.9, 0.9] }, notches = 5 }
+only_the_picture = "the page is scrolled"
+evidence = [{ check = "Q852.04", look = true }]
+
+[[journey.step]]
+do = "Open Image prompts"
+click = { name = "Image prompts", role = "listitem" }
+until = [{ chosen = { name = "Image prompts", role = "listitem" } }]
+
+[[journey.step]]
+do = "Roll to the end of its variables"
+wheel = { over = { name = "Version 1", role = "listitem" }, notches = -200 }
+only_the_picture = "the page is scrolled"
+evidence = [{ check = "Q862.05", look = true }, { check = "S12.484", look = true }]
+
+[[journey.step]]
+do = "Roll back through them"
+wheel = { over = { role = "window", at = [0.9, 0.9] }, notches = 5 }
+only_the_picture = "the page is scrolled"
+evidence = [{ check = "Q862.05", look = true }, { check = "S12.484", look = true }]
+
+[[journey.step]]
+do = "Roll back through them"
+wheel = { over = { role = "window", at = [0.9, 0.9] }, notches = 5 }
+only_the_picture = "the page is scrolled"
+evidence = [{ check = "Q862.05", look = true }, { check = "S12.484", look = true }]
+
+[[journey.step]]
+do = "Open Music prompt"
+click = { name = "Music prompt", pt = "Prompt de música", role = "listitem" }
+until = [{ chosen = { name = "Music prompt", pt = "Prompt de música", role = "listitem" } }]
+
+[[journey.step]]
+do = "Roll to the end of its variables"
+wheel = { over = { name = "Version 1", role = "listitem" }, notches = -200 }
+only_the_picture = "the page is scrolled"
+evidence = [{ check = "Q855.03", look = true }]
+
+[[journey.step]]
+do = "Open Thumbnail"
+click = { name = "Thumbnail", role = "listitem" }
+until = [{ chosen = { name = "Thumbnail", role = "listitem" } }]
+
+[[journey.step]]
+do = "Roll to the end of its variables"
+wheel = { over = { name = "Version 1", role = "listitem" }, notches = -200 }
+only_the_picture = "the page is scrolled"
+evidence = [{ check = "Q855.03", look = true }]

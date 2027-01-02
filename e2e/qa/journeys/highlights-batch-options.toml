@@ -71,7 +71,8 @@ evidence = [{ check = "Q711.07" }]
 
 [[journey.step]]
 do = "Wait for what is under way"
-harness = ["wait-jobs"]
+within = 400
+until = [{ query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running')", is = "0" }]
 
 [[journey]]
 id = "highlights-next-batch"
@@ -119,7 +120,8 @@ within = 90
 
 [[journey.step]]
 do = "Wait for what is under way"
-harness = ["wait-jobs"]
+within = 400
+until = [{ query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running')", is = "0" }]
 
 [[journey]]
 id = "highlights-saved-set"

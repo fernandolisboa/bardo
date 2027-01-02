@@ -1,0 +1,50 @@
+about = "The ShareAlike candidates hidden, then shown"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+prepare = [["save-keys", "app"], ["set", "UPDATE media_candidate SET licence = 'cc-by-sa-4.0', stated = 'cc-by-sa-4.0', raw_licence = 'cc-by-sa-4.0' WHERE result_id IN ('seed-1', 'seed-2')"]]
+every_look = false
+
+[[journey]]
+id = "dossier-share-alike"
+about = "Reads how many are hidden, and allows them in Settings"
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open a video"
+click = { name = "The probe that never came back", role = "button" }
+until = [{ shows = { name = "All videos", role = "button" } }]
+
+[[journey.step]]
+do = "Open Media"
+click = { name = "Media", role = "button" }
+only_the_picture = "the found media opens"
+evidence = [{ check = "S12.522" }]
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Dossier"
+click = { name = "Dossier", role = "listitem" }
+until = [{ chosen = { name = "Dossier", role = "listitem" } }]
+
+[[journey.step]]
+do = "Allow them"
+click = { name = "Allow ShareAlike licenses", role = "checkbox" }
+until = [{ chosen = { name = "Allow ShareAlike licenses", role = "checkbox" } }]
+evidence = [{ check = "S12.522" }]
+
+[[journey.step]]
+do = "Go back to the video"
+click = { name = "Videos", role = "tabitem" }
+until = [{ chosen = { name = "Videos", role = "tabitem" } }, { shows = { name = "Media", role = "button" } }]
+
+[[journey.step]]
+do = "See them"
+evidence = [{ check = "S12.522" }]

@@ -1,0 +1,89 @@
+about = "A linked copy whose original is deleted"
+seed = "showcase"
+window = { width = 1260, height = 900 }
+prepare = [["set", "DELETE FROM video_cast_pick"]]
+every_look = false
+
+[[journey]]
+id = "library-original-deleted"
+about = "Links a character into another project, then deletes the original: the copy keeps its text and pictures"
+
+[[journey.step]]
+do = "Open World"
+click = { name = "World", role = "tabitem" }
+until = [{ chosen = { name = "World", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Share it"
+click = { name = "Shareable", role = "checkbox" }
+until = [{ chosen = { name = "Shareable", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "Kitchen Lab", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Open Kitchen Lab"
+click = { name = "Kitchen Lab", role = "radiobutton" }
+until = [{ hides = { name = "Kitchen Lab", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Open the item's menu"
+click = { name = "Item actions", nth = 1, role = "button" }
+until = [{ shows = { name = "Import from another project", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Pick Import from another project"
+click = { name = "Import from another project", role = "menuitem" }
+until = [{ shows = { name = "Linked copy", role = "button" } }]
+
+[[journey.step]]
+do = "Bring a linked copy"
+click = { name = "Linked copy", role = "button" }
+until = [{ chosen = { name = "Captain Vega", role = "listitem" } }]
+evidence = [{ check = "S12.218" }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "Archives", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Open Archives"
+click = { name = "Archives", role = "radiobutton" }
+until = [{ hides = { name = "Archives", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Open the item's menu"
+click = { name = "Item actions", nth = 1, role = "button" }
+until = [{ shows = { name = "Delete…", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Pick Delete…"
+click = { name = "Delete…", role = "menuitem" }
+until = [{ shows = { name = "Delete", role = "button" } }]
+evidence = [{ check = "S12.218" }]
+
+[[journey.step]]
+do = "Delete the original"
+click = { name = "Delete", role = "button" }
+until = [{ query = "SELECT COUNT(*) FROM character WHERE name = 'Captain Vega'", is = "1" }]
+evidence = [{ check = "S12.218" }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "Kitchen Lab", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Open Kitchen Lab"
+click = { name = "Kitchen Lab", role = "radiobutton" }
+until = [{ hides = { name = "Kitchen Lab", role = "radiobutton" } }]
+evidence = [{ check = "S12.218" }]
+
+[[journey.step]]
+do = "Look at the rest of it"
+wheel = { over = { role = "window", at = [0.7, 0.6] }, notches = -6 }
+only_the_picture = "it rolls"
+evidence = [{ check = "S12.218" }]

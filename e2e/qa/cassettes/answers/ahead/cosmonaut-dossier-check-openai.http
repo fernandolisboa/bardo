@@ -1,0 +1,27 @@
+HTTP/2 200
+content-type: text/event-stream; charset=utf-8
+
+event: response.created
+data: {"type":"response.created","response":{"id":"resp_cosmonautdossiercheckopenai","object":"response","created_at":1765600000,"status":"in_progress","error":null,"incomplete_details":null,"model":"gpt-6.2-sol-2026-11-20","output":[],"store":false,"usage":null},"sequence_number":0}
+
+event: response.output_item.added
+data: {"type":"response.output_item.added","output_index":0,"item":{"id":"msg_cosmonautdossiercheckopenai","type":"message","status":"in_progress","role":"assistant","content":[]},"sequence_number":1}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_cosmonautdossiercheckopenai","output_index":0,"content_index":0,"delta":"{\"statements\": [{\"sentence\": 1, \"says\": \"the cosmonauts pose","logprobs":[],"sequence_number":2}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_cosmonautdossiercheckopenai","output_index":0,"content_index":0,"delta":"d by the Black Sea in 1961\", \"framed\": \"true\", \"entry\": 1}, ","logprobs":[],"sequence_number":3}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_cosmonautdossiercheckopenai","output_index":0,"content_index":0,"delta":"{\"sentence\": 9, \"says\": \"Nelyubov died in 1966\", \"framed\": \"","logprobs":[],"sequence_number":4}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_cosmonautdossiercheckopenai","output_index":0,"content_index":0,"delta":"true\", \"entry\": 2}]}","logprobs":[],"sequence_number":5}
+
+event: response.output_text.done
+data: {"type":"response.output_text.done","item_id":"msg_cosmonautdossiercheckopenai","output_index":0,"content_index":0,"text":"{\"statements\": [{\"sentence\": 1, \"says\": \"the cosmonauts posed by the Black Sea in 1961\", \"framed\": \"true\", \"entry\": 1}, {\"sentence\": 9, \"says\": \"Nelyubov died in 1966\", \"framed\": \"true\", \"entry\": 2}]}","logprobs":[],"sequence_number":6}
+
+event: response.completed
+data: {"type":"response.completed","response":{"id":"resp_cosmonautdossiercheckopenai","object":"response","created_at":1765600000,"status":"completed","error":null,"incomplete_details":null,"model":"gpt-6.2-sol-2026-11-20","output":[{"id":"msg_cosmonautdossiercheckopenai","type":"message","status":"completed","role":"assistant","content":[{"type":"output_text","text":"{\"statements\": [{\"sentence\": 1, \"says\": \"the cosmonauts posed by the Black Sea in 1961\", \"framed\": \"true\", \"entry\": 1}, {\"sentence\": 9, \"says\": \"Nelyubov died in 1966\", \"framed\": \"true\", \"entry\": 2}]}","annotations":[],"logprobs":[]}]}],"store":false,"usage":{"input_tokens":1380,"input_tokens_details":{"cached_tokens":0,"cache_write_tokens":0},"output_tokens":330,"output_tokens_details":{"reasoning_tokens":280},"total_tokens":1710}},"sequence_number":7}
+

@@ -60,7 +60,8 @@ until = [{ shows = { name = "Review & render", role = "button" } }]
 
 [[journey.step]]
 do = "Wait for its light copies"
-harness = ["wait-jobs"]
+within = 400
+until = [{ query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running')", is = "0" }]
 
 [[journey.step]]
 do = "Open Media"

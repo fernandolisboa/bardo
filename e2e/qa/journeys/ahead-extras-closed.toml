@@ -1,0 +1,168 @@
+about = "A run ahead halted by a cap the music does not fit in, and ended by force after the track and after the thumbnail's background"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+prepare = [["save-keys", "app"], ["set", "DELETE FROM project_key"], ["set", "UPDATE video_project SET spend_cap_kind = 'off'"], ["set", "DELETE FROM budget"], ["set", "DELETE FROM project_budget"], ["set", "DELETE FROM metrics_snapshot WHERE publication_id IN (SELECT id FROM publication WHERE project_id = (SELECT id FROM video_project WHERE title = 'The cosmonaut who was erased'))"], ["set", "DELETE FROM publication WHERE project_id = (SELECT id FROM video_project WHERE title = 'The cosmonaut who was erased')"], ["set", "UPDATE video_project SET video_format = 'long' WHERE id = (SELECT id FROM video_project WHERE title = 'The cosmonaut who was erased')"], ["set", "DELETE FROM network_account"], ["machine", "forget-key", "typesafe"]]
+cassettes = ["run-script", "run-voice", "run-plan", "gemini-pictures-nano-banana-3", "kling-clip", "run-posts", "elevenlabs-music", "run-music-prompt", "claude-thumbnail"]
+every_look = false
+minutes = 12
+
+[[journey]]
+id = "ahead-extras-cap"
+about = "Halts before the music, which no longer fits in the cap"
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The cosmonaut who was erased", role = "button" }
+until = [{ shows = { name = "All videos", role = "button" } }]
+
+[[journey.step]]
+do = "Open the form of a run ahead"
+click = { name = "Run ahead…", role = "button" }
+until = [{ shows = { name = "Start", role = "button" } }]
+
+[[journey.step]]
+do = "Go as far as Publish"
+click = { name = "Publish", role = "button" }
+until = [{ chosen = { name = "Publish", role = "button" } }, { chosen = { name = "Compose the music", role = "checkbox" } }, { chosen = { name = "Make the thumbnail", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Roll to the money"
+wheel = { over = { name = "Compose the music", role = "checkbox" }, notches = -4 }
+only_the_picture = "the form is scrolled"
+
+[[journey.step]]
+do = "Give the video a cap"
+fill = { field = { name = "The video's cap", role = "edit" }, text = "2.12" }
+until = [{ field = { name = "The video's cap", role = "edit" }, is = "2.12" }]
+evidence = [{ check = "Q865.04" }]
+
+[[journey.step]]
+do = "Roll the form to its end"
+wheel = { over = { name = "Halt when the script has flagged statements", role = "checkbox" }, notches = -30 }
+only_the_picture = "the form is scrolled"
+
+[[journey.step]]
+do = "Accept the risks"
+click = { name = "I accept these risks", role = "checkbox" }
+until = [{ chosen = { name = "I accept these risks", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Start it"
+click = { name = "Start", role = "button" }
+until = [{ hides = { name = "Start", role = "button" } }, { query = "SELECT state FROM run_ahead ORDER BY started_at DESC LIMIT 1", is = "going" }]
+
+[[journey.step]]
+do = "It halts before the music"
+press = "shift"
+until = [{ query = "SELECT state FROM run_ahead ORDER BY started_at DESC LIMIT 1", is = "halted" }]
+within = 240
+
+[[journey.step]]
+do = "Open what it says"
+click = { name = "Details", nth = 1, role = "button" }
+until = [{ shows = { name = "Continue", role = "button" } }]
+evidence = [{ check = "Q865.04" }]
+
+[[journey]]
+id = "ahead-extras-closed"
+about = "Raises the cap, goes on, and ends Bardo by force after the track and after the thumbnail's background"
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The cosmonaut who was erased", role = "button" }
+until = [{ shows = { name = "All videos", role = "button" } }]
+
+[[journey.step]]
+do = "Open the video's settings"
+click = { name = "Edit", role = "button" }
+until = [{ shows = { name = "Save", role = "button" } }]
+
+[[journey.step]]
+do = "Raise its cap"
+fill = { field = { name = "Cap", role = "edit" }, text = "20" }
+only_the_picture = "it is typed"
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save", role = "button" }
+until = [{ query = "SELECT spend_cap_micros FROM video_project WHERE title = 'The cosmonaut who was erased'", is = "20000000" }]
+evidence = [{ check = "Q865.04" }]
+
+[[journey.step]]
+do = "Close the settings"
+press = "escape"
+until = [{ hides = { name = "Cap", role = "edit" } }]
+
+[[journey.step]]
+do = "Open what it says"
+click = { name = "See all", role = "button" }
+until = [{ shows = { name = "Continue", role = "button" } }]
+
+[[journey.step]]
+do = "Go on: it composes the track"
+click = { name = "Continue", role = "button" }
+until = [{ query = "SELECT state FROM job WHERE kind = 'music' AND run_ahead_id IS NOT NULL ORDER BY rowid DESC LIMIT 1", is = "done" }]
+within = 60
+
+[[journey.step]]
+do = "End Bardo by force"
+bardo = "kill"
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+
+[[journey.step]]
+do = "Open Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ chosen = { name = "Jobs", role = "tabitem" } }]
+evidence = [{ check = "Q865.04" }]
+
+[[journey.step]]
+do = "It draws the thumbnail's background"
+press = "shift"
+until = [{ query = "SELECT state FROM job WHERE kind = 'thumbnail_image' AND run_ahead_id IS NOT NULL ORDER BY rowid DESC LIMIT 1", is = "done" }]
+within = 240
+
+[[journey.step]]
+do = "End Bardo by force again"
+bardo = "kill"
+
+[[journey.step]]
+do = "Open Bardo again"
+bardo = "open"
+
+[[journey.step]]
+do = "Open Jobs again"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ chosen = { name = "Jobs", role = "tabitem" } }, { query = "SELECT state FROM run_ahead ORDER BY started_at DESC LIMIT 1", is = "reached" }]
+within = 60
+evidence = [{ check = "Q865.04" }]
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The cosmonaut who was erased", role = "button" }
+until = [{ shows = { name = "All videos", role = "button" } }]
+
+[[journey.step]]
+do = "Count what was asked"
+harness = ["machine", "asked", "{exports}/asked.txt", "{log}"]
+until = [{ file = "{exports}/asked.txt" }]
+evidence = [
+    { check = "Q865.04", expect = [{ file = "{exports}/asked.txt", holds = "You write the post text" }], files = ["{exports}/asked.txt"] },
+]

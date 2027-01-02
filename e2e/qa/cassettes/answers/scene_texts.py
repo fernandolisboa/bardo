@@ -433,6 +433,7 @@ ANSWERS = [
     ("posts-again", "claude", "post texts", POSTS_AGAIN, 0),
     ("scenes-version-british", "claude", "version", BRITISH, 0),
     ("custom-written", "claude", "page of a custom scene", written(RIGHT_PAGE), 0),
+    ("custom-written-gemini", "gemini", "page of a custom scene", written(RIGHT_PAGE), 0),
     ("custom-written-wrong", "claude", "page of a custom scene", written(FIRST_PAGE), 0),
     ("custom-cannot", "claude", "page of a custom scene",
      {"cannot": "A map needs real coastlines and borders, and the page has no way to draw them true.", "page": "", "numbers": []}, 0),

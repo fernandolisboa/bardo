@@ -187,9 +187,8 @@ pub fn machine(what: &[String]) -> anyhow::Result<Value> {
         ["search", to, text, ref places @ ..] if !places.is_empty() => {
             write(to, &searched(text, places)?)?;
         }
-        ["move", from, to] => {
-            std::fs::rename(the_one(from)?, to).with_context(|| format!("moving {from} to {to}"))?
-        }
+        ["move", from, to] => move_to(&the_one(from)?, Path::new(to))
+            .with_context(|| format!("moving {from} to {to}"))?,
         ["remove", path] => remove(Path::new(path))?,
         ["copy", from, to] => {
             std::fs::create_dir_all(Path::new(to).parent().context("no folder")?)?;
@@ -201,6 +200,8 @@ pub fn machine(what: &[String]) -> anyhow::Result<Value> {
             crate::sent::never_send(Path::new(cassettes), texts)?;
         }
         ["big-file", to, megabytes] => big_file(Path::new(to), megabytes.parse()?)?,
+        ["asked", to, log] => write(to, &asked(&whole_log(Path::new(log))?)?)?,
+        ["last-asked", to, log] => write(to, &last_asked(&whole_log(Path::new(log))?)?)?,
         ["write", to, text] => write(to, text)?,
         ["stand-in", "at", to, ref scenarios @ ..] => {
             accounts::stand_in_at(Path::new(to), scenarios)?;
@@ -257,6 +258,91 @@ fn setup_choices(file: &str) -> anyhow::Result<()> {
 fn write(to: &str, text: &str) -> anyhow::Result<()> {
     std::fs::create_dir_all(Path::new(to).parent().context("no folder")?)?;
     Ok(std::fs::write(to, text)?)
+}
+
+/// The log of the run up to its last whole line. Bardo may be writing it:
+/// on Windows it cannot be read in that moment.
+fn whole_log(log: &Path) -> anyhow::Result<String> {
+    let mut tries = 0;
+    let mut text = loop {
+        match std::fs::read_to_string(log) {
+            Ok(text) => break text,
+            Err(_) if tries < 20 => tries += 1,
+            Err(error) => return Err(error).with_context(|| format!("reading {}", log.display())),
+        }
+        std::thread::sleep(std::time::Duration::from_millis(50));
+    };
+    text.truncate(text.rfind('\n').map_or(0, |end| end + 1));
+    Ok(text)
+}
+
+/// Where a request to write has its words: the instructions first.
+const SAID: [&str; 5] = ["/system", "/instructions", "/prompt", "/text", "/input"];
+
+/// The sentences of a request, in its order, without the form its answer takes.
+fn words_of(body: &Value) -> Vec<&str> {
+    match body {
+        Value::String(text) if text.trim().contains(' ') => vec![text],
+        Value::Array(items) => items.iter().flat_map(words_of).collect(),
+        Value::Object(fields) => (fields.iter())
+            .filter(|(name, _)| *name != "output_config")
+            .flat_map(|(_, field)| words_of(field))
+            .collect(),
+        _ => Vec::new(),
+    }
+}
+
+/// The last request that was not a read, whole: what a screen does not show
+/// of it.
+fn last_asked(log: &str) -> anyhow::Result<String> {
+    let mut last = None;
+    for line in log.lines().filter(|line| !line.trim().is_empty()) {
+        let entry: bardo_replay::Entry = serde_json::from_str(line)?;
+        if entry.method != "GET" {
+            last = Some(entry);
+        }
+    }
+    let last = last.context("nothing was asked")?;
+    let mut said = format!("{} {}{}\n", last.method, last.host, last.path);
+    for text in words_of(&last.body) {
+        said.push_str(&format!("\n{text}\n"));
+    }
+    Ok(said)
+}
+
+/// What was asked of each provider, one line a request, from the log of the
+/// run: how many there were is for who reads it to say. Reads alone (a job
+/// looked at while it goes) are counted, for there may be any number.
+fn asked(log: &str) -> anyhow::Result<String> {
+    let (mut sent, mut read) = (Vec::new(), std::collections::BTreeMap::new());
+    for line in log.lines().filter(|line| !line.trim().is_empty()) {
+        let entry: bardo_replay::Entry = serde_json::from_str(line)?;
+        let place = format!("{}{}", entry.host, entry.path);
+        if entry.method == "GET" {
+            *read.entry(place).or_insert(0) += 1;
+            continue;
+        }
+        let about = SAID
+            .iter()
+            .filter_map(|field| entry.body.pointer(field)?.as_str())
+            .find_map(|text| text.lines().find(|line| !line.trim().is_empty()))
+            .unwrap_or_default();
+        let about: String = about.chars().take(90).collect();
+        sent.push(format!(
+            "{}. {} {place} {about}",
+            sent.len() + 1,
+            entry.method
+        ));
+    }
+    let read: Vec<String> = (read.iter())
+        .map(|(place, times)| format!("GET {place}, {times} times"))
+        .collect();
+    Ok(format!(
+        "Sent: {}\n{}\n\nOnly read:\n{}\n",
+        sent.len(),
+        sent.join("\n"),
+        read.join("\n")
+    ))
 }
 
 /// The names of what Bardo keeps in the keychain, never a value.
@@ -441,6 +527,36 @@ fn job_times(database: &Path) -> anyhow::Result<String> {
          FROM (SELECT * FROM job WHERE state = 'done' ORDER BY updated_at)",
     )?;
     Ok(said.as_str().unwrap_or("no job ended").to_owned() + "\n")
+}
+
+/// Moves a file or a folder, to another drive too, where it is copied first.
+fn move_to(from: &Path, to: &Path) -> anyhow::Result<()> {
+    let drive = |path: &Path| match path.components().next() {
+        Some(std::path::Component::Prefix(drive)) => Some(drive.as_os_str().to_owned()),
+        _ => None,
+    };
+    match std::fs::rename(from, to) {
+        Err(error)
+            if error.kind() == std::io::ErrorKind::CrossesDevices || drive(from) != drive(to) =>
+        {
+            copy_all(from, to)?;
+            remove(from)
+        }
+        moved => Ok(moved?),
+    }
+}
+
+fn copy_all(from: &Path, to: &Path) -> anyhow::Result<()> {
+    if !from.is_dir() {
+        std::fs::copy(from, to)?;
+        return Ok(());
+    }
+    std::fs::create_dir_all(to)?;
+    for entry in std::fs::read_dir(from)? {
+        let entry = entry?;
+        copy_all(&entry.path(), &to.join(entry.file_name()))?;
+    }
+    Ok(())
 }
 
 fn remove(path: &Path) -> anyhow::Result<()> {
@@ -746,6 +862,19 @@ mod tests {
     use super::*;
 
     #[test]
+    fn a_folder_is_copied_whole() {
+        let folder = tempfile::tempdir().unwrap();
+        let (from, to) = (folder.path().join("from"), folder.path().join("to"));
+        std::fs::create_dir_all(from.join("deep/er")).unwrap();
+        std::fs::write(from.join("deep/er/film.txt"), "said").unwrap();
+        copy_all(&from, &to).unwrap();
+        assert_eq!(
+            std::fs::read_to_string(to.join("deep/er/film.txt")).unwrap(),
+            "said"
+        );
+    }
+
+    #[test]
     fn nothing_changes_outside_a_run() {
         // The tests are no run.
         assert!(std::env::var_os("BARDO_QA_RUN").is_none());
@@ -773,6 +902,31 @@ mod tests {
         assert_eq!(
             job_times(&file).unwrap(),
             "proxies of \"\": 1.0 s\nrender of \"A ship\": 62.5 s\n"
+        );
+    }
+
+    #[test]
+    fn what_was_asked_is_counted_by_request_sent() {
+        let line = |method: &str, path: &str, body: Value| {
+            json!({ "at_ms": 1, "outcome": "answered", "method": method, "host": "api.example",
+                    "path": path, "query": {}, "headers": {}, "body": body, "body_bytes": 0 })
+            .to_string()
+        };
+        let log = [
+            line(
+                "POST",
+                "/v1/messages",
+                json!({ "system": "You write.\nMore" }),
+            ),
+            line("GET", "/jobs/1", Value::Null),
+            line("GET", "/jobs/1", Value::Null),
+        ]
+        .join("\n");
+        let said = asked(&log).unwrap();
+        assert_eq!(
+            said,
+            "Sent: 1\n1. POST api.example/v1/messages You write.\n\n\
+             Only read:\nGET api.example/jobs/1, 2 times\n"
         );
     }
 

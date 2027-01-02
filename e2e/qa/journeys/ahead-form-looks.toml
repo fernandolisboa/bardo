@@ -1,0 +1,204 @@
+about = "The form of a run ahead, its line and its list, in every look"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys", "app"], ["set", "DELETE FROM project_key"], ["set", "UPDATE video_project SET spend_cap_kind = 'off'"], ["set", "DELETE FROM budget"], ["set", "DELETE FROM project_budget"], ["set", "UPDATE user_profile SET offer_screen_tours = 0"], ["set", "UPDATE video_project SET spend_cap_kind = 'off'"]]
+cassettes = ["firecrawl-papers-lookup", "firecrawl-government-lookup", "claude-research-skylab", "claude-plan-skylab", "claude-entries-skylab-many", "claude-bible-moon-more", "claude-script-slow:1", "claude-dossier-check"]
+minutes = 8
+
+[[journey]]
+id = "ahead-looks"
+about = "Opens the form, starts it, and reads its line while it goes, when it halts and when it ends, and the list"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Ideas”"
+type = "Ideas"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Ideas" }, { shows = { name = "Ideas", pt = "Ideias", role = "text" } }]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Ideias”"
+type = "Ideias"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Ideias" }, { shows = { name = "Ideas", pt = "Ideias", role = "text" } }]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Go to Ideas"
+click = { name = "Ideas", pt = "Ideias", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Approve an idea and open the form"
+click = { name = "Approve and run ahead…", nth = 1, role = "button" }
+until = [{ shows = { name = "Start", pt = "Começar", role = "button" } }]
+
+[[journey.step]]
+do = "Go as far as Script"
+click = { name = "Script", nth = 2, role = "button" }
+until = [{ chosen = { name = "Script", nth = 2, role = "button" } }]
+
+[[journey.step]]
+do = "It uses Fiction too"
+click = { name = "Fiction", role = "checkbox" }
+until = [{ chosen = { name = "Fiction", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Research first"
+click = { name = "Research the topic first", role = "checkbox" }
+until = [{ chosen = { name = "Research the topic first", role = "checkbox" } }]
+evidence = [{ check = "Q506.08", look = true }]
+
+[[journey.step]]
+do = "Go on with Tab, 1 of 2"
+press = "tab"
+only_the_picture = "the ring moves on"
+evidence = [{ check = "Q506.08", look = true }]
+
+[[journey.step]]
+do = "Go on with Tab, 2 of 2"
+press = "tab"
+only_the_picture = "the ring moves on"
+evidence = [{ check = "Q506.08", look = true }]
+
+[[journey.step]]
+do = "And write the story bible"
+click = { name = "Write the story bible", role = "checkbox" }
+until = [{ chosen = { name = "Write the story bible", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Raise the video's cap"
+fill = { field = { name = "The video's cap", role = "edit" }, text = "20" }
+only_the_picture = "the new cap is in the field"
+
+[[journey.step]]
+do = "Roll the form to its end"
+wheel = { over = { name = "Halt when the script has flagged statements", role = "checkbox" }, notches = -30 }
+only_the_picture = "the form is scrolled"
+evidence = [{ check = "Q506.08", look = true }]
+
+[[journey.step]]
+do = "Accept the risks"
+click = { name = "I accept these risks", role = "checkbox" }
+until = [{ chosen = { name = "I accept these risks", role = "checkbox" } }]
+evidence = [{ check = "Q506.08", look = true }]
+
+[[journey.step]]
+do = "Start it, and it writes the script"
+click = { name = "Start", pt = "Começar", role = "button" }
+until = [{ hides = { name = "Start", pt = "Começar", role = "button" } }, { asked = "claude-script-slow" }]
+within = 40
+evidence = [{ check = "Q506.08", look = true }]
+
+[[journey.step]]
+do = "Halted at the flagged statements"
+press = "shift"
+until = [{ query = "SELECT state FROM run_ahead ORDER BY started_at DESC LIMIT 1", is = "halted" }, { shows = { starts = "Unseen: ", pt = "Não vistos: ", role = "button" } }]
+within = 40
+evidence = [{ check = "Q506.08", look = true }]
+
+[[journey.step]]
+do = "Open what was not seen"
+click = { starts = "Unseen: ", pt = "Não vistos: ", role = "button" }
+until = [{ shows = { name = "Mark all seen", role = "button" } }]
+evidence = [{ check = "Q506.08", look = true }]
+
+[[journey.step]]
+do = "Roll the list to its end"
+wheel = { over = { name = "Mark seen", nth = 2, role = "button" }, notches = -40 }
+only_the_picture = "the list is scrolled"
+evidence = [{ check = "Q506.08", look = true }]
+
+[[journey.step]]
+do = "Close it with Esc"
+press = "escape"
+until = [{ hides = { name = "Mark all seen", role = "button" } }]
+evidence = [{ check = "Q506.08", look = true }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Overview”"
+type = "Overview"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Overview" }, { shows = { name = "Overview", pt = "Visão geral", nth = 1, role = "text" } }]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Visão geral”"
+type = "Visão geral"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Visão geral" }, { shows = { name = "Overview", pt = "Visão geral", nth = 1, role = "text" } }]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Go to Overview"
+click = { name = "Overview", pt = "Visão geral", nth = 1, role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+evidence = [{ check = "Q506.08", look = true }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Videos”"
+type = "Videos"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Videos" }, { shows = { name = "Videos", pt = "Vídeos", nth = 1, role = "text" } }]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Vídeos”"
+type = "Vídeos"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Vídeos" }, { shows = { name = "Videos", pt = "Vídeos", nth = 1, role = "text" } }]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Go to Videos"
+click = { name = "Videos", pt = "Vídeos", nth = 1, role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The satellite that fell on Canada", role = "button" }
+until = [{ shows = { name = "All videos", role = "button" } }]
+
+[[journey.step]]
+do = "Read what the line says"
+click = { name = "Details", pt = "Detalhes", nth = 1, role = "button" }
+until = [{ shows = { name = "Continue", pt = "Continuar", role = "button" } }]
+evidence = [{ check = "Q506.08", look = true }]
+
+[[journey.step]]
+do = "Go on"
+click = { name = "Continue", pt = "Continuar", role = "button" }
+until = [{ query = "SELECT state FROM run_ahead ORDER BY started_at DESC LIMIT 1", is = "reached" }, { hides = { name = "Continue", pt = "Continuar", role = "button" } }]
+evidence = [{ check = "Q506.08", look = true }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Jobs”"
+type = "Jobs"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Jobs" }, { shows = { name = "Jobs", pt = "Tarefas", nth = 1, role = "text" } }]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Tarefas”"
+type = "Tarefas"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Tarefas" }, { shows = { name = "Jobs", pt = "Tarefas", nth = 1, role = "text" } }]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Go to Jobs"
+click = { name = "Jobs", pt = "Tarefas", nth = 1, role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+evidence = [{ check = "Q506.08", look = true }]

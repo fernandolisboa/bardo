@@ -1,0 +1,379 @@
+about = "A script one model writes and another checks against its dossier"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+prepare = [["save-keys", "app"], ["set", "DELETE FROM project_key"], ["set", "UPDATE video_project SET spend_cap_kind = 'off'"], ["set", "DELETE FROM budget"], ["set", "DELETE FROM project_budget"], ["set", "DELETE FROM metrics_snapshot WHERE publication_id IN (SELECT id FROM publication WHERE project_id = (SELECT id FROM video_project WHERE title = 'The cosmonaut who was erased'))"], ["set", "DELETE FROM publication WHERE project_id = (SELECT id FROM video_project WHERE title = 'The cosmonaut who was erased')"], ["set", "INSERT INTO dossier (video_project_id, marks, created_at) SELECT id, 'fact', 1798773147800 FROM video_project WHERE id = (SELECT id FROM video_project WHERE title = 'The cosmonaut who was erased')"], ["set", "INSERT INTO dossier_entry (id, video_project_id, position, mark, kind, name, when_text, text, arrived, origin, state, added_at, changed_at) SELECT '7c1d2e3f-0a1b-4c2d-8e3f-000000000001', video_project_id, 0, 'fact', 'event', 'The photograph', '1961', 'The first Soviet cosmonauts were photographed together by the Black Sea.', 'The first Soviet cosmonauts were photographed together by the Black Sea.', 'typed', 'confirmed', 1798773147800, 1798773147800 FROM dossier WHERE video_project_id = (SELECT id FROM video_project WHERE title = 'The cosmonaut who was erased')"], ["set", "INSERT INTO dossier_entry (id, video_project_id, position, mark, kind, name, when_text, text, arrived, origin, state, added_at, changed_at) SELECT '7c1d2e3f-0a1b-4c2d-8e3f-000000000002', video_project_id, 1, 'fact', 'person', 'Grigori Nelyubov', '1966', 'Nelyubov died in 1966, hit by a train.', 'Nelyubov died in 1966, hit by a train.', 'typed', 'confirmed', 1798773147800, 1798773147800 FROM dossier WHERE video_project_id = (SELECT id FROM video_project WHERE title = 'The cosmonaut who was erased')"], ["set", "DELETE FROM cost_record"]]
+cassettes = ["cosmonaut-script-claude", "cosmonaut-script-openai", "cosmonaut-script-gemini", "cosmonaut-dossier-check-claude", "cosmonaut-dossier-check-openai", "cosmonaut-dossier-check-gemini"]
+every_look = false
+minutes = 10
+
+[[journey]]
+id = "who-checks-script-openai"
+about = "Has Claude write a script and OpenAI check it"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Who does the work"
+click = { name = "Who does the work", role = "listitem" }
+until = [{ chosen = { name = "Who does the work", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open who does the AI checks"
+click = { starts = "AI checks: ", role = "button" }
+until = [{ shows = { starts = "GPT-6.2 Sol", role = "menuitem" } }]
+evidence = [{ check = "Q787.01" }]
+
+[[journey.step]]
+do = "Pick GPT-6.2 Sol"
+click = { starts = "GPT-6.2 Sol", role = "menuitem" }
+until = [{ hides = { starts = "GPT-6.2 Sol", role = "menuitem" } }]
+evidence = [{ check = "Q787.01" }]
+
+[[journey.step]]
+do = "See it picked"
+hover = { name = "OpenAI", nth = 1, role = "button" }
+only_the_picture = "the pointer is on it"
+evidence = [{ check = "Q787.01" }]
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open a video with a dossier"
+click = { name = "The cosmonaut who was erased", role = "button" }
+until = [{ shows = { starts = "Generate script", role = "button" } }]
+evidence = [{ check = "Q787.01" }]
+
+[[journey.step]]
+do = "Read what it costs"
+click = { role = "button", starts = "About:", nth = 1 }
+only_the_picture = "its card opens"
+evidence = [{ check = "Q787.01" }]
+
+[[journey.step]]
+do = "Close the card"
+press = "escape"
+only_the_picture = "it closes"
+
+[[journey.step]]
+do = "Write the script"
+click = { starts = "Generate script", role = "button" }
+until = [{ query = "SELECT (SELECT provider FROM cost_record WHERE purpose = 'script' AND project_id = (SELECT id FROM video_project WHERE title = 'The cosmonaut who was erased') ORDER BY rowid DESC LIMIT 1) || ' ' || (SELECT provider FROM cost_record WHERE purpose = 'dossier_check' AND project_id = (SELECT id FROM video_project WHERE title = 'The cosmonaut who was erased') ORDER BY rowid DESC LIMIT 1)", is = "claude openai" }, { shows = { name = "Script", role = "edit" } }]
+within = 30
+evidence = [
+    { check = "Q787.01", expect = [{ query = "SELECT group_concat(provider || ' ' || model || ' ' || purpose, ', ') FROM (SELECT * FROM cost_record ORDER BY rowid DESC LIMIT 2)", holds = "dossier_check" }] },
+]
+
+[[journey.step]]
+do = "Open Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ chosen = { name = "Jobs", role = "tabitem" } }]
+evidence = [{ check = "Q787.01" }]
+
+[[journey.step]]
+do = "Close Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ hides = { name = "Project", role = "combobox" } }]
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem" }
+until = [{ chosen = { name = "Costs", role = "tabitem" } }]
+evidence = [{ check = "Q787.01" }]
+
+[[journey]]
+id = "who-checks-script-gemini"
+about = "Has Claude write the script and Gemini check it"
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Take the script away"
+harness = ["set", "DELETE FROM dossier_check WHERE video_project_id = (SELECT id FROM video_project WHERE title = 'The cosmonaut who was erased')"]
+
+[[journey.step]]
+do = "Take the script's row away"
+harness = ["set", "DELETE FROM script WHERE project_id = (SELECT id FROM video_project WHERE title = 'The cosmonaut who was erased')"]
+
+[[journey.step]]
+do = "Take the costs away"
+harness = ["set", "DELETE FROM cost_record"]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Who does the work"
+click = { name = "Who does the work", role = "listitem" }
+until = [{ chosen = { name = "Who does the work", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open who does the AI checks"
+click = { starts = "AI checks: ", role = "button" }
+until = [{ shows = { starts = "Gemini 4 Neon", role = "menuitem" } }]
+evidence = [{ check = "Q787.01" }]
+
+[[journey.step]]
+do = "Pick Gemini 4 Neon"
+click = { starts = "Gemini 4 Neon", role = "menuitem" }
+until = [{ hides = { starts = "Gemini 4 Neon", role = "menuitem" } }]
+evidence = [{ check = "Q787.01" }]
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open a video with a dossier"
+click = { name = "The cosmonaut who was erased", role = "button" }
+until = [{ shows = { starts = "Generate script", role = "button" } }]
+evidence = [{ check = "Q787.01" }]
+
+[[journey.step]]
+do = "Read what it costs"
+click = { role = "button", starts = "About:", nth = 1 }
+only_the_picture = "its card opens"
+evidence = [{ check = "Q787.01" }]
+
+[[journey.step]]
+do = "Close the card"
+press = "escape"
+only_the_picture = "it closes"
+
+[[journey.step]]
+do = "Write the script"
+click = { starts = "Generate script", role = "button" }
+until = [{ query = "SELECT (SELECT provider FROM cost_record WHERE purpose = 'script' AND project_id = (SELECT id FROM video_project WHERE title = 'The cosmonaut who was erased') ORDER BY rowid DESC LIMIT 1) || ' ' || (SELECT provider FROM cost_record WHERE purpose = 'dossier_check' AND project_id = (SELECT id FROM video_project WHERE title = 'The cosmonaut who was erased') ORDER BY rowid DESC LIMIT 1)", is = "claude gemini" }, { shows = { name = "Script", role = "edit" } }]
+within = 30
+evidence = [
+    { check = "Q787.01", expect = [{ query = "SELECT group_concat(provider || ' ' || model || ' ' || purpose, ', ') FROM (SELECT * FROM cost_record ORDER BY rowid DESC LIMIT 2)", holds = "dossier_check" }] },
+]
+
+[[journey.step]]
+do = "Open Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ chosen = { name = "Jobs", role = "tabitem" } }]
+evidence = [{ check = "Q787.01" }]
+
+[[journey.step]]
+do = "Close Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ hides = { name = "Project", role = "combobox" } }]
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem" }
+until = [{ chosen = { name = "Costs", role = "tabitem" } }]
+evidence = [{ check = "Q787.01" }]
+
+[[journey]]
+id = "who-checks-script-claude"
+about = "Has OpenAI write the script and Claude check it"
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Take the script away"
+harness = ["set", "DELETE FROM dossier_check WHERE video_project_id = (SELECT id FROM video_project WHERE title = 'The cosmonaut who was erased')"]
+
+[[journey.step]]
+do = "Take the script's row away"
+harness = ["set", "DELETE FROM script WHERE project_id = (SELECT id FROM video_project WHERE title = 'The cosmonaut who was erased')"]
+
+[[journey.step]]
+do = "Take the costs away"
+harness = ["set", "DELETE FROM cost_record"]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Who does the work"
+click = { name = "Who does the work", role = "listitem" }
+until = [{ chosen = { name = "Who does the work", role = "listitem" } }]
+
+[[journey.step]]
+do = "Have OpenAI write"
+click = { name = "OpenAI", nth = 1, role = "button" }
+until = [{ chosen = { name = "OpenAI", nth = 1, role = "button" } }]
+
+[[journey.step]]
+do = "Open who does the AI checks"
+click = { starts = "AI checks: ", role = "button" }
+until = [{ shows = { starts = "Claude Opus 5.6", role = "menuitem" } }]
+evidence = [{ check = "Q787.01" }]
+
+[[journey.step]]
+do = "Pick Claude Opus 5.6"
+click = { starts = "Claude Opus 5.6", role = "menuitem" }
+until = [{ hides = { starts = "Claude Opus 5.6", role = "menuitem" } }]
+evidence = [{ check = "Q787.01" }]
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open a video with a dossier"
+click = { name = "The cosmonaut who was erased", role = "button" }
+until = [{ shows = { starts = "Generate script", role = "button" } }]
+evidence = [{ check = "Q787.01" }]
+
+[[journey.step]]
+do = "Read what it costs"
+click = { role = "button", starts = "About:", nth = 1 }
+only_the_picture = "its card opens"
+evidence = [{ check = "Q787.01" }]
+
+[[journey.step]]
+do = "Close the card"
+press = "escape"
+only_the_picture = "it closes"
+
+[[journey.step]]
+do = "Write the script"
+click = { starts = "Generate script", role = "button" }
+until = [{ query = "SELECT (SELECT provider FROM cost_record WHERE purpose = 'script' AND project_id = (SELECT id FROM video_project WHERE title = 'The cosmonaut who was erased') ORDER BY rowid DESC LIMIT 1) || ' ' || (SELECT provider FROM cost_record WHERE purpose = 'dossier_check' AND project_id = (SELECT id FROM video_project WHERE title = 'The cosmonaut who was erased') ORDER BY rowid DESC LIMIT 1)", is = "openai claude" }, { shows = { name = "Script", role = "edit" } }]
+within = 30
+evidence = [
+    { check = "Q787.01", expect = [{ query = "SELECT group_concat(provider || ' ' || model || ' ' || purpose, ', ') FROM (SELECT * FROM cost_record ORDER BY rowid DESC LIMIT 2)", holds = "dossier_check" }] },
+]
+
+[[journey.step]]
+do = "Open Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ chosen = { name = "Jobs", role = "tabitem" } }]
+evidence = [{ check = "Q787.01" }]
+
+[[journey.step]]
+do = "Close Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ hides = { name = "Project", role = "combobox" } }]
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem" }
+until = [{ chosen = { name = "Costs", role = "tabitem" } }]
+evidence = [{ check = "Q787.01" }]
+
+[[journey]]
+id = "who-checks-script-gemini-writes"
+about = "Has Gemini write the script and OpenAI check it"
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Take the script away"
+harness = ["set", "DELETE FROM dossier_check WHERE video_project_id = (SELECT id FROM video_project WHERE title = 'The cosmonaut who was erased')"]
+
+[[journey.step]]
+do = "Take the script's row away"
+harness = ["set", "DELETE FROM script WHERE project_id = (SELECT id FROM video_project WHERE title = 'The cosmonaut who was erased')"]
+
+[[journey.step]]
+do = "Take the costs away"
+harness = ["set", "DELETE FROM cost_record"]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Who does the work"
+click = { name = "Who does the work", role = "listitem" }
+until = [{ chosen = { name = "Who does the work", role = "listitem" } }]
+
+[[journey.step]]
+do = "Have Gemini write"
+click = { name = "Gemini", nth = 1, role = "button" }
+until = [{ chosen = { name = "Gemini", nth = 1, role = "button" } }]
+
+[[journey.step]]
+do = "Open who does the AI checks"
+click = { starts = "AI checks: ", role = "button" }
+until = [{ shows = { starts = "GPT-6.2 Sol", role = "menuitem" } }]
+evidence = [{ check = "Q787.01" }]
+
+[[journey.step]]
+do = "Pick GPT-6.2 Sol"
+click = { starts = "GPT-6.2 Sol", role = "menuitem" }
+until = [{ hides = { starts = "GPT-6.2 Sol", role = "menuitem" } }]
+evidence = [{ check = "Q787.01" }]
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open a video with a dossier"
+click = { name = "The cosmonaut who was erased", role = "button" }
+until = [{ shows = { starts = "Generate script", role = "button" } }]
+evidence = [{ check = "Q787.01" }]
+
+[[journey.step]]
+do = "Read what it costs"
+click = { role = "button", starts = "About:", nth = 1 }
+only_the_picture = "its card opens"
+evidence = [{ check = "Q787.01" }]
+
+[[journey.step]]
+do = "Close the card"
+press = "escape"
+only_the_picture = "it closes"
+
+[[journey.step]]
+do = "Write the script"
+click = { starts = "Generate script", role = "button" }
+until = [{ query = "SELECT (SELECT provider FROM cost_record WHERE purpose = 'script' AND project_id = (SELECT id FROM video_project WHERE title = 'The cosmonaut who was erased') ORDER BY rowid DESC LIMIT 1) || ' ' || (SELECT provider FROM cost_record WHERE purpose = 'dossier_check' AND project_id = (SELECT id FROM video_project WHERE title = 'The cosmonaut who was erased') ORDER BY rowid DESC LIMIT 1)", is = "gemini openai" }, { shows = { name = "Script", role = "edit" } }]
+within = 30
+evidence = [
+    { check = "Q787.01", expect = [{ query = "SELECT group_concat(provider || ' ' || model || ' ' || purpose, ', ') FROM (SELECT * FROM cost_record ORDER BY rowid DESC LIMIT 2)", holds = "dossier_check" }] },
+]
+
+[[journey.step]]
+do = "Open Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ chosen = { name = "Jobs", role = "tabitem" } }]
+evidence = [{ check = "Q787.01" }]
+
+[[journey.step]]
+do = "Close Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ hides = { name = "Project", role = "combobox" } }]
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem" }
+until = [{ chosen = { name = "Costs", role = "tabitem" } }]
+evidence = [{ check = "Q787.01" }]

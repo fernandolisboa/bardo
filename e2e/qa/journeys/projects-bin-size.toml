@@ -1,0 +1,73 @@
+about = "What the dialog of a deletion says when the Recycle Bin is small, and when it is off"
+seed = "showcase"
+window = { width = 1260, height = 900 }
+every_look = false
+minutes = 5
+
+[[journey]]
+id = "project-bin-size"
+about = "Asks to delete a project with a bin of 10 MB, then with none"
+
+[[journey.step]]
+do = "Make the Recycle Bin hold 10 MB"
+harness = ["machine", "recycle-bin", "10"]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the menu of the open project"
+click = { name = "More actions", nth = 1, role = "button" }
+until = [{ shows = { name = "Delete project…", role = "text" } }]
+
+[[journey.step]]
+do = "Pick Delete project…"
+click = { name = "Delete project…", role = "text" }
+until = [{ shows = { name = "Type Archives to confirm", role = "edit" } }]
+evidence = [{ check = "S12.176" }]
+
+[[journey.step]]
+do = "Leave it"
+click = { name = "Cancel", role = "button" }
+until = [{ hides = { name = "Type Archives to confirm", role = "edit" } }]
+
+[[journey.step]]
+do = "Close the switcher"
+press = "escape"
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Turn the Recycle Bin off"
+harness = ["machine", "recycle-bin", "off"]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the menu of the open project"
+click = { name = "More actions", nth = 1, role = "button" }
+until = [{ shows = { name = "Delete project…", role = "text" } }]
+
+[[journey.step]]
+do = "Pick Delete project…"
+click = { name = "Delete project…", role = "text" }
+until = [{ shows = { name = "Type Archives to confirm", role = "edit" } }]
+evidence = [{ check = "S12.176" }]
+
+[[journey.step]]
+do = "Leave it"
+click = { name = "Cancel", role = "button" }
+until = [{ hides = { name = "Type Archives to confirm", role = "edit" } }]
+
+[[journey.step]]
+do = "Close the switcher"
+press = "escape"
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Put the Recycle Bin back"
+harness = ["machine", "recycle-bin", "default"]

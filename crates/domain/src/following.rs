@@ -219,8 +219,9 @@ impl ShotWindow {
     pub const CENTERED: ShotWindow = ShotWindow::At(CropPosition::CENTER);
 }
 
-/// The user's picks, by when their shot starts in the piece. A shot without
-/// one follows who speaks. Not by its number: where the piece is looked at
+/// The user's picks, by when their shot starts in the piece, or the clip
+/// where nobody had looked for its shots yet. A shot without one follows who
+/// speaks. Not by its number: where the piece is looked at
 /// again and a shot turns out to be several, a pick stays where it was made.
 pub type ShotWindows = BTreeMap<Duration, ShotWindow>;
 
@@ -286,6 +287,17 @@ impl PieceFaces {
         first..(last + 1).min(self.shots.len())
     }
 
+    /// What the user picked for shot number `shot`, and when in the piece
+    /// they picked it. A pick made before the shots were known may lie
+    /// inside the shot it is for.
+    pub fn pick(&self, shot: usize, picks: &ShotWindows) -> Option<(Duration, ShotWindow)> {
+        let range = self.shots.get(shot)?.range;
+        picks
+            .range(range.start..range.end.max(range.start))
+            .next()
+            .map(|(at, pick)| (*at, *pick))
+    }
+
     /// The way of the window of `target`'s shape over the whole of shot
     /// number `shot`, as the user's `pick` or who speaks has it.
     pub fn window_in(
@@ -330,7 +342,7 @@ impl PieceFaces {
         let target = target.into();
         spliced(self.shots_in(start, end).map(|number| {
             let range = self.shots[number].range;
-            let pick = picks.get(&range.start).copied();
+            let pick = self.pick(number, picks).map(|(_, pick)| pick);
             (
                 range.start.max(start),
                 range.end.min(end),

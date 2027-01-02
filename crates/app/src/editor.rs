@@ -903,7 +903,8 @@ pub struct ShotInHand {
     /// are.
     pub place: usize,
     pub shots: usize,
-    /// When it starts in the piece: what [`EditAction::SetShotWindow`]
+    /// When it starts in the piece, or where its pick is: what
+    /// [`EditAction::SetShotWindow`]
     /// takes.
     pub starts: Duration,
     /// Where each face of the shot is at the playhead, from left to right.
@@ -1593,13 +1594,20 @@ impl Editor {
         let at = start + (self.playhead - item.at);
         let number = faces.shot_at(at);
         let shot = faces.shots.get(number)?;
-        let pick = timeline.windows().get(&shot.range.start).copied();
+        let (picked, pick) = faces.pick(number, timeline.windows()).unzip();
+        // Where nobody looked, a pick belongs to the first shot the clip
+        // turns out to show, not to one before the clip.
+        let starts = match picked {
+            Some(picked) if faces.looked || picked >= start => picked,
+            _ if faces.looked => shot.range.start,
+            _ => shot.range.start.max(start),
+        };
         let path = faces.window_in(number, pick, AspectRatio::Vertical);
         Some(ShotInHand {
             clip,
             place: number.saturating_sub(shots.start),
             shots: shots.len(),
-            starts: shot.range.start,
+            starts,
             faces: shot
                 .faces
                 .iter()
@@ -1663,15 +1671,25 @@ impl Editor {
             && turns.clone().any(|turn| faces.proposal(turn).is_some());
         let layout = two(window) || was_two || back;
         if turns.len() < 2 || !layout {
-            return one;
+            // A pick kept elsewhere in the shot makes way for the new one.
+            return match faces.pick(faces.shot_at(shot), timeline.windows()) {
+                Some((picked, _)) if picked != shot => {
+                    let mut windows = timeline.windows().clone();
+                    windows.remove(&picked);
+                    windows.extend(window.map(|window| (shot, window)));
+                    Edit::SetShotWindows(windows)
+                }
+                _ => one,
+            };
         }
         let mut windows = timeline.windows().clone();
         for turn in turns {
-            let starts = faces.shots[turn].range.start;
-            match window {
-                Some(window) => windows.insert(starts, window),
-                None => windows.remove(&starts),
-            };
+            if let Some((picked, _)) = faces.pick(turn, &windows) {
+                windows.remove(&picked);
+            }
+            if let Some(window) = window {
+                windows.insert(faces.shots[turn].range.start, window);
+            }
         }
         Edit::SetShotWindows(windows)
     }

@@ -284,7 +284,7 @@ pub struct Fill {
     pub text: String,
 }
 
-/// Something a machine can read. Exactly one of the first twelve.
+/// Something a machine can read. Exactly one of the first thirteen.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Condition {
@@ -294,6 +294,8 @@ pub struct Condition {
     pub chosen: Option<Target>,
     /// A button that does nothing now. Windows reads it as enabled.
     pub off: Option<Target>,
+    /// A button that works, after it was off while Bardo did something.
+    pub on: Option<Target>,
     /// A field, with `is` or `holds`.
     pub field: Option<Target>,
     /// One value of Bardo's database, with `is` or `holds`.
@@ -732,6 +734,7 @@ impl Condition {
             .or(self.hides.as_ref())
             .or(self.chosen.as_ref())
             .or(self.off.as_ref())
+            .or(self.on.as_ref())
             .or(self.field.as_ref())
     }
 
@@ -741,6 +744,7 @@ impl Condition {
             .or(self.hides.as_mut())
             .or(self.chosen.as_mut())
             .or(self.off.as_mut())
+            .or(self.on.as_mut())
             .or(self.field.as_mut())
     }
 
@@ -750,6 +754,7 @@ impl Condition {
             self.hides.is_some(),
             self.chosen.is_some(),
             self.off.is_some(),
+            self.on.is_some(),
             self.field.is_some(),
             self.query.is_some(),
             self.file.is_some(),

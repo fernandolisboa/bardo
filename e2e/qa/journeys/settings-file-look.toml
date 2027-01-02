@@ -82,7 +82,11 @@ until = [{ window = "file" }]
 do = "Say where"
 choose_file = "{work}/look.bardo-settings"
 until = [{ hides = { name = "Password again", role = "edit" } }, { file = "{work}/look.bardo-settings" }]
-evidence = [{ check = "S12.809" }]
+evidence = [
+    { check = "S12.809", files = ["{work}/look.bardo-settings"] },
+    { check = "S12.648", files = ["{work}/look.bardo-settings"] },
+    { check = "S12.880", files = ["{work}/look.bardo-settings"] },
+]
 
 [[journey.step]]
 do = "Open Appearance"

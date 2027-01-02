@@ -439,6 +439,23 @@ impl JobsPanel {
 
         let max_attempts = bardo.job_settings().retry.max_attempts;
         let status: Option<AnyElement> = match (state, job.failure()) {
+            // A job held back until its project's folder is found (#335), also when
+            // it failed before: nothing is tried until then.
+            (JobState::Queued, _) if bardo.waits_for_folder(job) => Some(
+                div()
+                    .text_caption()
+                    .text_color(theme.muted_foreground)
+                    .child(tr(bardo, Text::JobWaitsForFolder))
+                    .into_any_element(),
+            ),
+            // A job held back while its project or video is archived (#336).
+            (JobState::Queued, _) if bardo.waits_archived(job) => Some(
+                div()
+                    .text_caption()
+                    .text_color(theme.muted_foreground)
+                    .child(tr(bardo, Text::JobWaitsArchived))
+                    .into_any_element(),
+            ),
             (JobState::Queued, Some(failure)) => Some(
                 v_flex()
                     .gap(kit::scaled(2.))
@@ -486,22 +503,6 @@ impl JobsPanel {
                             SharedString::from(failure.detail_shown().to_string()),
                         ],
                     ))
-                    .into_any_element(),
-            ),
-            // A job held back until its project's folder is found (#335).
-            (JobState::Queued, None) if bardo.waits_for_folder(job) => Some(
-                div()
-                    .text_caption()
-                    .text_color(theme.muted_foreground)
-                    .child(tr(bardo, Text::JobWaitsForFolder))
-                    .into_any_element(),
-            ),
-            // A job held back while its project or video is archived (#336).
-            (JobState::Queued, None) if bardo.waits_archived(job) => Some(
-                div()
-                    .text_caption()
-                    .text_color(theme.muted_foreground)
-                    .child(tr(bardo, Text::JobWaitsArchived))
                     .into_any_element(),
             ),
             // A job that waits for its time (a scheduled post) says when.

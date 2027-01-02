@@ -1,0 +1,250 @@
+about = "A backup with its media, restored after the projects' folders are gone"
+seed = "showcase"
+window = { width = 1260, height = 900 }
+prepare = [["save-keys", "app"]]
+every_look = false
+minutes = 8
+
+[[journey]]
+id = "projects-backup-place"
+about = "Restores a backup after a project's folder was lost"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Backup"
+click = { name = "Backup", role = "listitem" }
+until = [{ chosen = { name = "Backup", role = "listitem" } }]
+
+[[journey.step]]
+do = "Ask for a backup"
+click = { name = "Back up…" }
+until = [{ window = "file" }]
+
+[[journey.step]]
+do = "Say where"
+choose_file = "{work}/whole.zip"
+until = [{ shows = { name = "Show in folder" } }, { file = "{work}/whole.zip" }]
+within = 60
+evidence = [{ check = "S12.170" }]
+
+[[journey.step]]
+do = "List the projects' folders"
+harness = ["machine", "look-in", "{exports}/before.txt", "{projects}"]
+until = [{ file = "{exports}/before.txt" }]
+evidence = [{ check = "S12.170", files = ["{exports}/before.txt"] }]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Lose the project's folder"
+harness = ["machine", "remove", "{projects}/Archives"]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+
+[[journey.step]]
+do = "List the projects' folders without it"
+harness = ["machine", "look-in", "{exports}/lost.txt", "{projects}"]
+until = [{ file = "{exports}/lost.txt" }]
+evidence = [{ check = "S12.170", files = ["{exports}/lost.txt"] }]
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Backup"
+click = { name = "Backup", role = "listitem" }
+until = [{ chosen = { name = "Backup", role = "listitem" } }]
+
+[[journey.step]]
+do = "Ask for a backup to restore"
+click = { name = "Restore from a file…" }
+until = [{ window = "file" }]
+
+[[journey.step]]
+do = "Pick it"
+choose_file = "{work}/whole.zip"
+until = [{ shows = { name = "Restore and restart" } }]
+within = 30
+evidence = [{ check = "S12.170" }]
+
+[[journey.step]]
+do = "Restore it"
+click = { name = "Restore and restart" }
+until = [{ closed = true }]
+within = 60
+
+[[journey.step]]
+do = "Wait for Bardo to start again"
+bardo = "again"
+
+[[journey.step]]
+do = "Look at what it says"
+evidence = [{ check = "S12.170" }]
+
+[[journey.step]]
+do = "List the projects' folders again"
+harness = ["machine", "look-in", "{exports}/back.txt", "{projects}"]
+until = [{ file = "{exports}/back.txt" }]
+evidence = [{ check = "S12.170", files = ["{exports}/back.txt"] }]
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open a video"
+click = { name = "The probe that never came back", role = "button" }
+until = [{ shows = { name = "All videos", role = "button" } }]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes", role = "tabitem" } }]
+evidence = [{ check = "S12.170" }]
+
+[[journey]]
+id = "projects-backup-parent"
+about = "Restores a backup after the folder a project was in is gone"
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Make another drive's folder"
+harness = ["machine", "write", "{work}/Films/notes.txt", "mine"]
+
+[[journey.step]]
+do = "Move the project into it"
+harness = ["machine", "move", "{projects}/Archives", "{work}/Films/Archives"]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Ask for its folder"
+click = { name = "Locate…", nth = 1, role = "button" }
+until = [{ window = "file" }]
+within = 20
+
+[[journey.step]]
+do = "Pick it"
+choose_file = "{work}/Films/Archives"
+until = [{ query = "SELECT COUNT(*) FROM project WHERE folder LIKE '%Films%'", is = "1" }]
+within = 20
+evidence = [{ check = "S12.170" }]
+
+[[journey.step]]
+do = "Close the switcher"
+press = "escape"
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem" }
+until = [{ chosen = { name = "Costs", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Ask for a backup"
+click = { name = "Back up…" }
+until = [{ window = "file" }]
+
+[[journey.step]]
+do = "Say where"
+choose_file = "{work}/moved.zip"
+until = [{ shows = { name = "Show in folder" } }, { file = "{work}/moved.zip" }]
+within = 60
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Lose the folder it was in"
+harness = ["machine", "remove", "{work}/Films"]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem" }
+until = [{ chosen = { name = "Costs", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Ask for a backup to restore"
+click = { name = "Restore from a file…" }
+until = [{ window = "file" }]
+
+[[journey.step]]
+do = "Pick it"
+choose_file = "{work}/moved.zip"
+until = [{ shows = { name = "Restore and restart" } }]
+within = 30
+evidence = [{ check = "S12.170" }]
+
+[[journey.step]]
+do = "Restore it"
+click = { name = "Restore and restart" }
+until = [{ closed = true }]
+within = 60
+
+[[journey.step]]
+do = "Wait for Bardo to start again"
+bardo = "again"
+
+[[journey.step]]
+do = "Look at what it says"
+evidence = [{ check = "S12.170" }]
+
+[[journey.step]]
+do = "List the projects' folders"
+harness = ["machine", "look-in", "{exports}/moved.txt", "{projects}"]
+until = [{ file = "{exports}/moved.txt", holds = "Archives" }]
+evidence = [
+    { check = "S12.170", expect = [{ query = "SELECT COUNT(*) FROM project WHERE folder LIKE '%Films%'", is = "0" }], files = ["{exports}/moved.txt"] },
+]
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open a video"
+click = { name = "The probe that never came back", role = "button" }
+until = [{ shows = { name = "All videos", role = "button" } }]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes", role = "tabitem" } }]
+evidence = [{ check = "S12.170" }]

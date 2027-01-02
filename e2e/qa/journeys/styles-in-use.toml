@@ -1,4 +1,4 @@
-about = "The learned style of a video: its channel's, its own or none, and what a loose video and an ad offer"
+about = "The learned style of a video: its channel's, its own or none"
 seed = "showcase"
 window = { width = 1260, height = 780 }
 every_look = false

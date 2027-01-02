@@ -1,0 +1,141 @@
+about = "A video whose own model has no key, beside one that still writes"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+prepare = [["save-keys", "app"], ["set", "DELETE FROM project_key"], ["set", "UPDATE video_project SET spend_cap_kind = 'off'"], ["set", "DELETE FROM budget"], ["set", "DELETE FROM project_budget"], ["set", "DELETE FROM metrics_snapshot WHERE publication_id IN (SELECT id FROM publication WHERE project_id = (SELECT id FROM video_project WHERE title = 'The cosmonaut who was erased'))"], ["set", "DELETE FROM publication WHERE project_id = (SELECT id FROM video_project WHERE title = 'The cosmonaut who was erased')"], ["set", "DELETE FROM metrics_snapshot WHERE publication_id IN (SELECT id FROM publication WHERE project_id = (SELECT id FROM video_project WHERE title = 'The station that fell on Australia'))"], ["set", "DELETE FROM publication WHERE project_id = (SELECT id FROM video_project WHERE title = 'The station that fell on Australia')"], ["set", "DELETE FROM cost_record"]]
+cassettes = ["cosmonaut-script-claude"]
+every_look = false
+minutes = 6
+
+[[journey]]
+id = "who-writes-no-key"
+about = "Takes OpenAI's key out with a video that writes with it, and writes another"
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open a video with no script"
+click = { name = "The station that fell on Australia", role = "button" }
+until = [{ shows = { starts = "Generate script", role = "button" } }]
+
+[[journey.step]]
+do = "Open its settings"
+click = { name = "Edit", nth = 1, role = "button" }
+until = [{ shows = { name = "Close", role = "button" } }]
+
+[[journey.step]]
+do = "Open the menu of Text"
+click = { starts = "Text: ", role = "button" }
+until = [{ shows = { starts = "GPT-6.2 Sol", role = "menuitem" } }]
+evidence = [{ check = "Q607.06" }]
+
+[[journey.step]]
+do = "Pick GPT-6.2 Sol"
+click = { starts = "GPT-6.2 Sol", role = "menuitem" }
+until = [{ hides = { starts = "GPT-6.2 Sol", role = "menuitem" } }]
+evidence = [{ check = "Q607.06" }]
+
+[[journey.step]]
+do = "Close the settings"
+press = "escape"
+until = [{ hides = { name = "Close", role = "button" } }]
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the OpenAI key"
+click = { name = "Change: OpenAI", role = "button" }
+until = [{ shows = { name = "Remove", role = "button" } }]
+
+[[journey.step]]
+do = "Take the key out"
+click = { name = "Remove", role = "button" }
+until = [{ hides = { name = "Remove", role = "button" } }]
+evidence = [{ check = "Q607.06" }]
+
+[[journey.step]]
+do = "Go back to the video"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { starts = "Generate script", role = "button" } }]
+evidence = [{ check = "Q607.06" }]
+
+[[journey.step]]
+do = "Ask for its script"
+click = { starts = "Generate script", role = "button" }
+only_the_picture = "a line names the key"
+evidence = [
+    { check = "Q607.06", expect = [{ query = "SELECT COUNT(*) FROM job WHERE kind = 'script_generation' AND state <> 'done'", is = "0" }] },
+]
+
+[[journey.step]]
+do = "Open its settings"
+click = { name = "Edit", nth = 1, role = "button" }
+until = [{ shows = { name = "Close", role = "button" } }]
+
+[[journey.step]]
+do = "Open who writes its texts"
+click = { starts = "Text: ", role = "button" }
+until = [{ shows = { starts = "GPT-6.3 Astra", role = "menuitem" } }]
+evidence = [{ check = "Q607.06" }]
+
+[[journey.step]]
+do = "Point at one of the same company"
+hover = { starts = "GPT-6.3 Astra", role = "menuitem" }
+until = [{ chosen = { starts = "GPT-6.3 Astra", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Try it"
+click = { starts = "GPT-6.3 Astra", role = "menuitem" }
+nothing_happens = "its key is missing"
+evidence = [{ check = "Q607.06" }]
+
+[[journey.step]]
+do = "Close the menu"
+press = "escape"
+until = [{ hides = { starts = "GPT-6.3 Astra", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Open who draws its pictures"
+click = { starts = "Pictures: ", role = "button" }
+until = [{ shows = { starts = "GPT Image 2.6 Flare Fine", role = "menuitem" } }]
+evidence = [{ check = "Q607.06" }]
+
+[[journey.step]]
+do = "Close the menu"
+press = "escape"
+until = [{ hides = { starts = "GPT Image 2.6 Flare Fine", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Close the settings"
+press = "escape"
+until = [{ hides = { name = "Close", role = "button" } }]
+
+[[journey.step]]
+do = "Count what was asked"
+harness = ["machine", "asked", "{exports}/asked.txt", "{log}"]
+until = [{ file = "{exports}/asked.txt" }]
+evidence = [
+    { check = "Q607.06", expect = [{ file = "{exports}/asked.txt", holds = "Sent: 0" }], files = ["{exports}/asked.txt"] },
+]
+
+[[journey.step]]
+do = "Open all the videos"
+click = { name = "All videos", role = "button" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open another with no script"
+click = { name = "The cosmonaut who was erased", role = "button" }
+until = [{ shows = { starts = "Generate script", role = "button" } }]
+
+[[journey.step]]
+do = "Write its script"
+click = { starts = "Generate script", role = "button" }
+until = [{ shows = { name = "Script", role = "edit" } }, { query = "SELECT group_concat(model, ' ') FROM (SELECT model FROM cost_record WHERE purpose = 'script' ORDER BY rowid)", holds = "claude-opus-5-6" }]
+within = 30
+evidence = [{ check = "Q607.06" }]

@@ -1,0 +1,191 @@
+about = "The music and the thumbnail on the form of a run ahead, for each kind of video"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+prepare = [["save-keys", "app"], ["set", "DELETE FROM project_key"], ["set", "UPDATE video_project SET spend_cap_kind = 'off'"], ["set", "DELETE FROM budget"], ["set", "DELETE FROM project_budget"], ["set", "DELETE FROM metrics_snapshot WHERE publication_id IN (SELECT id FROM publication WHERE project_id = (SELECT id FROM video_project WHERE title = 'The cosmonaut who was erased'))"], ["set", "DELETE FROM publication WHERE project_id = (SELECT id FROM video_project WHERE title = 'The cosmonaut who was erased')"], ["set", "UPDATE video_project SET video_format = 'long' WHERE id = (SELECT id FROM video_project WHERE title = 'The cosmonaut who was erased')"], ["set", "DELETE FROM metrics_snapshot WHERE publication_id IN (SELECT id FROM publication WHERE project_id = (SELECT id FROM video_project WHERE title = 'Who really built the first rocket'))"], ["set", "DELETE FROM publication WHERE project_id = (SELECT id FROM video_project WHERE title = 'Who really built the first rocket')"], ["set", "DELETE FROM metrics_snapshot WHERE publication_id IN (SELECT id FROM publication WHERE project_id = (SELECT id FROM video_project WHERE title = 'The station that fell on Australia'))"], ["set", "DELETE FROM publication WHERE project_id = (SELECT id FROM video_project WHERE title = 'The station that fell on Australia')"], ["set", "UPDATE video_project SET video_format = 'long' WHERE id = (SELECT id FROM video_project WHERE title = 'The station that fell on Australia')"], ["machine", "forget-key", "typesafe"]]
+cassettes = ["claude-script-slow:1"]
+every_look = false
+minutes = 8
+
+[[journey]]
+id = "ahead-extras-form"
+about = "Goes through the stages of the form, turns each choice off and on, starts, and opens the forms of other videos"
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The cosmonaut who was erased", role = "button" }
+until = [{ shows = { name = "All videos", role = "button" } }]
+
+[[journey.step]]
+do = "Open the form of a run ahead"
+click = { name = "Run ahead…", role = "button" }
+until = [{ shows = { name = "Start", role = "button" } }]
+
+[[journey.step]]
+do = "Go as far as Clips"
+click = { name = "Clips", role = "button" }
+until = [{ chosen = { name = "Clips", role = "button" } }, { hides = { name = "Compose the music", role = "checkbox" } }]
+evidence = [{ check = "Q865.01" }]
+
+[[journey.step]]
+do = "Go as far as Render"
+click = { name = "Render", role = "button" }
+until = [{ chosen = { name = "Render", role = "button" } }, { chosen = { name = "Compose the music", role = "checkbox" } }]
+evidence = [{ check = "Q865.01" }]
+
+[[journey.step]]
+do = "Go as far as Publish"
+click = { name = "Publish", role = "button" }
+until = [{ chosen = { name = "Publish", role = "button" } }, { chosen = { name = "Compose the music", role = "checkbox" } }, { chosen = { name = "Make the thumbnail", role = "checkbox" } }]
+evidence = [{ check = "Q865.01" }]
+
+[[journey.step]]
+do = "Roll the form to its end"
+wheel = { over = { name = "Halt when the script has flagged statements", role = "checkbox" }, notches = -40 }
+only_the_picture = "the form is scrolled"
+evidence = [{ check = "Q865.01" }]
+
+[[journey.step]]
+do = "Accept the risks"
+click = { name = "I accept these risks", role = "checkbox" }
+until = [{ chosen = { name = "I accept these risks", role = "checkbox" } }]
+evidence = [{ check = "Q865.01" }]
+
+[[journey.step]]
+do = "Turn off: Compose the music"
+click = { name = "Compose the music", role = "checkbox" }
+only_the_picture = "the box is no longer ticked"
+evidence = [{ check = "Q865.01" }]
+
+[[journey.step]]
+do = "Roll to the end"
+wheel = { over = { name = "Halt when the script has flagged statements", role = "checkbox" }, notches = -40 }
+only_the_picture = "the form is scrolled"
+evidence = [{ check = "Q865.01" }]
+
+[[journey.step]]
+do = "Turn off: Make the thumbnail"
+click = { name = "Make the thumbnail", role = "checkbox" }
+only_the_picture = "the box is no longer ticked"
+evidence = [{ check = "Q865.01" }]
+
+[[journey.step]]
+do = "Roll to the end"
+wheel = { over = { name = "Halt when the script has flagged statements", role = "checkbox" }, notches = -40 }
+only_the_picture = "the form is scrolled"
+evidence = [{ check = "Q865.01" }]
+
+[[journey.step]]
+do = "Turn on again: Compose the music"
+click = { name = "Compose the music", role = "checkbox" }
+until = [{ chosen = { name = "Compose the music", role = "checkbox" } }]
+evidence = [{ check = "Q865.01" }]
+
+[[journey.step]]
+do = "Roll to the end again"
+wheel = { over = { name = "Halt when the script has flagged statements", role = "checkbox" }, notches = -40 }
+only_the_picture = "the form is scrolled"
+evidence = [{ check = "Q865.01" }]
+
+[[journey.step]]
+do = "Accept the risks again"
+click = { name = "I accept these risks", role = "checkbox" }
+until = [{ chosen = { name = "I accept these risks", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Start it, with the music alone"
+click = { name = "Start", role = "button" }
+until = [{ hides = { name = "Start", role = "button" } }, { asked = "claude-script-slow" }]
+
+[[journey.step]]
+do = "Stop it"
+click = { name = "Stop", role = "button" }
+until = [{ query = "SELECT state FROM run_ahead ORDER BY started_at DESC LIMIT 1", is = "halted" }, { hides = { name = "Stop", role = "button" } }]
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open the channel's next long video"
+click = { name = "The station that fell on Australia", role = "button" }
+until = [{ shows = { name = "All videos", role = "button" } }]
+
+[[journey.step]]
+do = "Open its form"
+click = { name = "Run ahead…", role = "button" }
+until = [{ shows = { name = "Start", role = "button" } }, { chosen = { name = "Publish", role = "button" } }, { chosen = { name = "Compose the music", role = "checkbox" } }, { shows = { name = "Make the thumbnail", role = "checkbox" } }]
+evidence = [{ check = "Q865.01" }]
+
+[[journey.step]]
+do = "Close it"
+press = "escape"
+until = [{ hides = { name = "Start", role = "button" } }]
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open a Short"
+click = { name = "Who really built the first rocket", role = "button" }
+until = [{ shows = { name = "All videos", role = "button" } }]
+
+[[journey.step]]
+do = "Open its form"
+click = { name = "Run ahead…", role = "button" }
+until = [{ shows = { name = "Start", role = "button" } }, { chosen = { name = "Publish", role = "button" } }, { chosen = { name = "Compose the music", role = "checkbox" } }, { hides = { name = "Make the thumbnail", role = "checkbox" } }]
+evidence = [{ check = "Q865.01" }]
+
+[[journey.step]]
+do = "Close it"
+press = "escape"
+until = [{ hides = { name = "Start", role = "button" } }]
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open an ad"
+click = { name = "The lamp that makes your desk a set", role = "button" }
+until = [{ shows = { name = "All videos", role = "button" } }]
+
+[[journey.step]]
+do = "Open its form"
+click = { name = "Run ahead…", role = "button" }
+until = [{ shows = { name = "Start", role = "button" } }, { chosen = { name = "Publish", role = "button" } }, { hides = { name = "Compose the music", role = "checkbox" } }]
+evidence = [{ check = "Q865.01" }]
+
+[[journey.step]]
+do = "Close it"
+press = "escape"
+until = [{ hides = { name = "Start", role = "button" } }]
+
+[[journey.step]]
+do = "Open Highlights"
+click = { name = "Highlights", role = "tabitem" }
+until = [{ shows = { name = "New source video…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the highlight's video"
+click = { name = "Open the video", role = "button" }
+until = [{ shows = { name = "Run ahead…", role = "button" } }]
+
+[[journey.step]]
+do = "Open its form"
+click = { name = "Run ahead…", role = "button" }
+until = [{ shows = { name = "Start", role = "button" } }, { hides = { name = "Compose the music", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Go as far as Publish"
+hover = { name = "Publish", role = "button" }
+only_the_picture = "the button is lit"
+evidence = [{ check = "Q865.01" }]

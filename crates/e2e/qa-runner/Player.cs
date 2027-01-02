@@ -324,7 +324,7 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
         if (under) (top, bottom) = ((int)(50 * drawn), pane!.Box.Bottom - (int)(95 * drawn));
         else if (Clear() || hangs || node.Type == "MenuItem" || (node.Type != "CheckBox" && bar.Contains(node.Box))) return Inside();
         // Tried before, and no wheel moved it from there: a player's buttons.
-        if (pinned.TryGetValue($"{target}", out var pin) && pin == spot) return Inside();
+        if (!Covered() && pinned.TryGetValue($"{target}", out var pin) && pin == spot) return Inside();
         var first = spot;
         // Lower down and at the window's right edge next: a box that rolls by
         // itself keeps the wheel over it, and the page around it goes on beyond.
@@ -457,7 +457,7 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
             Win.Beside(theirs, window);
             return (true, "");
         }
-        var target = condition.Shows ?? condition.Hides ?? condition.Chosen ?? condition.Off ?? condition.Field!;
+        var target = condition.Shows ?? condition.Hides ?? condition.Chosen ?? condition.Off ?? condition.On ?? condition.Field!;
         var found = Tree.Find(Seen().All(), target);
         if (condition.Shows is not null) return (found.Count > 0, $"{target} does not show");
         if (condition.Hides is not null) return (found.Count == 0, $"{target} still shows");
@@ -465,8 +465,9 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
         var node = found[0];
         if (condition.Chosen is not null) return (node.State is "selected" or "On", $"{target} is not the chosen one ({node.State ?? "no state"})");
         // Windows reads it as enabled: it only loses what a press does.
-        if (condition.Off is not null && node.Type != "Button") return (false, $"{target} is no button");
+        if ((condition.Off ?? condition.On) is not null && node.Type != "Button") return (false, $"{target} is no button");
         if (condition.Off is not null) return (!node.Does.Contains("invoke"), $"{target} is not off");
+        if (condition.On is not null) return (node.Does.Contains("invoke"), $"{target} is off");
         return (Told(node.Value), $"{target} has “{node.Value}”, not what {words}");
     }
 

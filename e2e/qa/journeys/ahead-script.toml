@@ -1,0 +1,231 @@
+about = "A video run ahead from its idea to its script, and what it does with a script that says what nothing backs"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+prepare = [["save-keys", "app"], ["set", "DELETE FROM project_key"], ["set", "UPDATE video_project SET spend_cap_kind = 'off'"], ["set", "DELETE FROM budget"], ["set", "DELETE FROM project_budget"]]
+cassettes = ["firecrawl-papers-lookup", "firecrawl-government-lookup", "claude-research-skylab-slow:3", "claude-plan-skylab-slow:1", "claude-entries-skylab-slow:1", "claude-bible-moon-slow:1", "claude-script-slow:1", "claude-dossier-check-none:1", "claude-research-skylab", "claude-plan-skylab", "claude-entries-skylab", "claude-bible-moon-more", "run-script", "claude-dossier-check"]
+every_look = false
+minutes = 10
+
+[[journey]]
+id = "ahead-from-an-idea"
+about = "Runs an approved idea ahead to its script, with the research and the story bible"
+
+[[journey.step]]
+do = "Open Ideas"
+click = { name = "Ideas", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Ideas", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Approve an idea and open the form"
+click = { name = "Approve and run ahead…", nth = 1, role = "button" }
+until = [{ shows = { name = "Start", role = "button" } }]
+evidence = [{ check = "Q506.01" }]
+
+[[journey.step]]
+do = "Go as far as Script"
+click = { name = "Script", nth = 2, role = "button" }
+until = [{ chosen = { name = "Script", nth = 2, role = "button" } }]
+
+[[journey.step]]
+do = "It uses Fiction too"
+click = { name = "Fiction", role = "checkbox" }
+until = [{ chosen = { name = "Fiction", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Research first"
+click = { name = "Research the topic first", role = "checkbox" }
+until = [{ chosen = { name = "Research the topic first", role = "checkbox" } }]
+
+[[journey.step]]
+do = "And write the story bible"
+click = { name = "Write the story bible", role = "checkbox" }
+until = [{ chosen = { name = "Write the story bible", role = "checkbox" } }, { off = { name = "Start", role = "button" } }]
+evidence = [{ check = "Q506.01" }]
+
+[[journey.step]]
+do = "Raise the video's cap"
+fill = { field = { name = "The video's cap", role = "edit" }, text = "20" }
+only_the_picture = "the new cap is in the field"
+
+[[journey.step]]
+do = "Roll the form to its end"
+wheel = { over = { name = "Halt when the script has flagged statements", role = "checkbox" }, notches = -30 }
+only_the_picture = "the form is scrolled"
+evidence = [{ check = "Q506.01" }]
+
+[[journey.step]]
+do = "Accept the risks"
+click = { name = "I accept these risks", role = "checkbox" }
+until = [{ chosen = { name = "I accept these risks", role = "checkbox" } }]
+evidence = [{ check = "Q506.01" }]
+
+[[journey.step]]
+do = "Start it"
+click = { name = "Start", role = "button" }
+until = [{ hides = { name = "Start", role = "button" } }, { query = "SELECT state FROM run_ahead ORDER BY started_at DESC LIMIT 1", is = "going" }, { query = "SELECT COUNT(*) FROM job WHERE kind = 'dossier_research' AND state = 'running'", is = "1" }]
+evidence = [{ check = "Q506.01" }]
+
+[[journey.step]]
+do = "Open Jobs while it researches"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ chosen = { name = "Jobs", role = "tabitem" } }]
+evidence = [
+    { check = "Q506.01", expect = [{ query = "SELECT COUNT(*) FROM job WHERE kind = 'dossier_research' AND state = 'running'", is = "1" }] },
+]
+
+[[journey.step]]
+do = "It writes the story bible"
+press = "shift"
+until = [{ query = "SELECT COUNT(*) FROM job WHERE kind = 'dossier_research' AND state = 'running' AND payload LIKE '%\"bible\":true%'", is = "1" }, { shows = { name = "Story bible", role = "progressbar" } }]
+within = 60
+evidence = [{ check = "Q506.01" }]
+
+[[journey.step]]
+do = "Look at it on Overview"
+click = { name = "Overview", role = "tabitem" }
+until = [{ chosen = { name = "Overview", role = "tabitem" } }]
+evidence = [
+    { check = "Q506.01", expect = [{ query = "SELECT state FROM run_ahead ORDER BY started_at DESC LIMIT 1", is = "going" }] },
+]
+
+[[journey.step]]
+do = "It writes the script"
+press = "shift"
+until = [{ query = "SELECT COUNT(*) FROM job WHERE kind = 'script_generation' AND state = 'running'", is = "1" }, { shows = { name = "Script generation", role = "progressbar" } }]
+within = 60
+evidence = [{ check = "Q506.01" }]
+
+[[journey.step]]
+do = "It reached Script"
+press = "shift"
+until = [{ query = "SELECT state FROM run_ahead ORDER BY started_at DESC LIMIT 1", is = "reached" }, { hides = { name = "Script generation", role = "progressbar" } }]
+within = 60
+evidence = [{ check = "Q506.01" }]
+
+[[journey.step]]
+do = "Count what was asked"
+harness = ["machine", "asked", "{exports}/asked.txt", "{log}"]
+until = [{ file = "{exports}/asked.txt" }]
+evidence = [
+    { check = "Q506.01", expect = [{ file = "{exports}/asked.txt", holds = "You write narration scripts" }], files = ["{exports}/asked.txt"] },
+]
+
+[[journey.step]]
+do = "Close Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ hides = { name = "Project", role = "combobox" } }]
+
+[[journey.step]]
+do = "Go back to the video"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "All videos", role = "button" } }]
+evidence = [{ check = "Q506.01" }]
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem" }
+until = [{ chosen = { name = "Costs", role = "tabitem" } }]
+evidence = [{ check = "Q506.01" }]
+
+[[journey]]
+id = "ahead-flagged-halts"
+about = "Halts at a script with statements nothing backs, and goes on with them"
+
+[[journey.step]]
+do = "Open Ideas"
+click = { name = "Ideas", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Ideas", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Approve an idea and open the form"
+click = { name = "Approve and run ahead…", nth = 1, role = "button" }
+until = [{ shows = { name = "Start", role = "button" } }]
+evidence = [{ check = "Q506.07" }]
+
+[[journey.step]]
+do = "Raise the video's cap"
+fill = { field = { name = "The video's cap", role = "edit" }, text = "20" }
+only_the_picture = "the new cap is in the field"
+
+[[journey.step]]
+do = "It halts on them"
+hover = { name = "Halt when the script has flagged statements", role = "checkbox" }
+only_the_picture = "the pointer is on it"
+evidence = [{ check = "Q506.07" }]
+
+[[journey.step]]
+do = "Roll the form to its end"
+wheel = { over = { name = "Halt when the script has flagged statements", role = "checkbox" }, notches = -30 }
+only_the_picture = "the form is scrolled"
+
+[[journey.step]]
+do = "Accept the risks"
+click = { name = "I accept these risks", role = "checkbox" }
+until = [{ chosen = { name = "I accept these risks", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Start it"
+click = { name = "Start", role = "button" }
+until = [{ hides = { name = "Start", role = "button" } }, { query = "SELECT state FROM run_ahead ORDER BY started_at DESC LIMIT 1", is = "halted" }]
+within = 60
+
+[[journey.step]]
+do = "Read why"
+click = { name = "Details", nth = 1, role = "button" }
+until = [{ shows = { name = "Continue", role = "button" } }]
+evidence = [{ check = "Q506.07" }]
+
+[[journey.step]]
+do = "Go on with them"
+click = { name = "Continue", role = "button" }
+until = [{ query = "SELECT state FROM run_ahead ORDER BY started_at DESC LIMIT 1", is = "reached" }, { hides = { name = "Continue", role = "button" } }]
+within = 30
+evidence = [{ check = "Q506.07" }]
+
+[[journey]]
+id = "ahead-flagged-goes-on"
+about = "Goes on past a script with statements nothing backs, and counts them in the list"
+
+[[journey.step]]
+do = "Open Ideas"
+click = { name = "Ideas", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Ideas", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Approve an idea and open the form"
+click = { name = "Approve and run ahead…", nth = 1, role = "button" }
+until = [{ shows = { name = "Start", role = "button" } }]
+evidence = [{ check = "Q506.07" }]
+
+[[journey.step]]
+do = "Raise the video's cap"
+fill = { field = { name = "The video's cap", role = "edit" }, text = "20" }
+only_the_picture = "the new cap is in the field"
+
+[[journey.step]]
+do = "Do not halt on them"
+click = { name = "Halt when the script has flagged statements", role = "checkbox" }
+only_the_picture = "the box is no longer ticked"
+evidence = [{ check = "Q506.07" }]
+
+[[journey.step]]
+do = "Roll the form to its end"
+wheel = { over = { name = "Halt when the script has flagged statements", role = "checkbox" }, notches = -30 }
+only_the_picture = "the form is scrolled"
+
+[[journey.step]]
+do = "Accept the risks"
+click = { name = "I accept these risks", role = "checkbox" }
+until = [{ chosen = { name = "I accept these risks", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Start it"
+click = { name = "Start", role = "button" }
+until = [{ hides = { name = "Start", role = "button" } }, { query = "SELECT state FROM run_ahead ORDER BY started_at DESC LIMIT 1", is = "reached" }]
+within = 60
+
+[[journey.step]]
+do = "Open what was not seen"
+click = { starts = "Unseen: ", role = "button" }
+until = [{ shows = { name = "Mark all seen", role = "button" } }]
+evidence = [{ check = "Q506.07" }]

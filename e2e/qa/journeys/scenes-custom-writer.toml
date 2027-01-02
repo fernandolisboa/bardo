@@ -1,0 +1,158 @@
+about = "Scene writing by another model: what it asks for, what the scene says, and a script after it"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+prepare = [["save-keys"], ["seed-texts"], ["put", "scenes-table", "no-caps"]]
+cassettes = ["bardo-release-none", "custom-written-gemini:1", "custom-right-gemini:1", "claude-script-again:1", "claude-dossier-check:1"]
+every_look = false
+
+[[journey]]
+id = "custom-writer"
+about = "Has Gemini write the custom scenes, writes one, and then a script"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Pick scene 1, and let Bardo try the browser"
+within = 60
+click = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" }
+until = [{ chosen = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" } }, { file = "{local}/browsers.json", holds = "\": \"" }]
+
+[[journey.step]]
+do = "Pick Custom"
+within = 20
+click = { name = "Custom", role = "button" }
+until = [{ chosen = { name = "Custom", role = "button" } }, { shows = { name = "What it must show", pt = "O que deve mostrar", role = "edit" } }]
+
+[[journey.step]]
+do = "Say what it must show"
+fill = { field = { name = "What it must show", pt = "O que deve mostrar", role = "edit" }, text = "The probe leaving the Earth, and the line of its way out drawing itself." }
+until = [
+    { field = { name = "What it must show", pt = "O que deve mostrar", role = "edit" }, is = "The probe leaving the Earth, and the line of its way out drawing itself." },
+]
+evidence = [{ check = "Q742.08", expect = [{ shows = { starts = "Write it · about", role = "button" } }] }]
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", role = "tabitem", nth = 1 }
+until = [{ shows = { name = "Who does the work", role = "listitem" } }]
+
+[[journey.step]]
+do = "Look at who does the work"
+click = { name = "Who does the work", role = "listitem" }
+until = [{ shows = { starts = "Scene writing: ", role = "button" } }]
+evidence = [{ check = "Q742.08" }]
+
+[[journey.step]]
+do = "Open who writes the scenes"
+click = { starts = "Scene writing: ", role = "button" }
+until = [{ shows = { starts = "Gemini 4 Neon", role = "menuitem" } }]
+evidence = [{ check = "Q742.08" }]
+
+[[journey.step]]
+do = "Pick one of Gemini"
+click = { starts = "Gemini 4 Neon", role = "menuitem" }
+until = [{ shows = { starts = "Scene writing: Gemini 4 Neon", role = "button" } }]
+evidence = [{ check = "Q742.08", expect = [{ chosen = { name = "Claude", role = "button", nth = 1 } }] }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ shows = { starts = "Write it · about", role = "button" } }, { hides = { name = "Search or go to…", role = "edit" } }]
+evidence = [{ check = "Q742.08" }]
+
+[[journey.step]]
+do = "Write it"
+within = 90
+click = { starts = "Write it · about", pt = "Escrever · cerca de", role = "button" }
+until = [
+    { asked = "custom-written-gemini", times = 1 },
+    { asked = "custom-right-gemini", times = 1 },
+    { shows = { name = "Ask for a change", pt = "Pedir uma mudança", role = "button" } },
+    { query = "SELECT s.custom FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND s.position = 0", holds = "\"clip\":{" },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+
+[[journey.step]]
+do = "See who wrote it"
+only_the_picture = "it comes into view"
+hover = { name = "Ask for a change", role = "button" }
+evidence = [{ check = "Q742.08" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “One night over Neptune”"
+type = "One night over Neptune"
+until = [
+    { shows = { name = "One night over Neptune", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "One night over Neptune" },
+]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "One night over Neptune", role = "text", nth = 1 }
+until = [
+    { shows = { starts = "Script", role = "tabitem" } },
+    { hides = { name = "Search or go to…", role = "edit" } },
+]
+
+[[journey.step]]
+do = "Open its script"
+click = { starts = "Script", role = "tabitem" }
+until = [{ shows = { name = "Script", role = "edit" } }]
+
+[[journey.step]]
+do = "Ask for another"
+within = 40
+click = { starts = "Regenerate", role = "button" }
+until = [
+    { shows = { name = "Accept new script", role = "button" } },
+    { asked = "claude-script-again", times = 1 },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+evidence = [{ check = "Q742.08" }]
+
+[[journey.step]]
+do = "Read who was paid for what"
+harness = ["machine", "rows", "{exports}/who-wrote.txt", "SELECT provider, model, purpose, basis, amount_micros AS millionths_of_a_dollar FROM cost_record ORDER BY at DESC, rowid DESC LIMIT 4"]
+until = [{ file = "{exports}/who-wrote.txt", holds = "gemini-4-neon" }]
+evidence = [{ check = "Q742.08", files = ["{exports}/who-wrote.txt"] }]

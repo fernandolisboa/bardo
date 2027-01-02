@@ -1,0 +1,97 @@
+about = "A batch of highlights (#711) that reaches the month's budget half-way, and goes on with a larger one. Every answer is a recording."
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [
+    ["save-keys"],
+    ["put", "highlights-kept"],
+    ["set", "DELETE FROM project_budget; DELETE FROM project_key"],
+    ["set", "INSERT OR REPLACE INTO budget SELECT id, 'claude', (SELECT sum(amount_micros) FROM cost_record WHERE provider = 'claude' AND key_project_id IS NULL AND at >= strftime('%s', 'now', 'start of month') * 1000) + 120000 FROM user_profile"],
+]
+every_look = false
+cassettes = ["highlight-posts"]
+
+[[journey]]
+id = "batch-budget"
+about = "Claude's budget is used up by the first posts: the others wait with the reason, and go on once it is raised."
+
+[[journey.step]]
+do = "Open Highlights"
+click = { name = "Highlights", role = "tabitem" }
+until = [{ shows = { name = "New source video…", role = "button" } }]
+
+[[journey.step]]
+do = "Open its highlights"
+click = { name = "Highlights", nth = 2, role = "tabitem" }
+until = [{ chosen = { name = "Highlights", nth = 2, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the options"
+click = { name = "Make 4 highlights…", role = "button" }
+until = [{ shows = { name = "How far to go", role = "combobox" } }]
+
+[[journey.step]]
+do = "What it takes and costs"
+only_the_picture = "the form is scrolled to its end"
+hover = { starts = "Make 4 videos", role = "button" }
+evidence = [{ check = "Q711.04" }]
+
+[[journey.step]]
+do = "Make them"
+click = { starts = "Make 4 video", role = "button" }
+within = 600
+until = [
+    { shows = { name = "Continue all that stopped", role = "button" } },
+    { query = "SELECT count(*) FROM job WHERE kind = 'render' AND state = 'done'", is = "4" },
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+evidence = [{ check = "Q711.04" }]
+
+[[journey.step]]
+do = "The others"
+only_the_picture = "the results are scrolled"
+hover = { name = "Play You cannot turn up what you cannot find", role = "button" }
+evidence = [{ check = "Q711.04" }]
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem" }
+until = [{ chosen = { name = "Costs", role = "tabitem" } }]
+evidence = [{ check = "Q711.04" }]
+
+[[journey.step]]
+do = "Open its budget"
+click = { name = "Change", within = { name = "Claude", role = "group" }, role = "button" }
+until = [{ shows = { within = { name = "Claude", role = "group" }, role = "edit" } }]
+
+[[journey.step]]
+do = "Raise it"
+only_the_picture = "a field's text is not read on every system"
+fill = { field = { within = { name = "Claude", role = "group" }, role = "edit" }, text = "60" }
+
+[[journey.step]]
+do = "Save it"
+press = "enter"
+until = [{ query = "SELECT monthly_micros FROM budget WHERE provider = 'claude'", is = "60000000" }]
+evidence = [{ check = "Q711.04" }]
+
+[[journey.step]]
+do = "Open Highlights"
+click = { name = "Highlights", role = "tabitem" }
+until = [{ shows = { name = "New source video…", role = "button" } }]
+
+[[journey.step]]
+do = "Continue the others"
+click = { name = "Continue all that stopped", role = "button" }
+within = 120
+until = [
+    { query = "SELECT count(*) FROM job WHERE kind = 'metadata' AND state = 'done'", is = "4" },
+    { hides = { name = "Continue all that stopped", role = "button" } },
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+evidence = [{ check = "Q711.04", expect = [{ asked = "highlight-posts", times = 4 }] }]
+
+[[journey.step]]
+do = "All of them"
+only_the_picture = "the results are scrolled"
+hover = { name = "Play You cannot turn up what you cannot find", role = "button" }
+evidence = [{ check = "Q711.04" }]
