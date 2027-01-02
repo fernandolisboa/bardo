@@ -1,0 +1,15 @@
+{
+ "kind": "answer",
+ "reply": "A draft is finished on Clips, from the scene it belongs to.",
+ "steps": [
+  {
+   "text": "Press **Make the final** under the draft.",
+   "place": "videos/clips",
+   "anchor": "clip-drafts"
+  }
+ ],
+ "sources": [
+  "clips#drafts"
+ ],
+ "look": []
+}

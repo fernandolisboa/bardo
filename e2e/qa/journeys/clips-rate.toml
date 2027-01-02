@@ -1,0 +1,230 @@
+about = "The chat of a clip and its price (#318): asked before it is paid, and no clip by itself once its price went up. Every answer is a recording."
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"], ["put", "scenes-table"]]
+every_look = false
+cassettes = ["claude-clip-chat-picture:1", "gemini-pictures-nano-banana-3:1", "kling-clip-second:1"]
+
+[[journey]]
+id = "asked-first"
+about = "Applying asks before it pays; leaving it pays nothing."
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The probe that never came back", role = "button" }
+until = [{ shows = { starts = "Clips", pt = "Clipes", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Clips"
+click = { starts = "Clips", pt = "Clipes", role = "tabitem" }
+until = [{ shows = { starts = "1 ·", pt = "1 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick scene 3"
+click = { starts = "3 ·", pt = "3 ·", role = "listitem" }
+until = [{ chosen = { starts = "3 ·", pt = "3 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick scene 4"
+click = { starts = "4 ·", pt = "4 ·", role = "listitem" }
+until = [{ chosen = { starts = "4 ·", pt = "4 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Use the clip that waits"
+click = { name = "Use new clip", role = "button" }
+until = [{ shows = { name = "Adjust with AI", role = "button" } }]
+
+[[journey.step]]
+do = "Open the chat"
+click = { name = "Adjust with AI", role = "button" }
+until = [{ shows = { starts = "Send", role = "button" } }]
+
+[[journey.step]]
+do = "Write what should change"
+only_the_picture = "a field's text is not read on every system"
+fill = { field = { name = "e.g. slower camera, she turns to the window", role = "edit" }, text = "Make the cup red" }
+
+[[journey.step]]
+do = "Send it"
+click = { starts = "Send", role = "button" }
+until = [{ shows = { name = "Continue anyway", role = "button" } }]
+
+[[journey.step]]
+do = "Past the cap, go on"
+click = { name = "Continue anyway", role = "button" }
+within = 60
+until = [{ shows = { starts = "Apply", nth = 2, role = "button" } }]
+
+[[journey.step]]
+do = "Apply the one that changes the picture"
+click = { starts = "Apply", nth = 1, role = "button" }
+until = [{ shows = { name = "Continue anyway", role = "button" } }]
+
+[[journey.step]]
+do = "The question"
+only_the_picture = "it is scrolled into view"
+hover = { name = "Continue anyway", role = "button" }
+evidence = [{ check = "S12.329", expect = [{ shows = { name = "Continue anyway", role = "button" } }, { query = "SELECT count(*) FROM cost_record WHERE provider = 'gemini' AND purpose = 'scene_images'", is = "0" }] }]
+
+[[journey.step]]
+do = "Leave it"
+click = { name = "Cancel", role = "button" }
+until = [{ hides = { name = "Continue anyway", role = "button" } }]
+evidence = [{ check = "S12.329", expect = [{ query = "SELECT count(*) FROM cost_record WHERE provider = 'gemini' AND purpose = 'scene_images'", is = "0" }, { query = "SELECT count(*) FROM cost_record WHERE provider = 'kling'", is = "0" }] }]
+
+[[journey]]
+id = "the-price-went-up"
+about = "The picture is changed, the model's rate goes up before it is used: its clip does not start, and animating uses the new motion."
+
+[[journey.step]]
+do = "Go somewhere else first"
+click = { name = "Guide", role = "tabitem" }
+until = [{ chosen = { name = "Guide", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Go to the Overview"
+click = { name = "Overview", role = "tabitem" }
+until = [{ shows = { name = "Open video", role = "button" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "Open video", role = "button" }
+until = [{ shows = { starts = "Clips", pt = "Clipes", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Clips"
+click = { starts = "Clips", pt = "Clipes", role = "tabitem" }
+until = [{ shows = { starts = "1 ·", pt = "1 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick scene 3"
+click = { starts = "3 ·", pt = "3 ·", role = "listitem" }
+until = [{ chosen = { starts = "3 ·", pt = "3 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick scene 4"
+click = { starts = "4 ·", pt = "4 ·", role = "listitem" }
+until = [{ chosen = { starts = "4 ·", pt = "4 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open the chat"
+click = { name = "Adjust with AI", role = "button" }
+until = [{ shows = { starts = "Send", role = "button" } }]
+
+[[journey.step]]
+do = "Apply the one that changes the picture"
+click = { starts = "Apply", nth = 1, role = "button" }
+until = [{ shows = { name = "Continue anyway", role = "button" } }]
+
+[[journey.step]]
+do = "Past the cap, go on"
+click = { name = "Continue anyway", role = "button" }
+within = 90
+until = [{ shows = { starts = "Scenes · 2 to review", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem" }
+until = [{ shows = { name = "Rates", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the rates"
+click = { name = "Rates", role = "tabitem" }
+until = [{ shows = { name = "Add rate", role = "button" } }]
+
+[[journey.step]]
+do = "Scroll to the form"
+only_the_picture = "the long list goes by"
+hover = { name = "Model", role = "edit" }
+
+[[journey.step]]
+do = "All of the form"
+only_the_picture = "the form is in view"
+hover = { name = "Add rate", role = "button" }
+
+[[journey.step]]
+do = "For Kling"
+click = { name = "Kling", within = { name = "Provider", role = "group" }, role = "button" }
+until = [{ chosen = { name = "Kling", within = { name = "Provider", role = "group" }, role = "button" } }]
+
+[[journey.step]]
+do = "By the second of video"
+click = { name = "Video seconds", within = { name = "Meter", role = "group" }, role = "button" }
+until = [{ chosen = { name = "Video seconds", within = { name = "Meter", role = "group" }, role = "button" } }]
+
+[[journey.step]]
+do = "Every model of theirs"
+only_the_picture = "a field's text is not read on every system"
+fill = { field = { name = "Model", role = "edit" }, text = "kling-3.0/1080p" }
+
+[[journey.step]]
+do = "A dearer price"
+only_the_picture = "a field's text is not read on every system"
+fill = { field = { name = "Price (US$) (per second of video)", role = "edit" }, text = "0.90" }
+
+[[journey.step]]
+do = "Add it"
+click = { name = "Add rate", role = "button" }
+until = [{ query = "SELECT count(*) FROM rate WHERE provider = 'kling'", is = "1" }]
+evidence = [{ check = "S12.337" }]
+
+[[journey.step]]
+do = "Go back to the video"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { starts = "Scenes · 2 to review", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes · 2 to review", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · 2 to review", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Look at the new picture"
+only_the_picture = "the new picture is scrolled into view"
+hover = { name = "Use new image", role = "button" }
+
+[[journey.step]]
+do = "Use it"
+click = { name = "Use new image", role = "button" }
+until = [{ hides = { name = "Use new image", role = "button" } }]
+evidence = [{ check = "S12.337", expect = [{ query = "SELECT count(*) FROM cost_record WHERE provider = 'kling'", is = "0" }] }]
+
+[[journey.step]]
+do = "Open Clips"
+click = { starts = "Clips", role = "tabitem" }
+until = [{ chosen = { starts = "Clips", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Pick the scene"
+only_the_picture = "the scene and its chat are in view"
+click = { starts = "4 ·", role = "listitem" }
+
+[[journey.step]]
+do = "What the chat says"
+only_the_picture = "the scene is in view"
+hover = { name = "e.g. slower camera, she turns to the window", role = "edit" }
+evidence = [{ check = "S12.337", expect = [{ query = "SELECT count(*) FROM cost_record WHERE provider = 'kling'", is = "0" }] }]
+
+[[journey.step]]
+do = "Go back to the clip"
+only_the_picture = "the clip's buttons come into view"
+hover = { starts = "Animate again · ", role = "button" }
+evidence = [{ check = "S12.337", expect = [{ query = "SELECT count(*) FROM cost_record WHERE provider = 'kling'", is = "0" }, { shows = { starts = "Animate again · about $5.", role = "button" } }] }]
+
+[[journey.step]]
+do = "Animate it"
+click = { starts = "Animate again · ", role = "button" }
+until = [{ shows = { name = "Continue anyway", role = "button" } }]
+
+[[journey.step]]
+do = "Past the cap, go on"
+click = { name = "Continue anyway", role = "button" }
+within = 120
+until = [{ query = "SELECT count(*) FROM cost_record WHERE provider = 'kling'", is = "1" }]
+
+[[journey.step]]
+do = "The clip it made"
+hover = { name = "Edit motion", role = "button" }
+within = 120
+until = [{ shows = { name = "Use new clip", role = "button" } }]
+evidence = [{ check = "S12.337", expect = [{ query = "SELECT motion_prompt FROM scene WHERE position = 3 AND plan_id IN (SELECT plan_id FROM scene_clip)", is = "Slow push in, the red cup stays in place" }] }]

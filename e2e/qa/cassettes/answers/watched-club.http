@@ -1,0 +1,42 @@
+HTTP/2 200
+content-type: application/json; charset=UTF-8
+server: scaffolding on HTTPServer2
+
+{
+ "candidates": [
+  {
+   "content": {
+    "parts": [
+     {
+      "text": "{\"moments\": [{\"start_second\": 312, \"end_second\": 344, \"title\": \"The mirror catches the light\", \"opening_line\": \"Watch the glass\", \"reason\": \"The mirror turns and the whole table lights up.\", \"kind\": \"action\"}, {\"start_second\": 905.5, \"end_second\": 938, \"title\": \"Everybody leans in\", \"opening_line\": \"Nobody says a word\", \"reason\": \"The room leans over the table at the same time.\", \"kind\": \"reaction\"}]}"
+     }
+    ],
+    "role": "model"
+   },
+   "finishReason": "STOP",
+   "index": 0
+  }
+ ],
+ "usageMetadata": {
+  "promptTokenCount": 175302,
+  "candidatesTokenCount": 268,
+  "totalTokenCount": 177410,
+  "promptTokensDetails": [
+   {
+    "modality": "TEXT",
+    "tokenCount": 702
+   },
+   {
+    "modality": "VIDEO",
+    "tokenCount": 117000
+   },
+   {
+    "modality": "AUDIO",
+    "tokenCount": 57600
+   }
+  ],
+  "thoughtsTokenCount": 1840
+ },
+ "modelVersion": "gemini-helium",
+ "responseId": "m1"
+}

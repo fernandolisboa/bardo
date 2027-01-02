@@ -1,0 +1,205 @@
+about = "A batch of highlights with something said before each (#715): each waits with its text, unless the user said not to wait. Every answer is a recording."
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"]]
+every_look = false
+cassettes = ["opening-refused:1", "opening-refused-too:1", "opening-unfounded:1", "opening-written", "opening-spoken-edited:1", "opening-spoken", "highlight-posts"]
+
+[[journey]]
+id = "waits"
+about = "Each video stops with its opening written and nothing read aloud; the one edited and read goes on by itself."
+
+[[journey.step]]
+do = "Open Highlights"
+click = { name = "Highlights", role = "tabitem" }
+until = [{ shows = { name = "New source video…", role = "button" } }]
+
+[[journey.step]]
+do = "Keep one"
+click = { name = "Keep", within = { name = "Quieter than the bulb in your fridge", role = "button" }, role = "button" }
+until = [{ hides = { name = "Keep", within = { name = "Quieter than the bulb in your fridge", role = "button" }, role = "button" } }]
+
+[[journey.step]]
+do = "The list settles"
+only_the_picture = "the pointer leaves the list"
+hover = { name = "club-meeting-2026-11.mp4", role = "listitem" }
+
+[[journey.step]]
+do = "Keep one"
+click = { name = "Keep", within = { name = "The day Voyager stopped making sense", role = "button" }, role = "button" }
+until = [{ hides = { name = "Keep", within = { name = "The day Voyager stopped making sense", role = "button" }, role = "button" } }]
+
+[[journey.step]]
+do = "The list settles"
+only_the_picture = "the pointer leaves the list"
+hover = { name = "club-meeting-2026-11.mp4", role = "listitem" }
+
+[[journey.step]]
+do = "Open the options"
+click = { name = "Make 3 highlights…", role = "button" }
+until = [{ shows = { name = "How far to go", role = "combobox" } }]
+
+[[journey.step]]
+do = "Ask for context before them"
+click = { name = "Context", nth = 1, role = "button" }
+until = [{ shows = { name = "Narrator", role = "combobox" } }]
+
+[[journey.step]]
+do = "What it says of it"
+only_the_picture = "the form is scrolled to it"
+hover = { name = "Soundtrack", role = "combobox" }
+evidence = [{ check = "Q715.01" }]
+
+[[journey.step]]
+do = "Make them"
+click = { starts = "Make 3 video", role = "button" }
+within = 270
+until = [
+    { query = "SELECT count(*) FROM job WHERE kind = 'narrated_part' AND state = 'done'", is = "1" },
+    { query = "SELECT count(*) FROM job WHERE kind = 'narrated_part' AND state = 'failed'", is = "2" },
+    { shows = { name = "Continue all that stopped", role = "button" } },
+]
+
+[[journey.step]]
+do = "One waits and two stopped"
+only_the_picture = "the pointer leaves the form"
+hover = { name = "club-meeting-2026-11.mp4", role = "listitem" }
+evidence = [{ check = "Q715.01", expect = [{ asked = "opening-spoken", times = 0 }, { asked = "opening-spoken-edited", times = 0 }] }]
+
+[[journey.step]]
+do = "Continue all that stopped"
+click = { name = "Continue all that stopped", role = "button" }
+within = 180
+until = [
+    { query = "SELECT count(*) FROM job WHERE kind = 'narrated_part' AND state = 'done'", is = "3" },
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+evidence = [{ check = "Q715.01", expect = [{ asked = "opening-spoken", times = 0 }, { asked = "opening-spoken-edited", times = 0 }, { query = "SELECT count(*) FROM job WHERE kind = 'render' AND state = 'done'", is = "0" }] }]
+
+[[journey.step]]
+do = "The three that wait"
+only_the_picture = "their cards come into view"
+wheel = { over = { name = "Find again…", role = "button" }, notches = -4 }
+evidence = [{ check = "Q715.01", expect = [{ query = "SELECT count(*) FROM job WHERE kind = 'narrated_part' AND state = 'done'", is = "3" }] }]
+
+[[journey.step]]
+do = "Back to the first"
+only_the_picture = "the list goes back"
+wheel = { over = { name = "Open", nth = 1, role = "button" }, notches = 4 }
+
+[[journey.step]]
+do = "Open the first"
+click = { name = "Open", nth = 1, role = "button" }
+until = [{ shows = { starts = "Highlight ·", role = "tabitem" } }]
+evidence = [{ check = "Q715.01" }]
+
+[[journey.step]]
+do = "Its text"
+only_the_picture = "the stage is scrolled to it"
+hover = { name = "What the narrator says", nth = 1, role = "edit" }
+evidence = [{ check = "Q715.01", expect = [{ shows = { name = "What the narrator says", nth = 1, role = "edit" } }] }]
+
+[[journey.step]]
+do = "Change its end"
+only_the_picture = "a field's text is not read on every system"
+fill = { field = { name = "What the narrator says", nth = 1, role = "edit" }, text = "How do you hear a voice that is fainter than a whisper? You sit down and you wait." }
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save the text", role = "button" }
+until = [{ hides = { name = "Save the text", role = "button" } }]
+
+[[journey.step]]
+do = "Have it read"
+click = { starts = "Have it read", role = "button" }
+within = 450
+until = [
+    { asked = "opening-spoken-edited" },
+    { query = "SELECT count(*) > 0 FROM job WHERE kind = 'render' AND state = 'done'", is = "1" },
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+evidence = [{ check = "Q715.01", expect = [{ asked = "opening-spoken", times = 0 }, { asked = "opening-spoken-edited", times = 1 }], files = ["{projects}/**/render-*.mp4"] }]
+
+[[journey]]
+id = "goes-on"
+about = "Told not to wait, a text that rests on the highlight goes straight on; one that names a person and a year waits."
+
+[[journey.step]]
+do = "Open Highlights"
+click = { name = "Highlights", role = "tabitem" }
+until = [{ shows = { name = "New source video…", role = "button" } }]
+
+[[journey.step]]
+do = "Keep the last"
+click = { name = "Keep", within = { name = "Four sentences in a week", role = "button" }, role = "button" }
+until = [{ hides = { name = "Keep", within = { name = "Four sentences in a week", role = "button" }, role = "button" } }]
+
+[[journey.step]]
+do = "The list settles"
+only_the_picture = "the pointer leaves the list"
+hover = { name = "club-meeting-2026-11.mp4", role = "listitem" }
+
+[[journey.step]]
+do = "Mark one discarded before as kept"
+click = { name = "Discarded (1)", role = "hyperlink" }
+until = [{ shows = { name = "Welcome back to the show", role = "button" } }]
+
+[[journey.step]]
+do = "Bring it into view"
+only_the_picture = "the list goes to its end"
+wheel = { over = { name = "Welcome back to the show", role = "button" }, notches = -12 }
+
+[[journey.step]]
+do = "Keep it too"
+click = { name = "Keep", within = { name = "Welcome back to the show", role = "button" }, role = "button" }
+until = [{ hides = { name = "Keep", within = { name = "Welcome back to the show", role = "button" }, role = "button" } }]
+
+[[journey.step]]
+do = "Go back up"
+only_the_picture = "the top of the list comes back"
+wheel = { over = { name = "Welcome back to the show", role = "button" }, notches = 12 }
+
+[[journey.step]]
+do = "Open the options"
+click = { name = "Make 2 highlights…", role = "button" }
+until = [{ shows = { name = "How far to go", role = "combobox" } }]
+
+[[journey.step]]
+do = "What the last batch asked for"
+only_the_picture = "the form is scrolled to it"
+hover = { name = "Narrator", role = "combobox" }
+evidence = [{ check = "Q715.02", expect = [{ chosen = { name = "Context", nth = 1, role = "button" } }] }]
+
+[[journey.step]]
+do = "Read it without waiting"
+click = { name = "Read it aloud without waiting for me", role = "checkbox" }
+until = [{ chosen = { name = "Read it aloud without waiting for me", role = "checkbox" } }]
+evidence = [{ check = "Q715.02" }]
+
+[[journey.step]]
+do = "Make them"
+click = { starts = "Make 2 video", role = "button" }
+within = 510
+until = [
+    { asked = "opening-unfounded" },
+    { asked = "opening-spoken" },
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+
+[[journey.step]]
+do = "One went on and one waits"
+only_the_picture = "the pointer leaves the form"
+hover = { name = "club-meeting-2026-11.mp4", role = "listitem" }
+evidence = [{ check = "Q715.02", expect = [{ asked = "opening-spoken", times = 1 }] }]
+
+[[journey.step]]
+do = "Open the one that waits"
+click = { name = "Open", nth = 4, role = "button" }
+until = [{ shows = { starts = "Highlight ·", role = "tabitem" } }]
+evidence = [{ check = "Q715.02" }]
+
+[[journey.step]]
+do = "Why it waits"
+only_the_picture = "the text is scrolled into view"
+hover = { name = "What the narrator says", role = "edit" }
+evidence = [{ check = "Q715.02", expect = [{ shows = { name = "What the narrator says", role = "edit" } }] }]

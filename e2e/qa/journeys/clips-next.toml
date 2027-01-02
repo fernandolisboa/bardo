@@ -1,0 +1,158 @@
+about = "Which scene Clips opens (#968), and its table as the window narrows (#411). Every answer is a recording."
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"], ["put", "clips-no-cap", "scenes-table"]]
+every_look = false
+cassettes = ["kling-clip-second:1"]
+
+[[journey]]
+id = "one-after-the-other"
+about = "The first new clip is open; the scene stays while another's clip arrives; the next opens once this one is used; a picked scene is still open after a visit to Scenes."
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The probe that never came back", role = "button" }
+until = [{ shows = { starts = "Clips", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Clips"
+click = { starts = "Clips", role = "tabitem" }
+until = [{ chosen = { starts = "2 ·", role = "listitem" } }]
+evidence = [{ check = "Q968.03", expect = [{ chosen = { starts = "2 ·", role = "listitem" } }, { shows = { name = "Use new clip", role = "button" } }] }]
+
+[[journey.step]]
+do = "Animate the hook"
+click = { starts = "Animate the hook", role = "button" }
+within = 180
+until = [
+    { query = "SELECT state FROM job WHERE kind = 'scene_clips' ORDER BY rowid DESC LIMIT 1", is = "done" },
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running') AND kind <> 'still_depth'", is = "0" },
+]
+evidence = [{ check = "Q968.03", expect = [{ asked = "kling-clip-second", times = 1 }, { chosen = { starts = "2 ·", role = "listitem" } }] }]
+
+[[journey.step]]
+do = "Use the new clip"
+click = { name = "Use new clip", role = "button" }
+until = [{ chosen = { starts = "1 ·", role = "listitem" } }]
+evidence = [{ check = "Q968.03", expect = [{ chosen = { starts = "1 ·", role = "listitem" } }] }]
+
+[[journey.step]]
+do = "Use that one too"
+click = { name = "Use new clip", role = "button" }
+until = [{ chosen = { starts = "4 ·", role = "listitem" } }]
+evidence = [{ check = "Q968.03", expect = [{ chosen = { starts = "4 ·", role = "listitem" } }] }]
+
+[[journey.step]]
+do = "Pick scene 3"
+click = { starts = "3 ·", pt = "3 ·", role = "listitem" }
+until = [{ chosen = { starts = "3 ·", pt = "3 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Go to Scenes"
+click = { starts = "Scenes", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Come back"
+click = { starts = "Clips", role = "tabitem" }
+until = [{ chosen = { starts = "Clips", role = "tabitem" } }]
+evidence = [{ check = "Q968.03", expect = [{ chosen = { starts = "3 ·", role = "listitem" } }] }]
+
+[[journey]]
+id = "narrower"
+about = "The table gives up its columns as the window narrows, and keeps number, picture and narration."
+
+[[journey.step]]
+do = "Go somewhere else first"
+click = { name = "Guide", role = "tabitem" }
+until = [{ chosen = { name = "Guide", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Go to the Overview"
+click = { name = "Overview", role = "tabitem" }
+until = [{ shows = { name = "Open video", role = "button" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "Open video", role = "button" }
+until = [{ shows = { starts = "Clips", pt = "Clipes", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Clips"
+click = { starts = "Clips", pt = "Clipes", role = "tabitem" }
+until = [{ shows = { starts = "1 ·", pt = "1 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Rest on a scene"
+only_the_picture = "the pointer leaves the stages"
+hover = { starts = "1 ·", role = "listitem" }
+
+[[journey.step]]
+do = "Make the window 1700 wide"
+only_the_picture = "the table takes its new form"
+resize = [1700, 780]
+evidence = [{ check = "S12.646" }]
+
+[[journey.step]]
+do = "Make the window 1500 wide"
+only_the_picture = "the table takes its new form"
+resize = [1500, 780]
+evidence = [{ check = "S12.646" }]
+
+[[journey.step]]
+do = "Make the window 1400 wide"
+only_the_picture = "the table takes its new form"
+resize = [1400, 780]
+evidence = [{ check = "S12.646" }]
+
+[[journey.step]]
+do = "Make the window 1260 wide"
+only_the_picture = "the table takes its new form"
+resize = [1260, 780]
+evidence = [{ check = "S12.646" }]
+
+[[journey.step]]
+do = "Make the window 1000 wide"
+only_the_picture = "the table takes its new form"
+resize = [1000, 780]
+evidence = [{ check = "S12.646" }]
+
+[[journey.step]]
+do = "Make the window 820 wide"
+only_the_picture = "the table takes its new form"
+resize = [820, 780]
+evidence = [{ check = "S12.646" }]
+
+[[journey.step]]
+do = "Make the window 640 wide"
+only_the_picture = "the table takes its new form"
+resize = [640, 600]
+evidence = [{ check = "S12.646" }]
+
+[[journey.step]]
+do = "Make it wide again"
+only_the_picture = "the columns come back"
+resize = [1700, 780]
+
+[[journey.step]]
+do = "Go to Scenes"
+click = { starts = "Scenes", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Rest on a scene"
+only_the_picture = "the pointer leaves the stages"
+hover = { starts = "1 ·", role = "listitem" }
+evidence = [{ check = "S12.646" }]
+
+[[journey.step]]
+do = "Make the window 1000 wide"
+only_the_picture = "the table takes its new form"
+resize = [1000, 780]
+evidence = [{ check = "S12.646" }]
+
+[[journey.step]]
+do = "Make the window 640 wide"
+only_the_picture = "the table takes its new form"
+resize = [640, 600]
+evidence = [{ check = "S12.646" }]

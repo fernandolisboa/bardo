@@ -1,0 +1,2 @@
+-- The first four scenes are composed ones that wait for their clip.
+UPDATE scene SET kind = 'composed', composition = '{"format":1,"design":"title","title":"' || CASE position WHEN 0 THEN 'A probe leaves' WHEN 1 THEN 'Past Mars' WHEN 2 THEN 'The signal fades' ELSE 'The engineers listen' END || '"}' WHERE position IN (0, 1, 2, 3) AND plan_id IN (SELECT plan_id FROM scene WHERE composed_file IS NOT NULL);

@@ -1,0 +1,87 @@
+about = "One clip left out of the cut's finish (#445). Nothing is asked of any provider."
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"]]
+every_look = false
+cassettes = []
+
+[[journey]]
+id = "no-grain-on-one"
+about = "Under Documentary one clip plays without grain; split, both pieces keep the choice, and undoing makes one clip again."
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The probe that never came back", role = "button" }
+until = [{ shows = { starts = "Edit", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit", role = "tabitem" }
+within = 120
+until = [{ shows = { name = "Videos", role = "button" } }]
+
+[[journey.step]]
+do = "Its light copies"
+within = 270
+until = [{ hides = { starts = "Light copies ", pt = "Cópias leves ", role = "button" } }]
+
+[[journey.step]]
+do = "Pick Documentary"
+click = { name = "Documentary", role = "radiobutton" }
+until = [{ chosen = { name = "Documentary", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Pick the first scene"
+click = { name = "Scene 1", role = "listitem" }
+until = [{ chosen = { name = "Scene 1", role = "listitem" } }]
+
+[[journey.step]]
+do = "Go down its panel"
+only_the_picture = "the end of the panel comes into view"
+wheel = { over = { name = "Medium", role = "radiobutton" }, notches = -12 }
+evidence = [{ check = "S12.599" }]
+
+[[journey.step]]
+do = "Keep it as it is"
+click = { name = "Keep as it is", role = "button" }
+until = [{ chosen = { name = "Keep as it is", role = "button" } }]
+evidence = [{ check = "S12.599", expect = [{ chosen = { name = "Keep as it is", role = "button" } }] }]
+
+[[journey.step]]
+do = "Go near its end"
+only_the_picture = "the playhead goes there"
+click = { name = "Scene 1", role = "listitem", at = [0.85, 0.5] }
+
+[[journey.step]]
+do = "Play into the next scene"
+only_the_picture = "the preview plays"
+press = "space"
+evidence = [{ check = "S12.599", video = true }]
+
+[[journey.step]]
+do = "Stop"
+only_the_picture = "the preview stops"
+press = "space"
+
+[[journey.step]]
+do = "Go to its middle"
+only_the_picture = "the playhead goes there"
+click = { name = "Scene 1", role = "listitem", at = [0.5, 0.5] }
+
+[[journey.step]]
+do = "Split it"
+click = { starts = "Split", role = "button" }
+until = [{ shows = { name = "Scene 1", nth = 2, role = "listitem" } }]
+evidence = [{ check = "S12.599", expect = [{ shows = { name = "Scene 1", nth = 2, role = "listitem" } }] }]
+
+[[journey.step]]
+do = "Go down the second piece's panel"
+only_the_picture = "the end of the panel comes into view"
+wheel = { over = { name = "Crossfade", role = "radiobutton" }, notches = -12 }
+evidence = [{ check = "S12.599", expect = [{ chosen = { name = "Keep as it is", role = "button" } }] }]
+
+[[journey.step]]
+do = "Undo the split"
+click = { name = "Undo", role = "button" }
+until = [{ hides = { name = "Scene 1", nth = 2, role = "listitem" } }]
+evidence = [{ check = "S12.599", expect = [{ hides = { name = "Scene 1", nth = 2, role = "listitem" } }] }]

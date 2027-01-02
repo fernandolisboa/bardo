@@ -1,0 +1,69 @@
+about = "The chat of a clip without a Gemini key (#318): the clip itself cannot be edited, and the other two ways are offered. Every answer is a recording."
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys", "but", "gemini"], ["put", "scenes-table"]]
+every_look = false
+cassettes = ["claude-clip-chat-look:1"]
+
+[[journey]]
+id = "two-ways"
+about = "Asks for another look: a new clip, and the picture edited first."
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The probe that never came back", role = "button" }
+until = [{ shows = { starts = "Clips", pt = "Clipes", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Clips"
+click = { starts = "Clips", pt = "Clipes", role = "tabitem" }
+until = [{ shows = { starts = "1 ·", pt = "1 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick scene 3"
+click = { starts = "3 ·", pt = "3 ·", role = "listitem" }
+until = [{ chosen = { starts = "3 ·", pt = "3 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick scene 4"
+click = { starts = "4 ·", pt = "4 ·", role = "listitem" }
+until = [{ chosen = { starts = "4 ·", pt = "4 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Use the clip that waits"
+click = { name = "Use new clip", role = "button" }
+until = [{ shows = { name = "Adjust with AI", role = "button" } }]
+
+[[journey.step]]
+do = "Open the chat"
+click = { name = "Adjust with AI", role = "button" }
+until = [{ shows = { starts = "Send", role = "button" } }]
+
+[[journey.step]]
+do = "Write what should change"
+only_the_picture = "a field's text is not read on every system"
+fill = { field = { name = "e.g. slower camera, she turns to the window", role = "edit" }, text = "Make the cup red" }
+
+[[journey.step]]
+do = "Send it"
+click = { starts = "Send", role = "button" }
+within = 60
+until = [{ shows = { name = "Continue anyway", role = "button" } }]
+
+[[journey.step]]
+do = "Past the cap, go on"
+click = { name = "Continue anyway", role = "button" }
+within = 60
+until = [{ shows = { starts = "Apply", nth = 2, role = "button" } }]
+
+[[journey.step]]
+do = "The two ways"
+only_the_picture = "the answer is scrolled into view"
+hover = { starts = "Apply", nth = 2, role = "button" }
+evidence = [{ check = "S12.343", expect = [{ asked = "claude-clip-chat-look", times = 1 }, { shows = { starts = "Apply", nth = 2, role = "button" } }] }]
+
+[[journey.step]]
+do = "Open the keys"
+only_the_picture = "the keys open"
+click = { name = "Settings", role = "tabitem" }
+evidence = [{ check = "S12.343" }]

@@ -1,0 +1,416 @@
+about = "Reading a source video (#706): what is sent and its price, the transcript, its speakers, its search and its player. Every answer is a recording."
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"]]
+every_look = false
+cassettes = ["heard-club:1"]
+
+[[journey]]
+id = "read-it"
+about = "Reads a recording of 25 minutes, by who speaks."
+
+[[journey.step]]
+do = "Open Highlights"
+click = { name = "Highlights", role = "tabitem" }
+until = [{ shows = { name = "New source video…", role = "button" } }]
+
+[[journey.step]]
+do = "Pick the source"
+click = { name = "club-meeting-2026-11.mp4", role = "listitem" }
+until = [{ chosen = { name = "club-meeting-2026-11.mp4", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open its tab"
+click = { name = "Transcript", role = "tabitem" }
+until = [{ chosen = { name = "Transcript", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Before anything is sent"
+only_the_picture = "the pointer rests on the button"
+hover = { starts = "Read the video", role = "button" }
+evidence = [{ check = "Q706.01", expect = [{ shows = { name = "Read the video · about $0.08", role = "button" } }, { asked = "heard-club", times = 0 }] }]
+
+[[journey.step]]
+do = "Read half of it only: open Details"
+click = { name = "Details", role = "tabitem" }
+until = [{ chosen = { name = "Details", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Read from the start"
+only_the_picture = "a field's text is not read on every system"
+fill = { field = { name = "Read from", role = "edit" }, text = "0:00" }
+
+[[journey.step]]
+do = "Read until the middle"
+only_the_picture = "a field's text is not read on every system"
+fill = { field = { name = "Read until", role = "edit" }, text = "12:30" }
+
+[[journey.step]]
+do = "Save"
+click = { name = "Save", role = "button" }
+until = [{ query = "SELECT range_end_ms FROM source_video WHERE path LIKE '%club%'", is = "750000" }]
+
+[[journey.step]]
+do = "Back to the top"
+only_the_picture = "the form goes back to its top"
+wheel = { over = { name = "Title", role = "edit" }, notches = 12 }
+
+[[journey.step]]
+do = "Go back to the transcript"
+click = { name = "Transcript", role = "tabitem" }
+until = [{ chosen = { name = "Transcript", role = "tabitem" } }]
+evidence = [{ check = "Q706.01", expect = [{ shows = { name = "Read the video · about $0.04", role = "button" } }] }]
+
+[[journey.step]]
+do = "Read all of it again: open Details"
+click = { name = "Details", role = "tabitem" }
+until = [{ chosen = { name = "Details", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Until the end"
+only_the_picture = "a field's text is not read on every system"
+fill = { field = { name = "Read until", role = "edit" }, text = "25:00" }
+
+[[journey.step]]
+do = "Save"
+click = { name = "Save", role = "button" }
+until = [{ query = "SELECT count(*) FROM source_video WHERE path LIKE '%club%' AND range_end_ms IS NULL", is = "1" }]
+
+[[journey.step]]
+do = "Back to the top"
+only_the_picture = "the form goes back to its top"
+wheel = { over = { name = "Title", role = "edit" }, notches = 12 }
+
+[[journey.step]]
+do = "Go back to the transcript"
+click = { name = "Transcript", role = "tabitem" }
+until = [{ chosen = { name = "Transcript", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Read it"
+click = { starts = "Read the video", role = "button" }
+within = 270
+until = [
+    { asked = "heard-club" },
+    { query = "SELECT state FROM job WHERE kind = 'source_reading' ORDER BY rowid DESC LIMIT 1", is = "done" },
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+evidence = [
+    { check = "Q706.01", expect = [{ asked = "heard-club", times = 1 }] },
+    { check = "Q706.10" },
+    { check = "Q706.02" },
+]
+
+[[journey.step]]
+do = "The rest of the transcript"
+only_the_picture = "the text moves"
+wheel = { over = { name = "0:03", role = "hyperlink" }, notches = -4 }
+evidence = [{ check = "Q706.02" }]
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem" }
+until = [{ shows = { name = "ElevenLabs", role = "group" } }]
+evidence = [{ check = "Q706.01" }]
+
+[[journey]]
+id = "play-and-search"
+about = "A word clicked plays from it, a search finds a word near the end, and leaving stops the sound."
+
+[[journey.step]]
+do = "Open Highlights"
+click = { name = "Highlights", role = "tabitem" }
+until = [{ shows = { name = "New source video…", role = "button" } }]
+
+[[journey.step]]
+do = "Pick the source"
+click = { name = "club-meeting-2026-11.mp4", role = "listitem" }
+until = [{ chosen = { name = "club-meeting-2026-11.mp4", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open its tab"
+click = { name = "Transcript", role = "tabitem" }
+until = [{ chosen = { name = "Transcript", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Go down to the words"
+only_the_picture = "the text moves"
+wheel = { over = { name = "0:03", role = "hyperlink" }, notches = -3 }
+
+[[journey.step]]
+do = "Click on a word"
+click = { name = "The first one took me two years. I dropped it on the last day, and it broke in three pieces on the garage floor.", role = "button", at = [0.4, 0.5] }
+until = [{ shows = { name = "Pause", role = "button" } }]
+evidence = [{ check = "Q706.02", video = true }, { check = "Q707.09", video = true }]
+
+[[journey.step]]
+do = "Click on a time"
+only_the_picture = "it plays from there"
+click = { name = "0:36", role = "hyperlink" }
+evidence = [{ check = "Q706.02", video = true }]
+
+[[journey.step]]
+do = "Search a word said more than once"
+fill = { field = { name = "Search what is said", role = "edit" }, text = "glass" }
+until = [{ shows = { name = "Next", role = "button" } }]
+evidence = [{ check = "Q706.02" }]
+
+[[journey.step]]
+do = "Go to its next place"
+only_the_picture = "the next place is lit"
+press = "enter"
+evidence = [{ check = "Q706.02" }]
+
+[[journey.step]]
+do = "And back to the one before"
+only_the_picture = "the place before is lit"
+press = "shift+enter"
+evidence = [{ check = "Q706.02" }]
+
+[[journey.step]]
+do = "Search without accents"
+only_the_picture = "the place found is at the end"
+fill = { field = { name = "Search what is said", role = "edit" }, text = "cafe" }
+evidence = [{ check = "Q706.02" }]
+
+[[journey.step]]
+do = "Play from the place found"
+only_the_picture = "the line of the player moves"
+click = { name = "The café opens at nine, at the observatory. Thank you all, and clear skies. [applause]", role = "button", at = [0.1, 0.5] }
+evidence = [{ check = "Q706.02", video = true }]
+
+[[journey.step]]
+do = "Drag the player's line"
+only_the_picture = "the line moves"
+drag = { from = { name = "Playback position", role = "group", at = [0.94, 0.5] }, to = { name = "Playback position", role = "group", at = [0.5, 0.5] } }
+evidence = [{ check = "Q706.02", video = true }]
+
+[[journey.step]]
+do = "Pick the source"
+click = { name = "What we still hear from Voyager, with the people who listen", role = "listitem" }
+until = [{ chosen = { name = "What we still hear from Voyager, with the people who listen", role = "listitem" } }]
+
+[[journey.step]]
+do = "The sound stopped"
+only_the_picture = "another source is open"
+hover = { name = "Highlights", nth = 2, role = "tabitem" }
+evidence = [{ check = "Q706.02", expect = [{ hides = { name = "Pause", role = "button" } }] }]
+
+[[journey.step]]
+do = "Pick the first source again, which opens on the same tab"
+click = { name = "club-meeting-2026-11.mp4", role = "listitem" }
+until = [
+    { chosen = { name = "club-meeting-2026-11.mp4", role = "listitem" } },
+    { chosen = { name = "Transcript", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Play it again"
+click = { name = "Play", nth = 1, role = "button" }
+until = [{ shows = { name = "Pause", role = "button" } }]
+
+[[journey.step]]
+do = "Leave the place"
+click = { name = "Guide", role = "tabitem" }
+until = [{ chosen = { name = "Guide", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Come back"
+click = { name = "Highlights", role = "tabitem" }
+until = [{ shows = { name = "New source video…", role = "button" } }]
+evidence = [{ check = "Q706.02", expect = [{ hides = { name = "Pause", role = "button" } }] }]
+
+[[journey]]
+id = "who-speaks"
+about = "Names two speakers, joins two and separates them, and closes Bardo between."
+
+[[journey.step]]
+do = "Open Highlights"
+click = { name = "Highlights", role = "tabitem" }
+until = [{ shows = { name = "New source video…", role = "button" } }]
+
+[[journey.step]]
+do = "Pick the source"
+click = { name = "club-meeting-2026-11.mp4", role = "listitem" }
+until = [{ chosen = { name = "club-meeting-2026-11.mp4", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open its tab"
+click = { name = "Transcript", role = "tabitem" }
+until = [{ chosen = { name = "Transcript", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Name the host"
+only_the_picture = "a field's text is not read on every system"
+fill = { field = { name = "Speaker 1", role = "edit" }, text = "Otto" }
+
+[[journey.step]]
+do = "Name the guest"
+only_the_picture = "a field's text is not read on every system"
+fill = { field = { name = "Speaker 2", role = "edit" }, text = "Ines Prado" }
+
+[[journey.step]]
+do = "Leave the field"
+press = "tab"
+until = [{ query = "SELECT count(*) FROM reading_speaker WHERE name IN ('Otto', 'Ines Prado')", is = "2" }]
+evidence = [{ check = "Q706.03" }]
+
+[[journey.step]]
+do = "Open the third's menu"
+click = { name = "More about Speaker 3", role = "button" }
+until = [{ shows = { name = "Same person as Otto", role = "menuitem" } }]
+evidence = [{ check = "Q706.03" }]
+
+[[journey.step]]
+do = "The same as the host"
+click = { name = "Same person as Otto", role = "menuitem" }
+until = [{ hides = { name = "Speaker 3", role = "edit" } }]
+evidence = [{ check = "Q706.03", expect = [{ hides = { name = "Speaker 3", role = "edit" } }] }]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+until = [{ closed = true }]
+
+[[journey.step]]
+do = "Open it again"
+bardo = "open"
+until = [{ shows = { name = "Highlights", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Highlights"
+click = { name = "Highlights", role = "tabitem" }
+until = [{ shows = { name = "New source video…", role = "button" } }]
+
+[[journey.step]]
+do = "Pick the source"
+click = { name = "club-meeting-2026-11.mp4", role = "listitem" }
+until = [{ chosen = { name = "club-meeting-2026-11.mp4", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open its tab"
+click = { name = "Transcript", role = "tabitem" }
+until = [{ chosen = { name = "Transcript", role = "tabitem" } }]
+evidence = [{ check = "Q706.03", expect = [{ query = "SELECT count(*) FROM reading_speaker WHERE name IN ('Otto', 'Ines Prado')", is = "2" }] }]
+
+[[journey.step]]
+do = "Open the host's menu"
+click = { starts = "More about Otto", role = "button" }
+until = [{ shows = { name = "Separate Speaker 3", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Separate them"
+click = { name = "Separate Speaker 3", role = "menuitem" }
+until = [{ shows = { name = "Speaker 3", role = "edit" } }]
+evidence = [{ check = "Q706.03", expect = [{ shows = { name = "Speaker 3", role = "edit" } }] }]
+
+[[journey]]
+id = "mark-by-words"
+about = "Words dragged over become a highlight of its own tab."
+
+[[journey.step]]
+do = "Open Highlights"
+click = { name = "Highlights", role = "tabitem" }
+until = [{ shows = { name = "New source video…", role = "button" } }]
+
+[[journey.step]]
+do = "Pick the source"
+click = { name = "club-meeting-2026-11.mp4", role = "listitem" }
+until = [{ chosen = { name = "club-meeting-2026-11.mp4", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open its tab"
+click = { name = "Transcript", role = "tabitem" }
+until = [{ chosen = { name = "Transcript", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Go down to the words"
+only_the_picture = "the text moves"
+wheel = { over = { name = "0:03", role = "hyperlink" }, notches = -3 }
+
+[[journey.step]]
+do = "Drag over a few words"
+drag = { from = { name = "The first one took me two years. I dropped it on the last day, and it broke in three pieces on the garage floor.", role = "button", at = [0.2, 0.5] }, to = { name = "The first one took me two years. I dropped it on the last day, and it broke in three pieces on the garage floor.", role = "button", at = [0.6, 0.5] } }
+until = [{ shows = { name = "Clear the selection", role = "button" } }]
+evidence = [{ check = "Q707.09", expect = [{ off = { name = "Mark as a highlight", role = "button" } }] }]
+
+[[journey.step]]
+do = "Clear them"
+click = { name = "Clear the selection", role = "button" }
+until = [{ hides = { name = "Clear the selection", role = "button" } }]
+evidence = [{ check = "Q707.09", expect = [{ hides = { name = "Clear the selection", role = "button" } }] }]
+
+[[journey.step]]
+do = "Read on"
+only_the_picture = "the text moves on to a longer passage"
+wheel = { over = { name = "The first one took me two years. I dropped it on the last day, and it broke in three pieces on the garage floor.", role = "button" }, notches = -5 }
+
+[[journey.step]]
+do = "Drag over a longer passage's two lines"
+drag = { from = { name = "I stopped counting hours. You take off less glass than a breath leaves on a window, and then you wait for the mirror to cool down before you measure again.", role = "button", at = [0.02, 0.25] }, to = { name = "I stopped counting hours. You take off less glass than a breath leaves on a window, and then you wait for the mirror to cool down before you measure again.", role = "button", at = [0.2, 0.75] } }
+until = [{ shows = { name = "Clear the selection", role = "button" } }]
+evidence = [{ check = "Q707.09" }]
+
+[[journey.step]]
+do = "Play what is marked"
+click = { name = "Play", nth = 1, role = "button" }
+until = [{ shows = { name = "Pause", role = "button" } }]
+evidence = [{ check = "Q707.09", video = true }]
+
+[[journey.step]]
+do = "Clear it"
+click = { name = "Clear the selection", role = "button" }
+until = [{ hides = { name = "Clear the selection", role = "button" } }]
+
+[[journey.step]]
+do = "Stop it"
+click = { name = "Pause", role = "button" }
+until = [{ hides = { name = "Pause", role = "button" } }]
+
+[[journey.step]]
+do = "Back to the top"
+only_the_picture = "the text goes back"
+wheel = { over = { role = "window", at = [0.7, 0.6] }, notches = 30 }
+
+[[journey.step]]
+do = "Down to the first passage"
+only_the_picture = "the text moves"
+wheel = { over = { role = "window", at = [0.7, 0.6] }, notches = -3 }
+
+[[journey.step]]
+do = "Click on its first words"
+click = { name = "The first one took me two years. I dropped it on the last day, and it broke in three pieces on the garage floor.", role = "button", at = [0.1, 0.5] }
+until = [{ shows = { name = "Pause", role = "button" } }]
+evidence = [{ check = "Q707.09" }]
+
+[[journey.step]]
+do = "Stop there"
+click = { name = "Pause", role = "button" }
+until = [{ hides = { name = "Pause", role = "button" } }]
+
+[[journey.step]]
+do = "The top again"
+only_the_picture = "the text goes back"
+wheel = { over = { role = "window", at = [0.7, 0.6] }, notches = 30 }
+
+[[journey.step]]
+do = "Down to a later passage"
+only_the_picture = "the text moves"
+wheel = { over = { role = "window", at = [0.7, 0.6] }, notches = -8 }
+
+[[journey.step]]
+do = "Shift and a click on a later passage"
+shift_click = { name = "I stopped counting hours. You take off less glass than a breath leaves on a window, and then you wait for the mirror to cool down before you measure again.", role = "button", at = [0.1, 0.25] }
+until = [{ shows = { name = "Clear the selection", role = "button" } }]
+evidence = [{ check = "Q707.09" }]
+
+[[journey.step]]
+do = "The button"
+only_the_picture = "the pointer is on it"
+hover = { name = "Mark as a highlight", role = "button" }
+
+[[journey.step]]
+do = "Make it a highlight"
+click = { name = "Mark as a highlight", role = "button" }
+until = [{ chosen = { name = "Highlights", nth = 2, role = "tabitem" } }]
+evidence = [{ check = "Q707.09", expect = [{ query = "SELECT count(*) FROM highlight WHERE origin = 'marked'", is = "2" }] }]

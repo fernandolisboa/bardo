@@ -1,0 +1,293 @@
+about = "Finding highlights in what is said (#707): what is asked and sent, what comes back, and reviewing it. Every answer is a recording."
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"]]
+every_look = false
+cassettes = ["found-in-talk:1", "scored-three:1", "found-again:1", "scored-one:1"]
+
+[[journey]]
+id = "what-is-asked"
+about = "The form of a search: how many, how long and what to look for, and lengths it refuses."
+
+[[journey.step]]
+do = "Open Highlights"
+click = { name = "Highlights", role = "tabitem" }
+until = [{ shows = { name = "New source video…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the search"
+click = { name = "Find again…", role = "button" }
+until = [{ shows = { starts = "Find highlights · about", role = "button" } }]
+evidence = [{ check = "Q707.01", expect = [{ shows = { starts = "Find highlights · about", role = "button" } }, { asked = "found-in-talk", times = 0 }] }]
+
+[[journey.step]]
+do = "Open the lengths"
+only_the_picture = "the list opens"
+click = { name = "Length", role = "combobox" }
+evidence = [{ check = "Q707.01" }]
+
+[[journey.step]]
+do = "Another range"
+click = { name = "Another range", role = "text" }
+until = [{ shows = { name = "Shortest", role = "edit" } }]
+
+[[journey.step]]
+do = "Type a range the wrong way round: the shortest"
+only_the_picture = "a field's text is not read on every system"
+fill = { field = { name = "Shortest", role = "edit" }, text = "0:45" }
+
+[[journey.step]]
+do = "And the longest"
+only_the_picture = "a field's text is not read on every system"
+fill = { field = { name = "Longest", role = "edit" }, text = "0:20" }
+
+[[journey.step]]
+do = "Try it"
+nothing_happens = "the range does not hold, and the field says why"
+click = { name = "Find highlights", role = "button" }
+evidence = [{ check = "Q707.02", expect = [{ asked = "found-in-talk", times = 0 }] }]
+
+[[journey.step]]
+do = "Type a range under 10 seconds: the shortest"
+only_the_picture = "a field's text is not read on every system"
+fill = { field = { name = "Shortest", role = "edit" }, text = "0:05" }
+
+[[journey.step]]
+do = "And the longest"
+only_the_picture = "a field's text is not read on every system"
+fill = { field = { name = "Longest", role = "edit" }, text = "0:40" }
+
+[[journey.step]]
+do = "Try it"
+nothing_happens = "the range does not hold, and the field says why"
+click = { name = "Find highlights", role = "button" }
+evidence = [{ check = "Q707.02", expect = [{ asked = "found-in-talk", times = 0 }] }]
+
+[[journey.step]]
+do = "Type a range over 10 minutes: the shortest"
+only_the_picture = "a field's text is not read on every system"
+fill = { field = { name = "Shortest", role = "edit" }, text = "0:30" }
+
+[[journey.step]]
+do = "And the longest"
+only_the_picture = "a field's text is not read on every system"
+fill = { field = { name = "Longest", role = "edit" }, text = "11:00" }
+
+[[journey.step]]
+do = "Try it"
+nothing_happens = "the range does not hold, and the field says why"
+click = { name = "Find highlights", role = "button" }
+evidence = [{ check = "Q707.02", expect = [{ asked = "found-in-talk", times = 0 }] }]
+
+[[journey.step]]
+do = "Type a good range: the shortest"
+only_the_picture = "a field's text is not read on every system"
+fill = { field = { name = "Shortest", role = "edit" }, text = "0:30" }
+
+[[journey.step]]
+do = "And the longest"
+only_the_picture = "a field's text is not read on every system"
+fill = { field = { name = "Longest", role = "edit" }, text = "1:00" }
+
+[[journey.step]]
+do = "Say what to look for"
+only_the_picture = "a field's text is not read on every system"
+fill = { field = { name = "What to look for (optional)", role = "edit" }, text = "Stories with a turn" }
+
+[[journey.step]]
+do = "Find them: the answer also has a sentence that does not exist, one too long and one over another"
+click = { starts = "Find highlights · about", role = "button" }
+within = 180
+until = [{ shows = { name = "The chip that failed in space", role = "button" } }]
+evidence = [
+    { check = "Q707.01", expect = [{ asked = "found-in-talk", times = 1 }, { query = "SELECT count(*) FROM highlight WHERE state = 'suggested'", is = "3" }, { query = "SELECT count(*) FROM highlight WHERE state = 'suggested' AND end_ms - start_ms NOT BETWEEN 29000 AND 61000", is = "0" }] },
+    { check = "Q707.02", expect = [{ asked = "found-in-talk", times = 1 }, { query = "SELECT count(*) FROM highlight WHERE state = 'suggested'", is = "3" }, { query = "SELECT count(*) FROM highlight WHERE state = 'suggested' AND end_ms - start_ms NOT BETWEEN 29000 AND 61000", is = "0" }] },
+]
+
+[[journey.step]]
+do = "The last one"
+only_the_picture = "the list is scrolled into view"
+hover = { name = "Almost a day for one answer", role = "button" }
+evidence = [{ check = "Q707.01" }, { check = "Q707.02" }]
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem" }
+until = [{ shows = { name = "Claude", role = "group" } }]
+evidence = [{ check = "Q707.01" }]
+
+[[journey]]
+id = "review-them"
+about = "Plays one to its end, moves its ends, writes its title, keeps one and discards another."
+
+[[journey.step]]
+do = "Open Highlights"
+click = { name = "Highlights", role = "tabitem" }
+until = [{ shows = { name = "New source video…", role = "button" } }]
+
+[[journey.step]]
+do = "Play the first"
+click = { name = "Play", within = { name = "The chip that failed in space", role = "button" }, role = "button" }
+until = [{ shows = { name = "Pause", role = "button" } }]
+evidence = [{ check = "Q707.03", video = true }]
+
+[[journey.step]]
+do = "It stops by itself"
+within = 180
+until = [{ hides = { name = "Pause", role = "button" } }]
+evidence = [{ check = "Q707.03", expect = [{ hides = { name = "Pause", role = "button" } }] }]
+
+[[journey.step]]
+do = "Open it"
+click = { name = "Details", within = { name = "The chip that failed in space", role = "button" }, role = "button" }
+until = [{ shows = { name = "Opening line", role = "edit" } }]
+evidence = [{ check = "Q707.03" }]
+
+[[journey.step]]
+do = "End it one word earlier"
+click = { name = "End: one word earlier", role = "button" }
+until = [{ query = "SELECT end_ms < 2205300 FROM highlight WHERE title = 'The chip that failed in space'", is = "1" }]
+
+[[journey.step]]
+do = "Where it ends now"
+only_the_picture = "the pointer leaves the button"
+hover = { name = "Start: one word later", role = "button" }
+evidence = [{ check = "Q707.03" }]
+
+[[journey.step]]
+do = "End it one sentence earlier"
+only_the_picture = "the end moves"
+click = { name = "End: one sentence earlier", role = "button" }
+evidence = [{ check = "Q707.03" }]
+
+[[journey.step]]
+do = "Start it one word later"
+only_the_picture = "the start moves"
+click = { name = "Start: one word later", role = "button" }
+evidence = [{ check = "Q707.03" }]
+
+[[journey.step]]
+do = "Start it one sentence later"
+only_the_picture = "the start moves"
+click = { name = "Start: one sentence later", role = "button" }
+evidence = [{ check = "Q707.03" }]
+
+[[journey.step]]
+do = "Play what is left"
+click = { name = "Play", within = { name = "The chip that failed in space", role = "button" }, role = "button" }
+until = [{ shows = { name = "Pause", role = "button" } }]
+
+[[journey.step]]
+do = "It stops at its new end"
+within = 180
+until = [{ hides = { name = "Pause", role = "button" } }]
+evidence = [{ check = "Q707.03", expect = [{ hides = { name = "Pause", role = "button" } }] }]
+
+[[journey.step]]
+do = "Write another title"
+only_the_picture = "a field's text is not read on every system"
+fill = { field = { name = "Title", role = "edit" }, text = "Moving the code, one word at a time" }
+
+[[journey.step]]
+do = "And another opening line"
+only_the_picture = "a field's text is not read on every system"
+fill = { field = { name = "Opening line", role = "edit" }, text = "One chip had failed" }
+
+[[journey.step]]
+do = "Leave the field"
+press = "tab"
+until = [{ query = "SELECT opening FROM highlight WHERE title = 'Moving the code, one word at a time'", is = "One chip had failed" }]
+evidence = [{ check = "Q707.03" }]
+
+[[journey.step]]
+do = "Keep it"
+click = { name = "Keep", within = { name = "Moving the code, one word at a time", role = "button" }, role = "button" }
+until = [{ query = "SELECT count(*) FROM highlight WHERE state = 'kept'", is = "3" }]
+evidence = [{ check = "Q707.03" }]
+
+[[journey.step]]
+do = "Discard another"
+click = { name = "Discard", within = { name = "Almost a day for one answer", role = "button" }, role = "button" }
+until = [{ query = "SELECT count(*) FROM highlight WHERE state = 'discarded'", is = "2" }]
+evidence = [{ check = "Q707.03" }]
+
+[[journey.step]]
+do = "Show the discarded ones"
+click = { name = "Discarded (2)", role = "hyperlink" }
+until = [{ shows = { name = "Almost a day for one answer", role = "button" } }]
+evidence = [{ check = "Q707.03", expect = [{ shows = { name = "Almost a day for one answer", role = "button" } }] }]
+
+[[journey.step]]
+do = "Keep it after all"
+click = { name = "Keep", within = { name = "Almost a day for one answer", role = "button" }, role = "button" }
+until = [{ query = "SELECT count(*) FROM highlight WHERE state = 'kept'", is = "4" }]
+evidence = [{ check = "Q707.03" }]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+until = [{ closed = true }]
+
+[[journey.step]]
+do = "Open it again"
+bardo = "open"
+until = [{ shows = { name = "Highlights", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Highlights"
+click = { name = "Highlights", role = "tabitem" }
+until = [{ shows = { name = "New source video…", role = "button" } }]
+
+[[journey.step]]
+do = "What was written stays"
+only_the_picture = "the card is scrolled into view"
+hover = { name = "Moving the code, one word at a time", role = "button" }
+evidence = [{ check = "Q707.03", expect = [{ shows = { name = "Moving the code, one word at a time", role = "button" } }] }]
+
+[[journey.step]]
+do = "And its opening line"
+click = { name = "Details", within = { name = "Moving the code, one word at a time", role = "button" }, role = "button" }
+until = [{ shows = { name = "Opening line", role = "edit" } }]
+evidence = [{ check = "Q707.03", expect = [{ field = { name = "Opening line", role = "edit" }, is = "One chip had failed" }] }]
+
+[[journey]]
+id = "find-again"
+about = "A second search leaves what was kept, marked, changed and discarded, and the suggestion nobody touched gives way."
+
+[[journey.step]]
+do = "Open Highlights"
+click = { name = "Highlights", role = "tabitem" }
+until = [{ shows = { name = "New source video…", role = "button" } }]
+
+[[journey.step]]
+do = "The one nobody touched"
+only_the_picture = "the list is scrolled into view"
+hover = { name = "When Voyager stopped making sense", role = "button" }
+
+[[journey.step]]
+do = "Open the search"
+click = { name = "Find again…", role = "button" }
+until = [{ shows = { starts = "Find highlights · about", role = "button" } }]
+
+[[journey.step]]
+do = "Find again"
+click = { starts = "Find highlights · about", role = "button" }
+within = 180
+until = [
+    { asked = "found-again" },
+    { query = "SELECT state FROM job WHERE kind = 'highlight_finding' ORDER BY rowid DESC LIMIT 1", is = "done" },
+    { hides = { name = "When Voyager stopped making sense", role = "button" } },
+]
+evidence = [{ check = "Q707.04", expect = [{ query = "SELECT group_concat(state || ' ' || n, ', ') FROM (SELECT state, count(*) AS n FROM highlight GROUP BY state ORDER BY state)", is = "discarded 1, kept 4, suggested 1" }] }]
+
+[[journey.step]]
+do = "The kept ones"
+only_the_picture = "the list is scrolled into view"
+wheel = { over = { name = "Find again…", role = "button" }, notches = -4 }
+evidence = [{ check = "Q707.04", expect = [{ shows = { name = "Almost a day for one answer", role = "button" } }, { shows = { name = "Moving the code, one word at a time", role = "button" } }, { hides = { name = "When Voyager stopped making sense", role = "button" } }] }]
+
+[[journey.step]]
+do = "The marked one"
+only_the_picture = "the list is scrolled into view"
+hover = { name = "And everybody in the room stood up", role = "button" }
+evidence = [{ check = "Q707.04" }]

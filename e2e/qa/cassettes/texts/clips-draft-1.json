@@ -1,0 +1,20 @@
+{
+ "findings": [
+  {
+   "clip": 1,
+   "kind": "changes_on_the_way",
+   "weight": "serious",
+   "what": "The rocket's nose changes shape near the end.",
+   "why": "The eye follows it, and it reads as a mistake.",
+   "mend": "Keep the nose the same from the first frame to the last."
+  },
+  {
+   "clip": 1,
+   "kind": "comes_and_goes",
+   "weight": "minor",
+   "what": "A light on the tower goes out halfway.",
+   "why": "Nothing turns it off.",
+   "mend": "Keep the light on through the whole shot."
+  }
+ ]
+}

@@ -1,0 +1,365 @@
+about = "Clips in every look (#297, #318, #494, #773, #792, #879, #968): the clip that opens, the scene's camera and model, a clip paid for already, the chat about a clip, and its notes."
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"], ["put", "clips-for-the-looks"]]
+
+[[journey]]
+id = "opens-on-the-first"
+about = "The first new clip is open as the place opens; in a narrow window the button over the scenes opens it."
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [{ shows = { name = "The probe that never came back", role = "text" } }]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Clips"
+click = { starts = "Clips", pt = "Clipes", role = "tabitem" }
+until = [{ chosen = { starts = "Clips", pt = "Clipes", role = "tabitem" } }]
+
+[[journey.step]]
+do = "The new clip, open"
+only_the_picture = "the pointer rests on the button"
+hover = { name = "Use new clip", role = "button" }
+not_in = ["narrow"]
+evidence = [{ check = "Q968.03", expect = [{ shows = { name = "Use new clip", role = "button" } }], look = true }]
+
+[[journey.step]]
+do = "The button over the scenes"
+only_the_picture = "the pointer rests on the button"
+hover = { starts = "Review scene", pt = "Revisar a cena", role = "button" }
+only_in = ["narrow"]
+evidence = [{ check = "Q879.31", look = true }]
+
+[[journey.step]]
+do = "Review it"
+click = { starts = "Review scene", pt = "Revisar a cena", role = "button" }
+until = [{ shows = { name = "Use new clip", role = "button" } }]
+only_in = ["narrow"]
+
+[[journey.step]]
+do = "The new clip in the panel"
+only_the_picture = "it is scrolled into view"
+hover = { name = "Use new clip", role = "button" }
+only_in = ["narrow"]
+evidence = [{ check = "Q879.31", expect = [{ shows = { name = "Use new clip", role = "button" } }], look = true }]
+
+[[journey]]
+id = "camera-and-model"
+about = "What the viewer learns, and the model that continues a clip."
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [{ shows = { name = "The probe that never came back", role = "text" } }]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Clips"
+click = { starts = "Clips", pt = "Clipes", role = "tabitem" }
+until = [{ chosen = { starts = "Clips", pt = "Clipes", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Pick scene 3"
+only_the_picture = "its panel opens"
+click = { starts = "3 ·", pt = "3 ·", role = "listitem" }
+
+[[journey.step]]
+do = "What the viewer learns"
+only_the_picture = "it comes into view"
+hover = { name = "The viewer learns", role = "group" }
+evidence = [{ check = "Q773.01", look = true }]
+
+[[journey.step]]
+do = "The model and its options"
+only_the_picture = "it comes into view"
+hover = { name = "Start from the previous scene", role = "checkbox" }
+evidence = [{ check = "S12.976", look = true }]
+
+[[journey.step]]
+do = "The models over them"
+only_the_picture = "they come into view"
+wheel = { over = { name = "Start from the previous scene", role = "checkbox" }, notches = 3 }
+evidence = [{ check = "S12.976", look = true }]
+
+[[journey.step]]
+do = "Start from the previous scene"
+click = { name = "Start from the previous scene", role = "checkbox" }
+until = [{ shows = { name = "and continue its clip", role = "checkbox" } }]
+evidence = [
+    { check = "Q494.01", expect = [{ shows = { name = "and continue its clip", role = "checkbox" } }], look = true },
+    { check = "S12.606", look = true },
+]
+
+[[journey]]
+id = "a-clip-paid-for"
+about = "The line on the scene, and the question for one clip and for some of several."
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [{ shows = { name = "The probe that never came back", role = "text" } }]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Clips"
+click = { starts = "Clips", pt = "Clipes", role = "tabitem" }
+until = [{ chosen = { starts = "Clips", pt = "Clipes", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Pick scene 1"
+only_the_picture = "its panel opens"
+click = { starts = "1 ·", pt = "1 ·", role = "listitem" }
+
+[[journey.step]]
+do = "The line on the scene"
+only_the_picture = "it comes into view"
+hover = { name = "Animate", role = "button" }
+evidence = [{ check = "Q297.09", look = true }]
+
+[[journey.step]]
+do = "Animate the scene"
+click = { name = "Animate", role = "button" }
+until = [{ shows = { name = "Fetch the paid clip", role = "button" } }]
+evidence = [{ check = "Q297.09", expect = [{ shows = { name = "Fetch the paid clip", role = "button" } }], look = true }]
+
+[[journey.step]]
+do = "Bring the other answers into view"
+only_the_picture = "the question is scrolled to its end"
+wheel = { over = { name = "Fetch the paid clip", role = "button" }, notches = -5 }
+only_in = ["terminal"]
+evidence = [{ check = "Q297.09", look = true }]
+
+[[journey.step]]
+do = "Leave it"
+click = { name = "Cancel", role = "button" }
+until = [{ hides = { name = "Fetch the paid clip", role = "button" } }]
+
+[[journey.step]]
+do = "Animate every scene"
+click = { starts = "Animate scenes without", pt = "Animar cenas sem", role = "button" }
+until = [{ shows = { starts = "Fetch 1, animate 1", pt = "Buscar 1", role = "button" } }]
+evidence = [{ check = "Q297.09", expect = [{ shows = { starts = "Fetch 1, animate 1", pt = "Buscar 1", role = "button" } }], look = true }]
+
+[[journey.step]]
+do = "Leave it"
+click = { name = "Cancel", role = "button" }
+until = [{ hides = { starts = "Fetch 1, animate 1", pt = "Buscar 1", role = "button" } }]
+
+[[journey]]
+id = "the-notes"
+about = "Seven notes on a clip, one of them dismissed, and a serious one on a clip to review."
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [{ shows = { name = "The probe that never came back", role = "text" } }]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Clips"
+click = { starts = "Clips", pt = "Clipes", role = "tabitem" }
+until = [{ chosen = { starts = "Clips", pt = "Clipes", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Pick scene 5"
+only_the_picture = "its panel opens"
+click = { starts = "5 ·", pt = "5 ·", role = "listitem" }
+
+[[journey.step]]
+do = "Open the minor ones"
+only_the_picture = "they unfold"
+click = { name = "5 minor notes", pt = "5 notas leves", role = "button" }
+evidence = [{ check = "Q792.09", look = true }]
+
+[[journey.step]]
+do = "Open the dismissed one"
+only_the_picture = "it unfolds"
+click = { name = "1 dismissed", role = "button" }
+evidence = [{ check = "Q792.09", look = true }]
+
+[[journey.step]]
+do = "Close the side panel"
+only_the_picture = "the scenes have the whole width"
+click = { name = "Close the details", pt = "Fechar os detalhes", role = "button" }
+only_in = ["narrow"]
+
+[[journey.step]]
+do = "Open the AI panel"
+only_the_picture = "the panel opens"
+click = { name = "AI", role = "button" }
+evidence = [{ check = "Q792.09", look = true }]
+
+[[journey]]
+id = "the-chat"
+about = "A clip with two ways to change it, and a scene with no clip to talk about."
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [{ shows = { name = "The probe that never came back", role = "text" } }]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Clips"
+click = { starts = "Clips", pt = "Clipes", role = "tabitem" }
+until = [{ chosen = { starts = "Clips", pt = "Clipes", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Pick scene 5"
+only_the_picture = "its panel opens"
+click = { starts = "5 ·", pt = "5 ·", role = "listitem" }
+
+[[journey.step]]
+do = "Open the chat"
+click = { name = "Adjust with AI", role = "button" }
+until = [{ chosen = { name = "Clip", role = "button" } }]
+evidence = [{ check = "S12.351", look = true }]
+
+[[journey.step]]
+do = "The first way"
+only_the_picture = "it comes into view"
+hover = { starts = "Apply", pt = "Aplicar", role = "button", nth = 1 }
+evidence = [{ check = "S12.351", look = true }]
+
+[[journey.step]]
+do = "The second"
+only_the_picture = "it comes into view"
+hover = { starts = "Apply", pt = "Aplicar", role = "button", nth = 2 }
+only_in = ["narrow"]
+evidence = [{ check = "S12.351", look = true }]
+
+[[journey.step]]
+do = "The third"
+only_the_picture = "it comes into view"
+hover = { starts = "Apply", pt = "Aplicar", role = "button", nth = 3 }
+only_in = ["narrow"]
+evidence = [{ check = "S12.351", look = true }, { check = "S12.340", look = true }]
+
+[[journey.step]]
+do = "The switch"
+only_the_picture = "it comes into view"
+hover = { name = "Clip", role = "button" }
+only_in = ["narrow"]
+evidence = [{ check = "S12.340", look = true }]
+
+[[journey.step]]
+do = "Go back to the clip in use"
+only_the_picture = "it is scrolled into view"
+hover = { name = "Use the still image", role = "button" }
+
+[[journey.step]]
+do = "Use its picture in place of the clip"
+click = { name = "Use the still image", role = "button" }
+until = [{ hides = { name = "Use the still image", role = "button" } }]
+
+[[journey.step]]
+do = "There is no clip to talk about"
+only_the_picture = "the field is scrolled into view"
+hover = { starts = "Send", pt = "Enviar", role = "button" }
+evidence = [{ check = "S12.325", look = true }]
+
+[[journey]]
+id = "the-motion-guide"
+about = "What a motion guide costs with another model checking it, and the change of a guide in the chat."
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [{ shows = { name = "The probe that never came back", role = "text" } }]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Clips"
+click = { starts = "Clips", pt = "Clipes", role = "tabitem" }
+until = [{ chosen = { starts = "Clips", pt = "Clipes", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Pick scene 4"
+only_the_picture = "its panel opens"
+click = { starts = "4 ·", pt = "4 ·", role = "listitem" }
+
+[[journey.step]]
+do = "Who checks the guide, and the prices"
+only_the_picture = "it comes into view"
+hover = { starts = "Make the guide again", pt = "Criar o guia de novo", role = "button" }
+
+[[journey.step]]
+do = "The line under the button"
+only_the_picture = "it comes into view"
+wheel = { over = { starts = "Make the guide again", pt = "Criar o guia de novo", role = "button" }, notches = -4 }
+not_in = ["narrow"]
+evidence = [{ check = "Q788.06", look = true }]
+
+[[journey.step]]
+do = "The line under the button"
+only_the_picture = "it comes into view"
+wheel = { over = { starts = "Make the guide again", pt = "Criar o guia de novo", role = "button" }, notches = -1 }
+only_in = ["narrow"]
+evidence = [{ check = "Q788.06", look = true }]
+
+[[journey.step]]
+do = "Open the chat"
+click = { name = "Adjust with AI", role = "button" }
+until = [{ chosen = { name = "Clip", role = "button" } }]
+
+[[journey.step]]
+do = "The change of the guide"
+only_the_picture = "it comes into view"
+hover = { starts = "Apply", pt = "Aplicar", role = "button", nth = 2 }
+evidence = [{ check = "Q788.06", look = true }]

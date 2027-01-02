@@ -1,0 +1,20 @@
+-- Six scenes, each with a clip, one of them stretched, and none checked.
+CREATE TEMP TABLE one AS SELECT * FROM scene WHERE position = 3;
+UPDATE one SET position = 5, start_ms = 21000, end_ms = 24000, text = 'heard it again.';
+INSERT INTO scene SELECT * FROM one;
+UPDATE scene SET end_ms = 21000, text = 'Decades later, one quiet morning, the antennas' WHERE position = 4;
+CREATE TEMP TABLE g1 AS SELECT * FROM generation WHERE id = (SELECT generation_id FROM scene_clip WHERE position = 1);
+UPDATE g1 SET id = 'a0000000-0000-4000-8000-000000000001';
+INSERT INTO generation SELECT * FROM g1;
+INSERT INTO scene_clip (plan_id, position, slot, file, seconds, source_image_id, generation_id, stretch_percent) SELECT s.plan_id, s.position, 'current', c.file, c.seconds, s.image_generation_id, 'a0000000-0000-4000-8000-000000000001', 0 FROM scene s, scene_clip c WHERE c.position = 1 AND s.position = 0;
+CREATE TEMP TABLE g2 AS SELECT * FROM generation WHERE id = (SELECT generation_id FROM scene_clip WHERE position = 1);
+UPDATE g2 SET id = 'a0000000-0000-4000-8000-000000000002';
+INSERT INTO generation SELECT * FROM g2;
+INSERT INTO scene_clip (plan_id, position, slot, file, seconds, source_image_id, generation_id, stretch_percent) SELECT s.plan_id, s.position, 'current', c.file, c.seconds, s.image_generation_id, 'a0000000-0000-4000-8000-000000000002', 0 FROM scene s, scene_clip c WHERE c.position = 1 AND s.position = 2;
+CREATE TEMP TABLE g3 AS SELECT * FROM generation WHERE id = (SELECT generation_id FROM scene_clip WHERE position = 1);
+UPDATE g3 SET id = 'a0000000-0000-4000-8000-000000000003';
+INSERT INTO generation SELECT * FROM g3;
+INSERT INTO scene_clip (plan_id, position, slot, file, seconds, source_image_id, generation_id, stretch_percent) SELECT s.plan_id, s.position, 'current', c.file, c.seconds, s.image_generation_id, 'a0000000-0000-4000-8000-000000000003', 0 FROM scene s, scene_clip c WHERE c.position = 1 AND s.position = 5;
+UPDATE scene_clip SET slot = 'current' WHERE position = 1;
+UPDATE scene_clip SET stretch_percent = 20 WHERE position = 0;
+DELETE FROM content_review WHERE kind = 'clips';

@@ -279,7 +279,8 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
 
     /// Where `target` is on the window, rolled into view when it may not be:
     /// the tree says that what is scrolled out of sight is on screen, and
-    /// where, under a header as much as past the window's edge.
+    /// where, under a header or a bar at the foot as much as past the window's
+    /// edge.
     Point Reach(Target target)
     {
         var node = One(target);
@@ -287,7 +288,7 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
         // The window itself: its borders are outside what Bardo draws.
         if (node.Depth == 0) return spot;
         var inside = new Rectangle(Point.Empty, Win.Client(window).Size);
-        var (top, bottom) = ((int)(230 * scale), inside.Height - (int)(90 * scale));
+        var (top, bottom) = ((int)(230 * scale), inside.Height - (int)(120 * scale));
         bool Clear() => spot.Y >= top && spot.Y < bottom;
         // The title bar never rolls, and a menu closes when it is left. What
         // rolled out of sight under the bar stands across its edges.
@@ -540,7 +541,7 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
     string? Take(Step step)
     {
         var lives = step.Bardo is not null || step.Harness is not null;
-        var acts = lives || step.Click is not null || step.DoubleClick is not null || step.RightClick is not null || step.Hover is not null
+        var acts = lives || step.Click is not null || step.DoubleClick is not null || step.RightClick is not null || step.ShiftClick is not null || step.Hover is not null
             || step.Drag is not null || step.Wheel is not null || step.Press is not null || step.Text is not null || step.Fill is not null
             || step.Places is not null || step.ChooseFile is not null || step.Resize is not null;
         // Before the conditions are read: `moved` counts from here.
@@ -637,6 +638,7 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
         if (step.Click is { } click) Hand.Click(Off(At(click)));
         else if (step.DoubleClick is { } twice) Hand.Click(At(twice), times: 2);
         else if (step.RightClick is { } right) Hand.Click(At(right), right: true);
+        else if (step.ShiftClick is { } shifted) Hand.ShiftClick(At(shifted));
         else if (step.Hover is { } hover)
         {
             Hand.Move(Off(At(hover)));

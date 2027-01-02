@@ -1,0 +1,145 @@
+about = "Scenes that Bardo draws itself (#471): the clip plays in the cut with its title on the word picked, and made again after its job was cancelled. Two source videos are read meanwhile, so that the job waits its turn."
+seed = "showcase"
+window = { width = 1700, height = 960 }
+prepare = [["save-keys"], ["add-source", "two-hours", "Space Archives", "", "Ana"], ["put", "scenes-to-compose"]]
+every_look = false
+cassettes = ["heard-club-held:1", "heard-hour-held:1"]
+
+[[journey]]
+id = "made-again"
+about = "The job that composes four scenes is cancelled, and *Compose now* makes them all."
+
+[[journey.step]]
+do = "Open Highlights"
+click = { name = "Highlights", role = "tabitem" }
+until = [{ shows = { name = "New source video…", role = "button" } }]
+
+[[journey.step]]
+do = "Pick the source"
+click = { name = "club-meeting-2026-11.mp4", role = "listitem" }
+until = [{ chosen = { name = "club-meeting-2026-11.mp4", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open its transcript"
+click = { name = "Transcript", role = "tabitem" }
+until = [{ chosen = { name = "Transcript", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Read one source"
+click = { starts = "Read the video", role = "button" }
+within = 120
+until = [{ asked = "heard-club-held" }]
+
+[[journey.step]]
+do = "Pick the source"
+click = { name = "two-hours.mp4", role = "listitem" }
+until = [{ chosen = { name = "two-hours.mp4", role = "listitem" } }]
+
+[[journey.step]]
+do = "Read another"
+click = { starts = "Read the video", role = "button" }
+within = 120
+until = [{ asked = "heard-hour-held" }]
+
+[[journey.step]]
+do = "Go to the Overview"
+click = { name = "Overview", role = "tabitem" }
+until = [{ shows = { name = "The probe that never came back", role = "button" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The probe that never came back", role = "button" }
+until = [{ shows = { starts = "Scenes", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes", role = "tabitem" }
+until = [{ shows = { starts = "Compose now", role = "button" } }]
+
+[[journey.step]]
+do = "Open Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ shows = { name = "Tour this panel", role = "button" } }]
+
+[[journey.step]]
+do = "Compose them"
+click = { starts = "Compose now", role = "button" }
+until = [
+    { query = "SELECT count(*) FROM job WHERE kind = 'scene_images'", is = "2" },
+    { shows = { name = "Cancel", nth = 3, role = "button" } },
+]
+
+[[journey.step]]
+do = "Cancel it"
+click = { name = "Cancel", nth = 3, role = "button" }
+until = [{ query = "SELECT state FROM job WHERE kind = 'scene_images' ORDER BY rowid DESC LIMIT 1", is = "cancelled" }]
+evidence = [{ check = "S12.741" }]
+
+[[journey.step]]
+do = "It can be asked for again"
+within = 60
+until = [{ shows = { starts = "Compose now", role = "button" } }]
+evidence = [{ check = "S12.741", expect = [{ shows = { starts = "Compose now", role = "button" } }] }]
+
+[[journey.step]]
+do = "Compose what is left"
+click = { starts = "Compose now", role = "button" }
+within = 270
+until = [
+    { query = "SELECT count(*) FROM scene WHERE kind = 'composed' AND composed_file IS NULL", is = "0" },
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running') AND kind = 'scene_images'", is = "0" },
+]
+evidence = [{ check = "S12.741", expect = [{ hides = { starts = "Compose now", role = "button" } }] }]
+
+[[journey.step]]
+do = "The scenes that were made"
+only_the_picture = "the scenes are at rest"
+hover = { name = "Tour this stage", role = "button" }
+evidence = [{ check = "S12.741" }]
+
+[[journey]]
+id = "played"
+about = "The composed clip plays in the cut, and its title enters on the word picked."
+
+[[journey.step]]
+do = "Go somewhere else first"
+click = { name = "Guide", role = "tabitem" }
+until = [{ chosen = { name = "Guide", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Go to the Overview"
+click = { name = "Overview", role = "tabitem" }
+until = [{ shows = { name = "Open video", role = "button" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "Open video", role = "button" }
+until = [{ shows = { starts = "Scenes", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit", role = "tabitem" }
+within = 120
+until = [{ shows = { name = "Scene 5", role = "listitem" } }]
+
+[[journey.step]]
+do = "Its light copies"
+within = 360
+until = [{ hides = { starts = "Light copies ", role = "button" } }]
+
+[[journey.step]]
+do = "Put the line on the composed scene"
+click = { name = "Scene 5", role = "listitem", at = [0.1, 0.5] }
+until = [{ chosen = { name = "Scene 5", role = "listitem" } }]
+
+[[journey.step]]
+do = "Play from there: its title is set to come in on “antennas”"
+only_the_picture = "the preview plays"
+press = "space"
+evidence = [{ check = "S12.741", video = true }]
+
+[[journey.step]]
+do = "Stop"
+only_the_picture = "the preview stops"
+press = "space"
+evidence = [{ check = "S12.741" }]

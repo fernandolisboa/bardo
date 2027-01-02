@@ -1,0 +1,270 @@
+about = "The source videos of Highlights (#705): the form, what a link fills in, and what each network is asked. Every answer is a recording."
+seed = "showcase"
+window = { width = 1260, height = 780 }
+every_look = false
+cassettes = ["oembed-youtube:2", "oembed-youtube-private:1", "oembed-youtube-gone:1", "oembed-vimeo:2", "oembed-x:1", "oembed-tiktok:1"]
+
+[[journey]]
+id = "each-network"
+about = "Pastes a link of each network, of another site and of an address that only looks right."
+
+[[journey.step]]
+do = "Open Highlights"
+click = { name = "Highlights", role = "tabitem" }
+until = [{ shows = { name = "New source video…", role = "button" } }]
+evidence = [{ check = "Q705.01", expect = [{ shows = { name = "New source video…", role = "button" } }] }]
+
+[[journey.step]]
+do = "Start a new source"
+click = { name = "New source video…", role = "button" }
+until = [{ shows = { name = "Add the source", role = "button" } }]
+
+[[journey.step]]
+do = "The form"
+only_the_picture = "the form is open"
+hover = { name = "Choose the file…", role = "button" }
+evidence = [
+    { check = "Q705.01", expect = [{ shows = { name = "Link to the original (optional)", role = "edit" } }] },
+    { check = "Q705.03", expect = [{ shows = { name = "Link to the original (optional)", role = "edit" } }] },
+    { check = "Q705.05", expect = [{ asked = "oembed-youtube", times = 0 }, { asked = "oembed-youtube-private", times = 0 }, { asked = "oembed-youtube-gone", times = 0 }, { asked = "oembed-vimeo", times = 0 }, { asked = "oembed-x", times = 0 }, { asked = "oembed-tiktok", times = 0 }] },
+]
+
+[[journey.step]]
+do = "Paste a YouTube link"
+fill = { field = { name = "Link to the original (optional)", role = "edit" }, text = "https://www.youtube.com/watch?v=jNQXAC9IVRw" }
+until = [{ asked = "oembed-youtube" }]
+
+[[journey.step]]
+do = "What it filled in"
+only_the_picture = "the pointer leaves the field"
+hover = { name = "Add the source", role = "button" }
+evidence = [
+    { check = "Q705.04" },
+    { check = "Q705.05", expect = [{ asked = "oembed-youtube", times = 1 }, { asked = "oembed-youtube-private", times = 0 }, { asked = "oembed-youtube-gone", times = 0 }, { asked = "oembed-vimeo", times = 0 }, { asked = "oembed-x", times = 0 }, { asked = "oembed-tiktok", times = 0 }] },
+]
+
+[[journey.step]]
+do = "Paste a Vimeo link"
+fill = { field = { name = "Link to the original (optional)", role = "edit" }, text = "https://vimeo.com/76979871" }
+until = [{ asked = "oembed-vimeo" }]
+
+[[journey.step]]
+do = "What it filled in"
+only_the_picture = "the pointer leaves the field"
+hover = { name = "Add the source", role = "button" }
+evidence = [
+    { check = "Q705.04" },
+    { check = "Q705.05", expect = [{ asked = "oembed-vimeo", times = 1 }, { asked = "oembed-youtube", times = 1 }] },
+]
+
+[[journey.step]]
+do = "Paste a link of X"
+fill = { field = { name = "Link to the original (optional)", role = "edit" }, text = "https://x.com/Interior/status/507185938620219395" }
+until = [{ asked = "oembed-x" }]
+
+[[journey.step]]
+do = "What it filled in"
+only_the_picture = "the pointer leaves the field"
+hover = { name = "Add the source", role = "button" }
+evidence = [{ check = "Q705.04", expect = [{ asked = "oembed-x", times = 1 }] }]
+
+[[journey.step]]
+do = "Paste a TikTok link"
+fill = { field = { name = "Link to the original (optional)", role = "edit" }, text = "https://www.tiktok.com/@scout2015/video/7106594312292453675" }
+until = [{ asked = "oembed-tiktok" }]
+
+[[journey.step]]
+do = "What it filled in"
+only_the_picture = "the pointer leaves the field"
+hover = { name = "Add the source", role = "button" }
+evidence = [{ check = "Q705.04", expect = [{ asked = "oembed-tiktok", times = 1 }] }]
+
+[[journey.step]]
+do = "Paste a link of another site"
+only_the_picture = "no network is asked"
+fill = { field = { name = "Link to the original (optional)", role = "edit" }, text = "https://www.dailymotion.com/video/x8abcde" }
+
+[[journey.step]]
+do = "What it filled in"
+only_the_picture = "the pointer leaves the field"
+hover = { name = "Add the source", role = "button" }
+evidence = [
+    { check = "Q705.04", expect = [{ asked = "oembed-youtube", times = 1 }, { asked = "oembed-youtube-private", times = 0 }, { asked = "oembed-youtube-gone", times = 0 }, { asked = "oembed-vimeo", times = 1 }, { asked = "oembed-x", times = 1 }, { asked = "oembed-tiktok", times = 1 }] },
+    { check = "Q705.05", expect = [{ asked = "oembed-youtube", times = 1 }, { asked = "oembed-youtube-private", times = 0 }, { asked = "oembed-youtube-gone", times = 0 }, { asked = "oembed-vimeo", times = 1 }, { asked = "oembed-x", times = 1 }, { asked = "oembed-tiktok", times = 1 }] },
+]
+
+[[journey.step]]
+do = "Paste an address that only looks like YouTube's"
+only_the_picture = "no network is asked"
+fill = { field = { name = "Link to the original (optional)", role = "edit" }, text = "https://youtube.com.videos.example/watch?v=jNQXAC9IVRw" }
+
+[[journey.step]]
+do = "What it filled in"
+only_the_picture = "the pointer leaves the field"
+hover = { name = "Add the source", role = "button" }
+evidence = [
+    { check = "Q705.04", expect = [{ asked = "oembed-youtube", times = 1 }] },
+    { check = "Q705.05", expect = [{ asked = "oembed-youtube", times = 1 }] },
+]
+
+[[journey]]
+id = "typed-and-cleared"
+about = "What the user types or clears is not written over by a link, and stays after saving and opening again."
+
+[[journey.step]]
+do = "Open Highlights"
+click = { name = "Highlights", role = "tabitem" }
+until = [{ shows = { name = "New source video…", role = "button" } }]
+
+[[journey.step]]
+do = "Start a new source"
+click = { name = "New source video…", role = "button" }
+until = [{ shows = { name = "Add the source", role = "button" } }]
+
+[[journey.step]]
+do = "Type the author"
+only_the_picture = "a field's text is not read on every system"
+fill = { field = { name = "Author", role = "edit" }, text = "The Zoo Club" }
+
+[[journey.step]]
+do = "Paste a YouTube link"
+fill = { field = { name = "Link to the original (optional)", role = "edit" }, text = "https://www.youtube.com/watch?v=jNQXAC9IVRw" }
+until = [{ asked = "oembed-youtube" }]
+
+[[journey.step]]
+do = "Where each field comes from"
+only_the_picture = "the pointer leaves the field"
+hover = { name = "Add the source", role = "button" }
+evidence = [{ check = "Q705.06", expect = [{ field = { name = "Author", role = "edit" }, is = "The Zoo Club" }, { field = { name = "Title", role = "edit" }, is = "Me at the zoo" }] }]
+
+[[journey.step]]
+do = "Clear the title"
+only_the_picture = "a field's text is not read on every system"
+fill = { field = { name = "Title", role = "edit" }, text = "" }
+evidence = [{ check = "Q705.06" }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Add the source", role = "button" }
+until = [{ shows = { name = "https://www.youtube.com/watch?v=jNQXAC9IVRw", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick another source"
+click = { name = "club-meeting-2026-11.mp4", role = "listitem" }
+until = [{ chosen = { name = "club-meeting-2026-11.mp4", role = "listitem" } }]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+until = [{ closed = true }]
+
+[[journey.step]]
+do = "Open it again"
+bardo = "open"
+until = [{ shows = { name = "Highlights", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Highlights"
+click = { name = "Highlights", role = "tabitem" }
+until = [{ shows = { name = "https://www.youtube.com/watch?v=jNQXAC9IVRw", role = "listitem" } }]
+
+[[journey.step]]
+do = "What was typed and cleared"
+only_the_picture = "the source is open"
+hover = { name = "Save", role = "button" }
+evidence = [
+    { check = "Q705.06", expect = [{ field = { name = "Author", role = "edit" }, is = "The Zoo Club" }, { field = { name = "Title", role = "edit" }, is = "" }] },
+    { check = "Q705.05", expect = [{ asked = "oembed-youtube", times = 1 }] },
+]
+
+[[journey.step]]
+do = "Give it another link"
+fill = { field = { name = "Link to the original (optional)", role = "edit" }, text = "https://vimeo.com/76979871" }
+until = [{ asked = "oembed-vimeo" }]
+
+[[journey.step]]
+do = "What the other link filled in"
+only_the_picture = "the pointer leaves the field"
+hover = { name = "Save", role = "button" }
+evidence = [{ check = "Q705.06", expect = [{ field = { name = "Author", role = "edit" }, is = "The Zoo Club" }, { field = { name = "Title", role = "edit" }, is = "The New Vimeo Player (You Know, For Videos)" }] }]
+
+[[journey]]
+id = "nobody-answers"
+about = "A private video, and no connection: the fields are typed and the source is added all the same."
+
+[[journey.step]]
+do = "Open Highlights"
+click = { name = "Highlights", role = "tabitem" }
+until = [{ shows = { name = "New source video…", role = "button" } }]
+
+[[journey.step]]
+do = "Start a new source"
+click = { name = "New source video…", role = "button" }
+until = [{ shows = { name = "Add the source", role = "button" } }]
+
+[[journey.step]]
+do = "Paste a private video's link"
+fill = { field = { name = "Link to the original (optional)", role = "edit" }, text = "https://www.youtube.com/watch?v=aqz-KE-bpKQ" }
+until = [{ asked = "oembed-youtube-private" }]
+
+[[journey.step]]
+do = "What it filled in"
+only_the_picture = "the pointer leaves the field"
+hover = { name = "Add the source", role = "button" }
+evidence = [{ check = "Q705.04", expect = [{ asked = "oembed-youtube-private", times = 1 }] }]
+
+[[journey.step]]
+do = "Paste another with no connection"
+fill = { field = { name = "Link to the original (optional)", role = "edit" }, text = "https://www.youtube.com/watch?v=dQw4w9WgXcQ" }
+until = [{ asked = "oembed-youtube-gone" }]
+
+[[journey.step]]
+do = "What it filled in"
+only_the_picture = "the pointer leaves the field"
+hover = { name = "Add the source", role = "button" }
+evidence = [{ check = "Q705.04", expect = [{ asked = "oembed-youtube-gone", times = 1 }] }]
+
+[[journey.step]]
+do = "Type the author"
+only_the_picture = "a field's text is not read on every system"
+fill = { field = { name = "Author", role = "edit" }, text = "Blender Foundation" }
+
+[[journey.step]]
+do = "Type the title"
+only_the_picture = "a field's text is not read on every system"
+fill = { field = { name = "Title", role = "edit" }, text = "Big Buck Bunny" }
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Add the source", role = "button" }
+until = [{ shows = { name = "Big Buck Bunny", role = "listitem" } }]
+evidence = [{ check = "Q705.04", expect = [{ shows = { name = "Big Buck Bunny", role = "listitem" } }] }]
+
+[[journey]]
+id = "under-no-project"
+about = "Under No project the form has no channel."
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Close the project"
+click = { name = "No project", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open Highlights"
+click = { name = "Highlights", role = "tabitem" }
+until = [{ shows = { name = "New source video…", role = "button" } }]
+evidence = [
+    { check = "Q705.01", expect = [{ shows = { name = "New source video…", role = "button" } }] },
+    { check = "Q705.11", expect = [{ shows = { name = "New source video…", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "The form"
+only_the_picture = "the pointer is on the form"
+hover = { name = "Add the source", role = "button" }
+evidence = [{ check = "Q705.01" }]

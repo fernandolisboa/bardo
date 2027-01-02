@@ -1932,11 +1932,9 @@ impl HighlightsScreen {
             bardo.text_with(
                 Text::HighlightMakeUnread,
                 &[
-                    // Rounded up: a fraction of a second is no 0:00.
-                    (
-                        "length",
-                        &bardo.clock(plan.unread.as_millis().div_ceil(1000) as u64),
-                    ),
+                    // Cut to the second as the card's own length is, and a
+                    // fraction of one is no 0:00.
+                    ("length", &bardo.clock(plan.unread.as_secs().max(1))),
                     ("provider", &provider),
                 ],
             )

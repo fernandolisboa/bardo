@@ -1,0 +1,269 @@
+about = "A source video by the keyboard, removed, and with Bardo closed while a network is asked (#705, #931). Every answer is a recording."
+seed = "showcase"
+window = { width = 1260, height = 780 }
+every_look = false
+cassettes = ["oembed-youtube-slow:3"]
+
+[[journey]]
+id = "closed-while-asked"
+about = "Bardo is closed while YouTube is asked who made the video: nothing half made is listed, and a source saved before the answer is there."
+
+[[journey.step]]
+do = "Open Highlights"
+click = { name = "Highlights", role = "tabitem" }
+until = [{ shows = { name = "New source video…", role = "button" } }]
+
+[[journey.step]]
+do = "Start a new source"
+click = { name = "New source video…", role = "button" }
+until = [{ shows = { name = "Link to the original (optional)", role = "edit" } }]
+
+[[journey.step]]
+do = "Paste a link"
+fill = { field = { name = "Link to the original (optional)", role = "edit" }, text = "https://www.youtube.com/watch?v=jNQXAC9IVRw" }
+until = [{ asked = "oembed-youtube-slow" }]
+evidence = [{ check = "Q705.10", expect = [{ query = "SELECT count(*) FROM source_video", is = "3" }] }]
+
+[[journey.step]]
+do = "The power goes"
+bardo = "kill"
+until = [{ closed = true }]
+
+[[journey.step]]
+do = "Open it again"
+bardo = "open"
+until = [{ shows = { name = "Highlights", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Highlights"
+click = { name = "Highlights", role = "tabitem" }
+until = [{ shows = { name = "New source video…", role = "button" } }]
+evidence = [{ check = "Q705.10", expect = [{ query = "SELECT count(*) FROM source_video", is = "3" }] }]
+
+[[journey]]
+id = "saved-before-the-answer"
+about = "The source is saved while the network is still asked, and Bardo closed."
+
+[[journey.step]]
+do = "Open Highlights"
+click = { name = "Highlights", role = "tabitem" }
+until = [{ shows = { name = "New source video…", role = "button" } }]
+
+[[journey.step]]
+do = "Start a new source"
+click = { name = "New source video…", role = "button" }
+until = [{ shows = { name = "Link to the original (optional)", role = "edit" } }]
+
+[[journey.step]]
+do = "Paste a link"
+fill = { field = { name = "Link to the original (optional)", role = "edit" }, text = "https://www.youtube.com/watch?v=jNQXAC9IVRw" }
+until = [{ asked = "oembed-youtube-slow" }]
+
+[[journey.step]]
+do = "Save it at once"
+click = { name = "Add the source", role = "button" }
+until = [{ query = "SELECT count(*) FROM source_video", is = "4" }]
+evidence = [{ check = "Q705.10" }]
+
+[[journey.step]]
+do = "The power goes"
+bardo = "kill"
+until = [{ closed = true }]
+
+[[journey.step]]
+do = "Open it again"
+bardo = "open"
+until = [{ shows = { name = "Highlights", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Highlights"
+click = { name = "Highlights", role = "tabitem" }
+until = [{ shows = { name = "https://www.youtube.com/watch?v=jNQXAC9IVRw", role = "listitem" } }]
+evidence = [{ check = "Q705.10", expect = [{ query = "SELECT link FROM source_video ORDER BY rowid DESC LIMIT 1", is = "https://www.youtube.com/watch?v=jNQXAC9IVRw" }] }]
+
+[[journey]]
+id = "by-tab"
+about = "Tab goes through the fields of Details, and Shift+Tab comes back."
+
+[[journey.step]]
+do = "Open Highlights"
+click = { name = "Highlights", role = "tabitem" }
+until = [{ shows = { name = "New source video…", role = "button" } }]
+
+[[journey.step]]
+do = "Pick the source"
+click = { name = "What we still hear from Voyager, with the people who listen", role = "listitem" }
+until = [{ chosen = { name = "What we still hear from Voyager, with the people who listen", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open its tab"
+click = { name = "Details", role = "tabitem" }
+until = [{ chosen = { name = "Details", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Into the link"
+only_the_picture = "the field takes the keyboard"
+click = { name = "Link to the original (optional)", role = "edit" }
+evidence = [{ check = "Q931.02" }]
+
+[[journey.step]]
+do = "Tab to the guide's link"
+only_the_picture = "the keyboard moves to the next field"
+press = "tab"
+evidence = [{ check = "Q931.02" }]
+
+[[journey.step]]
+do = "Tab to Channel"
+only_the_picture = "the keyboard moves to the next field"
+press = "tab"
+evidence = [{ check = "Q931.02" }]
+
+[[journey.step]]
+do = "Tab to the channel's guide link"
+only_the_picture = "the keyboard moves to the next field"
+press = "tab"
+evidence = [{ check = "Q931.02" }]
+
+[[journey.step]]
+do = "Tab to Author"
+only_the_picture = "the keyboard moves to the next field"
+press = "tab"
+evidence = [{ check = "Q931.02" }]
+
+[[journey.step]]
+do = "Tab to Title"
+only_the_picture = "the keyboard moves to the next field"
+press = "tab"
+evidence = [{ check = "Q931.02" }]
+
+[[journey.step]]
+do = "Tab to Address"
+only_the_picture = "the keyboard moves to the next field"
+press = "tab"
+evidence = [{ check = "Q931.02" }]
+
+[[journey.step]]
+do = "Tab to Read from"
+only_the_picture = "the keyboard moves to the next field"
+press = "tab"
+evidence = [{ check = "Q931.02" }]
+
+[[journey.step]]
+do = "Tab to the guide's link of the part"
+only_the_picture = "the keyboard moves to the next field"
+press = "tab"
+evidence = [{ check = "Q931.02" }]
+
+[[journey.step]]
+do = "Tab to Read until"
+only_the_picture = "the keyboard moves to the next field"
+press = "tab"
+evidence = [{ check = "Q931.02" }]
+
+[[journey.step]]
+do = "Tab to Save"
+only_the_picture = "the keyboard moves to the next field"
+press = "tab"
+evidence = [{ check = "Q931.02" }]
+
+[[journey.step]]
+do = "Back to Read until"
+only_the_picture = "the keyboard moves to the field before"
+press = "shift+tab"
+evidence = [{ check = "Q931.02" }]
+
+[[journey.step]]
+do = "Back to the guide's link of the part"
+only_the_picture = "the keyboard moves to the field before"
+press = "shift+tab"
+evidence = [{ check = "Q931.02" }]
+
+[[journey.step]]
+do = "Back to Read from"
+only_the_picture = "the keyboard moves to the field before"
+press = "shift+tab"
+evidence = [{ check = "Q931.02" }]
+
+[[journey.step]]
+do = "Back to Address"
+only_the_picture = "the keyboard moves to the field before"
+press = "shift+tab"
+evidence = [{ check = "Q931.02" }]
+
+[[journey.step]]
+do = "Back to Title"
+only_the_picture = "the keyboard moves to the field before"
+press = "shift+tab"
+evidence = [{ check = "Q931.02" }]
+
+[[journey.step]]
+do = "Back to Author"
+only_the_picture = "the keyboard moves to the field before"
+press = "shift+tab"
+evidence = [{ check = "Q931.02" }]
+
+[[journey.step]]
+do = "Back to Channel"
+only_the_picture = "the keyboard moves to the field before"
+press = "shift+tab"
+evidence = [{ check = "Q931.02" }]
+
+[[journey.step]]
+do = "Back to the link"
+only_the_picture = "the keyboard moves to the field before"
+press = "shift+tab"
+evidence = [{ check = "Q931.02" }]
+
+[[journey]]
+id = "removed"
+about = "A source whose file is gone is removed after a question."
+
+[[journey.step]]
+do = "Open Highlights"
+click = { name = "Highlights", role = "tabitem" }
+until = [{ shows = { name = "New source video…", role = "button" } }]
+
+[[journey.step]]
+do = "Pick the source with no file"
+click = { name = "An hour with a telescope maker", role = "listitem" }
+until = [{ chosen = { name = "An hour with a telescope maker", role = "listitem" } }]
+evidence = [{ check = "Q705.07" }]
+
+[[journey.step]]
+do = "Open its menu"
+only_the_picture = "the menu opens"
+click = { name = "Item actions", role = "button" }
+
+[[journey.step]]
+do = "Remove"
+click = { name = "Remove…", role = "menuitem" }
+until = [{ shows = { name = "Remove", role = "button" } }]
+evidence = [{ check = "Q705.07", expect = [{ shows = { name = "Remove", role = "button" } }] }]
+
+[[journey.step]]
+do = "Yes"
+click = { name = "Remove", role = "button" }
+until = [{ hides = { name = "An hour with a telescope maker", role = "listitem" } }]
+evidence = [{ check = "Q705.07", expect = [{ hides = { name = "An hour with a telescope maker", role = "listitem" } }] }]
+
+[[journey.step]]
+do = "Pick the source"
+click = { name = "club-meeting-2026-11.mp4", role = "listitem" }
+until = [{ chosen = { name = "club-meeting-2026-11.mp4", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open its menu"
+only_the_picture = "the menu opens"
+click = { name = "Item actions", role = "button" }
+
+[[journey.step]]
+do = "Remove"
+click = { name = "Remove…", role = "menuitem" }
+until = [{ shows = { name = "Remove", role = "button" } }]
+evidence = [{ check = "Q705.07" }]
+
+[[journey.step]]
+do = "Yes"
+click = { name = "Remove", role = "button" }
+until = [{ hides = { name = "club-meeting-2026-11.mp4", role = "listitem" } }]
+evidence = [{ check = "Q705.07", expect = [{ hides = { name = "club-meeting-2026-11.mp4", role = "listitem" } }] }]

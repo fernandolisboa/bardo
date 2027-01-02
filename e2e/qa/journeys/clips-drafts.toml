@@ -1,0 +1,280 @@
+about = "Drafts first (#604): a cheap draft, its final, a draft too old, one paid for already and one that cannot be edited. Every answer is a recording."
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"], ["put", "no-caps", "clip-drafts", "scenes-table"]]
+every_look = false
+cassettes = ["claude-clip-chat-look:1", "byteplus-clip-draft-held:1", "byteplus-clip-final-second:1"]
+
+[[journey]]
+id = "a-draft-and-its-final"
+about = "A draft whose job was cancelled is fetched as a draft, used and finished by its own model."
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The probe that never came back", role = "button" }
+until = [{ shows = { starts = "Clips", pt = "Clipes", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Clips"
+click = { starts = "Clips", pt = "Clipes", role = "tabitem" }
+until = [{ shows = { starts = "1 ·", pt = "1 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick scene 3"
+click = { starts = "3 ·", pt = "3 ·", role = "listitem" }
+until = [{ chosen = { starts = "3 ·", pt = "3 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick scene 1"
+click = { starts = "1 ·", pt = "1 ·", role = "listitem" }
+until = [{ chosen = { starts = "1 ·", pt = "1 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "The prices of both ways"
+only_the_picture = "the buttons are scrolled into view"
+hover = { name = "About: Drafts and finals", role = "button" }
+evidence = [{ check = "Q730.03", expect = [{ shows = { starts = "Animate as a draft", role = "button" } }] }]
+
+[[journey.step]]
+do = "Animate it as a draft"
+click = { starts = "Animate as a draft", role = "button" }
+until = [{ asked = "byteplus-clip-draft-held" }]
+
+[[journey.step]]
+do = "Open Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ shows = { name = "Tour this panel", role = "button" } }]
+
+[[journey.step]]
+do = "Cancel the job"
+click = { name = "Cancel", role = "button" }
+until = [{ shows = { name = "Cancel the job", role = "button" } }]
+
+[[journey.step]]
+do = "Yes, cancel it"
+click = { name = "Cancel the job", role = "button" }
+within = 75
+until = [{ query = "SELECT state FROM job WHERE kind = 'scene_clips' ORDER BY rowid DESC LIMIT 1", is = "cancelled" }]
+
+[[journey.step]]
+do = "Close Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ hides = { name = "Tour this panel", role = "button" } }]
+
+[[journey.step]]
+do = "What the scene says"
+only_the_picture = "the buttons are scrolled into view"
+hover = { name = "Animate as a draft", role = "button" }
+evidence = [{ check = "Q297.08", expect = [{ shows = { starts = "Full resolution instead · about", role = "button" } }] }]
+
+[[journey.step]]
+do = "Animate it as a draft again"
+click = { name = "Animate as a draft", role = "button" }
+until = [{ shows = { name = "Fetch the paid clip", role = "button" } }]
+evidence = [{ check = "Q297.08" }]
+
+[[journey.step]]
+do = "Fetch the draft"
+click = { name = "Fetch the paid clip", role = "button" }
+within = 180
+until = [{ shows = { name = "Use new clip", role = "button" } }]
+evidence = [{ check = "Q297.08", expect = [{ query = "SELECT group_concat(purpose || ' ' || amount_micros) FROM (SELECT purpose, amount_micros FROM cost_record WHERE provider = 'byteplus' ORDER BY at)", is = "clip_draft 719600" }, { asked = "byteplus-clip-draft-held", times = 1 }] }]
+
+[[journey.step]]
+do = "The draft waits"
+only_the_picture = "the new clip is scrolled into view"
+hover = { name = "Use new clip", role = "button" }
+evidence = [
+    { check = "S12.946", expect = [{ asked = "byteplus-clip-draft-held", times = 1 }] },
+    { check = "Q730.03", expect = [{ asked = "byteplus-clip-draft-held", times = 1 }] },
+]
+
+[[journey.step]]
+do = "Use it"
+click = { name = "Use new clip", role = "button" }
+until = [{ shows = { starts = "Make the final", role = "button" } }]
+
+[[journey.step]]
+do = "The draft in place"
+only_the_picture = "the clip's row is scrolled into view"
+hover = { starts = "Make the final", role = "button" }
+evidence = [
+    { check = "S12.946", expect = [{ shows = { starts = "Make the final", role = "button" } }, { query = "SELECT group_concat(purpose || ' ' || amount_micros) FROM (SELECT purpose, amount_micros FROM cost_record WHERE provider = 'byteplus' ORDER BY at)", is = "clip_draft 719600" }] },
+    { check = "S12.947", expect = [{ shows = { starts = "Make the final", role = "button" } }, { query = "SELECT group_concat(purpose || ' ' || amount_micros) FROM (SELECT purpose, amount_micros FROM cost_record WHERE provider = 'byteplus' ORDER BY at)", is = "clip_draft 719600" }] },
+    { check = "Q730.03", expect = [{ shows = { starts = "Make the final", role = "button" } }, { query = "SELECT group_concat(purpose || ' ' || amount_micros) FROM (SELECT purpose, amount_micros FROM cost_record WHERE provider = 'byteplus' ORDER BY at)", is = "clip_draft 719600" }] },
+]
+
+[[journey.step]]
+do = "Ask for a change to the clip"
+click = { name = "Adjust with AI", role = "button" }
+until = [{ shows = { starts = "Send", role = "button" } }]
+
+[[journey.step]]
+do = "Write what should change"
+only_the_picture = "a field's text is not read on every system"
+fill = { field = { name = "e.g. slower camera, she turns to the window", role = "edit" }, text = "Slow the camera down" }
+
+[[journey.step]]
+do = "Send it"
+click = { starts = "Send", role = "button" }
+within = 60
+until = [{ shows = { starts = "Apply", nth = 2, role = "button" } }]
+
+[[journey.step]]
+do = "What the chat offers for a draft, with drafts first on"
+only_the_picture = "the answer is scrolled into view"
+hover = { starts = "Apply", nth = 2, role = "button" }
+evidence = [{ check = "N03.03", expect = [{ asked = "claude-clip-chat-look", times = 1 }, { shows = { starts = "Apply", nth = 2, role = "button" } }, { shows = { starts = "Make the final", role = "button" } }] }]
+
+[[journey.step]]
+do = "Leave the chat"
+click = { name = "Back to the scene", role = "button" }
+until = [{ hides = { starts = "Send", role = "button" } }]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit", role = "tabitem" }
+within = 120
+until = [{ shows = { name = "Videos", role = "button" } }]
+
+[[journey.step]]
+do = "Its light copies"
+within = 270
+until = [{ hides = { starts = "Light copies ", role = "button" } }]
+
+[[journey.step]]
+do = "Play from the start"
+only_the_picture = "the preview plays"
+press = "space"
+evidence = [{ check = "S12.946", video = true }]
+
+[[journey.step]]
+do = "Stop"
+only_the_picture = "the preview stops"
+press = "space"
+
+[[journey.step]]
+do = "Go back to the video"
+click = { name = "Videos", role = "button" }
+until = [{ shows = { starts = "Make the final", role = "button" } }]
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem" }
+until = [{ shows = { name = "BytePlus ModelArk", role = "group" } }]
+evidence = [{ check = "S12.946", expect = [{ query = "SELECT group_concat(purpose || ' ' || amount_micros) FROM (SELECT purpose, amount_micros FROM cost_record WHERE provider = 'byteplus' ORDER BY at)", is = "clip_draft 719600" }] }]
+
+[[journey.step]]
+do = "What BytePlus was paid for"
+only_the_picture = "its lines open"
+click = { name = "BytePlus ModelArk", role = "group" }
+evidence = [{ check = "S12.946", expect = [{ query = "SELECT group_concat(purpose || ' ' || amount_micros) FROM (SELECT purpose, amount_micros FROM cost_record WHERE provider = 'byteplus' ORDER BY at)", is = "clip_draft 719600" }] }]
+
+[[journey.step]]
+do = "Go back to the video"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { starts = "Make the final", role = "button" } }]
+
+[[journey.step]]
+do = "Make the final"
+click = { starts = "Make the final", role = "button" }
+within = 120
+until = [{ shows = { name = "Use new clip", role = "button" } }]
+
+[[journey.step]]
+do = "The final waits: its recording answers only a request that names the draft"
+only_the_picture = "the new clip is scrolled into view"
+hover = { name = "Use new clip", role = "button" }
+evidence = [
+    { check = "S12.947", expect = [{ asked = "byteplus-clip-final-second", times = 1 }] },
+    { check = "S7.382", expect = [{ asked = "byteplus-clip-final-second", times = 1 }] },
+    { check = "Q730.03", expect = [{ asked = "byteplus-clip-final-second", times = 1 }] },
+]
+
+[[journey.step]]
+do = "Use it"
+click = { name = "Use new clip", role = "button" }
+until = [{ hides = { name = "Use new clip", role = "button" } }]
+
+[[journey.step]]
+do = "The final in place"
+only_the_picture = "the clip's row is scrolled into view"
+hover = { name = "Use the still image", role = "button" }
+evidence = [
+    { check = "S12.947", expect = [{ query = "SELECT group_concat(purpose || ' ' || amount_micros) FROM (SELECT purpose, amount_micros FROM cost_record WHERE provider = 'byteplus' ORDER BY at)", is = "clip_draft 719600,clip_final 3980200" }] },
+    { check = "S7.382", expect = [{ query = "SELECT group_concat(purpose || ' ' || amount_micros) FROM (SELECT purpose, amount_micros FROM cost_record WHERE provider = 'byteplus' ORDER BY at)", is = "clip_draft 719600,clip_final 3980200" }] },
+    { check = "Q730.03", expect = [{ query = "SELECT group_concat(purpose || ' ' || amount_micros) FROM (SELECT purpose, amount_micros FROM cost_record WHERE provider = 'byteplus' ORDER BY at)", is = "clip_draft 719600,clip_final 3980200" }] },
+]
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem" }
+until = [{ shows = { name = "BytePlus ModelArk", role = "group" } }]
+evidence = [
+    { check = "S12.947", expect = [{ query = "SELECT group_concat(purpose || ' ' || amount_micros) FROM (SELECT purpose, amount_micros FROM cost_record WHERE provider = 'byteplus' ORDER BY at)", is = "clip_draft 719600,clip_final 3980200" }] },
+    { check = "S7.382", expect = [{ query = "SELECT group_concat(purpose || ' ' || amount_micros) FROM (SELECT purpose, amount_micros FROM cost_record WHERE provider = 'byteplus' ORDER BY at)", is = "clip_draft 719600,clip_final 3980200" }] },
+]
+
+[[journey.step]]
+do = "What BytePlus was paid for"
+only_the_picture = "its lines open"
+click = { name = "BytePlus ModelArk", role = "group" }
+evidence = [
+    { check = "S12.947", expect = [{ query = "SELECT group_concat(purpose || ' ' || amount_micros) FROM (SELECT purpose, amount_micros FROM cost_record WHERE provider = 'byteplus' ORDER BY at)", is = "clip_draft 719600,clip_final 3980200" }] },
+    { check = "S7.382", expect = [{ query = "SELECT group_concat(purpose || ' ' || amount_micros) FROM (SELECT purpose, amount_micros FROM cost_record WHERE provider = 'byteplus' ORDER BY at)", is = "clip_draft 719600,clip_final 3980200" }] },
+]
+
+[[journey]]
+id = "too-old"
+about = "A draft made fifteen days ago cannot be finished any more."
+
+[[journey.step]]
+do = "Go somewhere else first"
+click = { name = "Guide", role = "tabitem" }
+until = [{ chosen = { name = "Guide", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Go to the Overview"
+click = { name = "Overview", role = "tabitem" }
+until = [{ shows = { name = "Open video", role = "button" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "Open video", role = "button" }
+until = [{ shows = { starts = "Clips", pt = "Clipes", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Clips"
+click = { starts = "Clips", pt = "Clipes", role = "tabitem" }
+until = [{ shows = { starts = "1 ·", pt = "1 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick scene 3"
+click = { starts = "3 ·", pt = "3 ·", role = "listitem" }
+until = [{ chosen = { starts = "3 ·", pt = "3 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick scene 2"
+click = { starts = "2 ·", pt = "2 ·", role = "listitem" }
+until = [{ chosen = { starts = "2 ·", pt = "2 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Use the draft"
+click = { name = "Use new clip", role = "button" }
+until = [{ shows = { name = "Use the still image", nth = 1, role = "button" } }]
+
+[[journey.step]]
+do = "Look at another scene"
+click = { starts = "3 ·", role = "listitem" }
+until = [{ chosen = { starts = "3 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Look at the draft again"
+click = { starts = "2 ·", role = "listitem" }
+until = [{ chosen = { starts = "2 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "The old draft"
+only_the_picture = "the clip's row is scrolled into view"
+hover = { name = "Use the still image", role = "button" }
+evidence = [{ check = "S12.948", expect = [{ query = "SELECT (strftime('%s','now') * 1000 - g.generated_at) / 86400000 >= 14 FROM scene_clip c JOIN generation g ON g.id = c.generation_id WHERE c.draft_handle = 'cgt-20261218120000-old0a' AND c.slot = 'current'", is = "1" }] }]

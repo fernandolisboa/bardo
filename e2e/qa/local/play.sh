@@ -9,6 +9,9 @@ kill -0 "$(cat "/tmp/.X$screen-lock" 2>/dev/null)" 2>/dev/null || {
 }
 export DISPLAY=":$screen" BARDO_QA_CHOSEN="/tmp/bardo-qa-chosen-$screen" NO_AT_BRIDGE=0 PYTHONUNBUFFERED=1
 unset WAYLAND_DISPLAY
+# Bardos on two screens otherwise find each other's controls.
+export XDG_RUNTIME_DIR="/tmp/bardo-qa-run-$screen"
+mkdir -p -m 700 "$XDG_RUNTIME_DIR"
 # A key for each letter of Portuguese: xdotool lends one to a letter that has none, and takes it back before Bardo reads it.
 xkbcomp -w 0 - "$DISPLAY" 2>/dev/null <<'END'
 xkb_keymap {

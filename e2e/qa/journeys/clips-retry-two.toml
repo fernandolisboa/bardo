@@ -1,0 +1,95 @@
+about = "A job of two clips, cancelled with one of them being made, and retried (#291). Every answer is a recording."
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"], ["put", "two-providers", "scenes-table"]]
+every_look = false
+cassettes = ["kling-clip-held:1", "byteplus-clip-queued:1", "byteplus-clip-again:1"]
+
+[[journey]]
+id = "one-was-sent"
+about = "Only the clip being made is paid; retrying asks for that one and sends the other anew."
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The probe that never came back", role = "button" }
+until = [{ shows = { starts = "Clips", pt = "Clipes", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Clips"
+click = { starts = "Clips", pt = "Clipes", role = "tabitem" }
+until = [{ shows = { starts = "1 ·", pt = "1 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Animate them"
+click = { starts = "Animate scenes without a clip", role = "button" }
+within = 90
+until = [{ asked = "kling-clip-held" }, { asked = "byteplus-clip-queued" }]
+
+[[journey.step]]
+do = "Look at Costs"
+click = { name = "Costs", role = "tabitem" }
+until = [{ shows = { name = "Kling", role = "group" } }]
+
+[[journey.step]]
+do = "Go back"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { starts = "1 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ shows = { name = "Tour this panel", role = "button" } }]
+
+[[journey.step]]
+do = "Cancel the job"
+click = { name = "Cancel", role = "button" }
+until = [{ shows = { name = "Cancel the job", role = "button" } }]
+
+[[journey.step]]
+do = "Yes, cancel it"
+click = { name = "Cancel the job", role = "button" }
+within = 75
+until = [{ query = "SELECT state FROM job WHERE kind = 'scene_clips' ORDER BY rowid DESC LIMIT 1", is = "cancelled" }]
+evidence = [{ check = "Q291.02" }]
+
+[[journey.step]]
+do = "Close Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ hides = { name = "Tour this panel", role = "button" } }]
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem" }
+until = [{ shows = { name = "Kling", role = "group" } }]
+evidence = [{ check = "Q291.02", expect = [{ query = "SELECT group_concat(provider, ' ') FROM (SELECT provider FROM cost_record WHERE provider IN ('byteplus', 'kling') AND purpose = 'scene_clip' ORDER BY provider)", is = "kling" }] }]
+
+[[journey.step]]
+do = "Go back to the video"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { starts = "1 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ shows = { name = "Tour this panel", role = "button" } }]
+
+[[journey.step]]
+do = "Retry it"
+click = { name = "Retry", role = "button" }
+within = 180
+until = [
+    { query = "SELECT state FROM job WHERE kind = 'scene_clips' ORDER BY rowid DESC LIMIT 1", is = "done" },
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running') AND kind <> 'still_depth'", is = "0" },
+]
+evidence = [{ check = "Q291.02", expect = [{ asked = "kling-clip-held", times = 1 }, { asked = "byteplus-clip-again", times = 1 }, { query = "SELECT group_concat(provider, ' ') FROM (SELECT provider FROM cost_record WHERE provider IN ('byteplus', 'kling') AND purpose = 'scene_clip' ORDER BY provider)", is = "byteplus kling" }] }]
+
+[[journey.step]]
+do = "Close Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ hides = { name = "Tour this panel", role = "button" } }]
+
+[[journey.step]]
+do = "The two clips"
+only_the_picture = "its panel opens"
+click = { starts = "2 ·", role = "listitem" }
+evidence = [{ check = "Q291.02" }]

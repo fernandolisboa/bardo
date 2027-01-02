@@ -204,8 +204,12 @@ impl HighlightsScreen {
         cx.notify();
     }
 
-    fn toggle_held(&mut self, cx: &mut Context<Self>) {
+    fn toggle_held(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let playing = self.plays_held();
+        // What was typed counts, though its field was not left.
+        if !playing && !self.take_time(window, cx) {
+            return;
+        }
         let Some(held) = self.matching.held.as_mut() else {
             return;
         };
@@ -370,7 +374,7 @@ impl HighlightsScreen {
             ),
             kit::Rank::Secondary,
         )
-        .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.toggle_held(cx)));
+        .on_click(cx.listener(|this, _: &ClickEvent, window, cx| this.toggle_held(window, cx)));
         let moves = MOVES.map(|(by, icon, says)| {
             kit::icon_button(
                 ("move-match", (by + 5_000) as usize),

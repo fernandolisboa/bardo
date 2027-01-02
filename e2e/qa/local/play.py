@@ -506,7 +506,7 @@ class Player:
         node = self.one(target)
         x, y = node.middle(at)
         width, height = self.size
-        top, bottom = 230, height - 90
+        top, bottom = 230, height - 120
         # The title bar's come first in the tree; what else is there is rolled
         # under it.
         names = [other.type for other in self.nodes()]
@@ -600,6 +600,11 @@ class Player:
             self.press_at(self.reach(step["double_click"]), times=2)
         elif step.get("right_click"):
             self.press_at(self.reach(step["right_click"]), button=3)
+        elif step.get("shift_click"):
+            spot = self.reach(step["shift_click"])
+            self.x("keydown", "shift")
+            self.press_at(spot)
+            self.x("keyup", "shift")
         elif step.get("hover"):
             x, y = self.reach(step["hover"])
             self.point(x + off[0], y + off[1])
@@ -705,7 +710,7 @@ class Player:
 
     def take(self, step):
         lives = bool(step.get("bardo") or step.get("harness"))
-        acts = any(step.get(one) for one in ("click", "double_click", "right_click", "hover", "drag", "wheel", "press", "type", "fill", "places", "choose_file", "resize"))
+        acts = any(step.get(one) for one in ("click", "double_click", "right_click", "shift_click", "hover", "drag", "wheel", "press", "type", "fill", "places", "choose_file", "resize"))
         fields = len(self.cannot)
         if acts and step["until"] and all(self.read(one)[0] for one in step["until"]) and len(self.cannot) == fields:
             raise Stop("what it waits for held before it: it would prove nothing")

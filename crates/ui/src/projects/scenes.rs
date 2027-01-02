@@ -4827,6 +4827,13 @@ impl ProjectsScreen {
                     .when(clip.follows.is_some(), |row| {
                         row.child(kit::chip(Tone::Neutral, tr(bardo, Text::FollowOnTag), cx))
                     })
+                    .when(clip.is_draft(), |row| {
+                        row.child(kit::chip(
+                            Tone::Info,
+                            tr(bardo, Text::SceneClipDraftTag),
+                            cx,
+                        ))
+                    })
                     .when(
                         clip.played_over(scene.duration()) > clip.recorded(),
                         |row| {
@@ -5350,6 +5357,9 @@ impl ProjectsScreen {
         });
 
         let final_offer = view.final_offer.clone();
+        // A pointer about drafts lights *Make the final* where there is one,
+        // else what animates the scene.
+        let makes_final = final_offer.is_some() && scene.pending_clip().is_none();
         let record = |clip: &SceneClip| clip_record(bardo, &models, clip);
         // Tagged only while it plays slowed: a scene that shrank to the
         // clip's own length plays it at its own speed.
@@ -5550,7 +5560,11 @@ impl ProjectsScreen {
             if scene.pending_clip().is_some() {
                 return current.into_any_element();
             }
-            kit::anchor_in(TourAnchor::Control(Control::ClipReview), current, scroll)
+            let review = kit::anchor_in(TourAnchor::Control(Control::ClipReview), current, scroll);
+            if !makes_final {
+                return review.into_any_element();
+            }
+            kit::anchor_in(TourAnchor::Control(Control::ClipDrafts), review, scroll)
                 .into_any_element()
         });
         v_flex()
@@ -5599,7 +5613,13 @@ impl ProjectsScreen {
             .children(model_replaced)
             .children(state)
             .children(actions.map(|actions| {
-                kit::anchor_in(TourAnchor::Control(Control::ClipDrafts), actions, scroll)
+                match makes_final {
+                    true => actions.into_any_element(),
+                    false => {
+                        kit::anchor_in(TourAnchor::Control(Control::ClipDrafts), actions, scroll)
+                            .into_any_element()
+                    }
+                }
             }))
             .children(review)
             .children(product)

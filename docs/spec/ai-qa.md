@@ -246,6 +246,13 @@ The first ticket was a **spike** that settled this on `windows-latest`. Real inp
 - A file window of Windows cannot be read from the tree: the step before `choose_file` names what its picture shows.
 - **Play** on a scene opens the computer's own player, which no journey sees, so a clip is seen moving in the cut.
 
+**As built (#1036).** Clips and Highlights: `e2e/qa/journeys/clips*.toml` and `highlights*.toml`.
+
+- **Long sources are made, not kept.** `bardo-e2e source-file <name>` writes a file of a kind a check asks for (two hours, five hours, several gigabytes, no sound, not a video) in seconds, and `add-source` lists one. Neither is in the repository.
+- **A wait is part of the recording.** An answer that takes 15 to 40 seconds is how a journey stops, closes or cancels while something is on its way; two readings of 40 seconds keep the queue full, so a job can be cancelled before it starts.
+- **An answer lost to a close is not sent again by itself.** Journeys that close Bardo in the middle of a paid call expect the job to fail, its estimate in Costs, and *Retry* to send that call alone.
+- **An account is connected without its network.** `bardo-e2e connect <network>` leaves what a sign-in leaves.
+
 ### Computer use beside the driver
 
 A computer-use agent (a model that looks at screenshots and answers with mouse and keyboard actions) needs no accessibility tree, which is the driver's main risk. It does not replace the scripted driver for the whole pass:

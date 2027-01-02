@@ -1,0 +1,19 @@
+{
+ "reply": "In the clip the colors slide from the first second to the last while the camera pans. A slower push in with no pan needs a new clip from the same picture.",
+ "kind": "proposal",
+ "recommended": 0,
+ "options": [
+  {
+   "kind": "new_clip",
+   "instruction": "Make the clip again with a slower push in and no pan.",
+   "prompt": "The same scene, unchanged",
+   "motion": "Very slow push in, no pan, the light holds steady"
+  },
+  {
+   "kind": "edit_image_then_clip",
+   "instruction": "Paint the cup red in the picture, then animate it.",
+   "prompt": "The same scene with a red cup in front",
+   "motion": "Slow push in, the red cup stays in place"
+  }
+ ]
+}

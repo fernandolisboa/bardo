@@ -31,6 +31,7 @@ mod capture;
 mod cassettes;
 #[cfg(test)]
 mod catalog;
+mod connected;
 mod journeys;
 mod look_at;
 mod machine;
@@ -42,9 +43,10 @@ mod review;
 mod seed_texts;
 mod sheets;
 mod shots;
+mod stage;
 mod states;
 
-const USAGE: &str = "usage: bardo-e2e <state | save-keys [app] | save-app-credentials | seed-channel \
+const USAGE: &str = "usage: bardo-e2e <state | save-keys [app | but <provider>...] | save-app-credentials | seed-channel \
                      | export-settings <file> <password> | import-settings <file> <password> \
                      | diagnostics <zip> | agent <on|off|start> | backup <zip> [media] \
                      | restore <zip> | window-lock | seed-showcase | seed-texts | seed-recording | seed-world | block-world \
@@ -55,12 +57,14 @@ const USAGE: &str = "usage: bardo-e2e <state | save-keys [app] | save-app-creden
                      | motion-guide-cpp | manual \
                      | cassettes <list | pack <out> <id>[:plays]... | check <folder>> \
                      | capture <plan | prices | rehearse | run | gate | merge> \
-                     | journeys <plan <out.json> <pass> [--bardo <mark> [--after <rounds>]] <folder>... | report <folder>> \
+                     | connect <network> \
+                     | journeys <plan <out.json> <pass> <folder>... | report <folder>> \
                      | seed-library | start-over | seed-release <version> [sql]... | set <sql> \
                      | machine <forget-key | keys | rows | look-in | search | edge-debugging | recycle-bin | drive | move | remove | copy | write> ... \
                      | review <deal <run> <out> | again <out> | tally <out> | score <out>> \
                      | look <theme> <style> <language> <size> | put <state>... \
-                     | query <sql> | held>";
+                     | query <sql> | held | source-file <name> \
+                     | add-source <name> <channel> <link> <author>>";
 
 /// The channel and account names `seed-channel` makes, which a diagnostic
 /// export must never show.
@@ -122,6 +126,15 @@ fn main() -> anyhow::Result<()> {
         println!("{}", serde_json::to_string_pretty(&out)?);
         return Ok(());
     }
+    // Makes a file to choose in Bardo: no Bardo opens.
+    if let ("source-file", [name]) = (command.as_str(), &args[1..]) {
+        let file = stage::source_file(name)?;
+        println!(
+            "{}",
+            serde_json::to_string_pretty(&json!({ "file": file }))?
+        );
+        return Ok(());
+    }
     // Writes the database of a closed Bardo: no Bardo opens.
     if let ("put", names) = (command.as_str(), &args[1..])
         && !names.is_empty()
@@ -159,9 +172,13 @@ fn main() -> anyhow::Result<()> {
     let mut bardo = start()?;
     let out = match (command.as_str(), &args[1..]) {
         ("state", []) => state(&bardo)?,
-        ("save-keys", []) => save_keys(&mut bardo, true)?,
-        ("save-keys", [only]) if only == "app" => save_keys(&mut bardo, false)?,
+        ("save-keys", []) => save_keys(&mut bardo, true, &[])?,
+        ("save-keys", [only]) if only == "app" => save_keys(&mut bardo, false, &[])?,
+        ("save-keys", [but, left_out @ ..]) if but == "but" && !left_out.is_empty() => {
+            save_keys(&mut bardo, true, left_out)?
+        }
         ("save-app-credentials", []) => save_app_credentials(&mut bardo)?,
+        ("connect", [network]) => connected::connect(&mut bardo, network)?,
         ("seed-channel", []) => seed_channel(&bardo)?,
         ("export-settings", [file, password]) => export_settings(&bardo, file, password)?,
         ("import-settings", [file, password]) => import_settings(&mut bardo, file, password)?,
@@ -199,6 +216,9 @@ fn main() -> anyhow::Result<()> {
         ("expire-staged", []) => capture_seed::expire_staged(&DataPaths::local_default()?)?,
         ("look", [theme, style, language, size]) => {
             look_at::look(&mut bardo, [theme, style, language, size])?
+        }
+        ("add-source", [name, channel, link, author]) => {
+            stage::add_source(&mut bardo, name, [channel, link, author])?
         }
         ("proxies", []) => media::proxies(&bardo)?,
         ("edit-cut", []) => media::edit_cut(&bardo)?,
@@ -342,13 +362,21 @@ fn fixture_key(provider: Provider, profile: &str) -> String {
 }
 
 /// Saves a key for every provider that takes one, after accepting the
-/// privacy policy YouTube's key waits for. Prints the keys. Without
-/// `projects` a key a project notes as its own stays one that cannot be read.
-fn save_keys(bardo: &mut Bardo, projects: bool) -> anyhow::Result<Value> {
+/// privacy policy YouTube's key waits for. Those of `left_out`, by their
+/// codes, stay without one. Prints the keys. Without `projects` a key a
+/// project notes as its own stays one that cannot be read.
+fn save_keys(bardo: &mut Bardo, projects: bool, left_out: &[String]) -> anyhow::Result<Value> {
+    if let Some(unknown) = left_out
+        .iter()
+        .find(|code| !Provider::with_keys().any(|provider| provider.code() == code.as_str()))
+    {
+        bail!("no provider with a key is called {unknown}");
+    }
+    let has_one = |provider: Provider| !left_out.iter().any(|code| code == provider.code());
     bardo.accept_privacy_policy()?;
     let profile = bardo.profile().id.to_string();
     let mut saved = serde_json::Map::new();
-    for provider in Provider::with_keys() {
+    for provider in Provider::with_keys().filter(|provider| has_one(*provider)) {
         let key = fixture_key(provider, &profile);
         bardo
             .save_provider_key(provider, &key)
@@ -366,6 +394,12 @@ fn save_keys(bardo: &mut Bardo, projects: bool) -> anyhow::Result<Value> {
         for status in bardo.project_keys(project.id) {
             let provider = status.key.provider;
             if matches!(status.key.state, KeyState::NotSet | KeyState::Saved { .. }) {
+                continue;
+            }
+            if !has_one(provider) {
+                bardo
+                    .remove_project_key(project.id, provider)
+                    .map_err(|error| anyhow!("the project's {} key: {error:?}", provider.code()))?;
                 continue;
             }
             bardo

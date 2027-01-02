@@ -171,16 +171,16 @@ pub enum ReferenceLeftOut {
 }
 
 impl ReferenceLeftOut {
+    pub const ALL: [Self; 4] = [
+        Self::NotTaken,
+        Self::ExactFrames,
+        Self::OverLimit,
+        Self::Unreadable,
+    ];
+
     /// The reason its text names, as a clip's notes hold it.
     pub fn from_text(text: &str) -> Option<Self> {
-        [
-            ReferenceLeftOut::NotTaken,
-            ReferenceLeftOut::ExactFrames,
-            ReferenceLeftOut::OverLimit,
-            ReferenceLeftOut::Unreadable,
-        ]
-        .into_iter()
-        .find(|why| why.to_string() == text)
+        Self::ALL.into_iter().find(|why| why.to_string() == text)
     }
 }
 
@@ -409,8 +409,10 @@ pub fn reference_notes_in(instructions: &str) -> ReferenceNotes {
                 notes.sent.push((job, name.to_owned()));
             }
         } else if let Some(left) = part.strip_prefix("left out: ") {
-            for item in left.split(", ") {
-                if let Some((name, why)) = split(item) {
+            // A reason may have a comma of its own: an item ends with its
+            // bracket.
+            for item in left.split_inclusive("), ") {
+                if let Some((name, why)) = split(item.trim_end_matches(", ")) {
                     notes
                         .left_out
                         .push((name.to_owned(), ReferenceLeftOut::from_text(why)));
@@ -623,5 +625,16 @@ mod tests {
             assert_eq!(ClipReferenceJob::from_code(job.code()), Some(job));
         }
         assert_eq!(ClipReferenceJob::from_code("pose"), None);
+    }
+
+    #[test]
+    fn every_reason_a_reference_stays_out_reads_back() {
+        let whys = ReferenceLeftOut::ALL.map(|why| why.to_string());
+        let left: Vec<_> = whys.iter().map(|why| ("Ana", why.as_str())).collect();
+        let notes = reference_notes(&[], false, &left);
+        let read = reference_notes_in(&format!("Follow-on, 5 s; {notes}"));
+        let back: Vec<_> = read.left_out.iter().map(|(_, why)| *why).collect();
+        assert_eq!(back, ReferenceLeftOut::ALL.map(Some));
+        assert!(read.left_out.iter().all(|(name, _)| name == "Ana"));
     }
 }

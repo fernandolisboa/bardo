@@ -2805,6 +2805,27 @@ impl ProjectsScreen {
             }))
         };
 
+        // What tells about drafts and finals: at the side of the button that
+        // makes one, or after the note of a final that is due.
+        let final_due = view.next == PerformedStep::Make(TakeStep::Final);
+        let mut told = info(
+            "capture-draft-final-info",
+            Text::TakeMakeHint,
+            // What ModelArk and Kling change has its own section.
+            match view.model.as_ref() {
+                Some(model) if model.finishes_draft => guide::refs::CAPTURE_BYTEPLUS,
+                Some(model) if model.id.provider() == Provider::Kling => guide::refs::CAPTURE_KLING,
+                _ => guide::refs::CAPTURE_DRAFT_FINAL,
+            },
+        );
+        let telling = |button: kit::Paid, told: &mut Option<_>| match told.take() {
+            Some(mark) if !final_due => button.mark(mark),
+            kept => {
+                *told = kept;
+                button
+            }
+        };
+
         if performed.needs_test && !blocked && view.prompt.is_some() {
             section = section.child(small(tr(bardo, Text::PerformedTestFirst)).text_color(muted));
         }
@@ -2868,19 +2889,25 @@ impl ProjectsScreen {
                         // Past its deadline, or finished, only a new draft
                         // goes on.
                         .when(view.expired || view.finished, |row| {
-                            row.child(make(
+                            row.child(telling(
+                                make(
+                                    "regenerate-draft",
+                                    Text::RegenerateTakeDraft,
+                                    TakeStep::Draft,
+                                    true,
+                                ),
+                                &mut told,
+                            ))
+                        })
+                    } else if view.expired {
+                        row.child(telling(
+                            make(
                                 "regenerate-draft",
                                 Text::RegenerateTakeDraft,
                                 TakeStep::Draft,
                                 true,
-                            ))
-                        })
-                    } else if view.expired {
-                        row.child(make(
-                            "regenerate-draft",
-                            Text::RegenerateTakeDraft,
-                            TakeStep::Draft,
-                            true,
+                            ),
+                            &mut told,
                         ))
                     } else {
                         row.child(
@@ -2897,11 +2924,14 @@ impl ProjectsScreen {
                             }))
                             .tip_if(("approve-draft", index), busy_says.clone()),
                         )
-                        .child(make(
-                            "regenerate-draft",
-                            Text::RegenerateTakeDraft,
-                            TakeStep::Draft,
-                            false,
+                        .child(telling(
+                            make(
+                                "regenerate-draft",
+                                Text::RegenerateTakeDraft,
+                                TakeStep::Draft,
+                                false,
+                            ),
+                            &mut told,
                         ))
                     };
                     section = section.child(row);
@@ -2915,11 +2945,9 @@ impl ProjectsScreen {
                     section = section
                         .child(small(tr(bardo, note)).text_color(muted))
                         .when(view.prompt.is_some(), |section| {
-                            section.child(h_flex().child(make(
-                                "make-draft",
-                                Text::MakeTakeDraft,
-                                TakeStep::Draft,
-                                true,
+                            section.child(h_flex().child(telling(
+                                make("make-draft", Text::MakeTakeDraft, TakeStep::Draft, true),
+                                &mut told,
                             )))
                         });
                 }
@@ -2935,7 +2963,6 @@ impl ProjectsScreen {
                 false,
             ));
         }
-        let final_due = view.next == PerformedStep::Make(TakeStep::Final);
         let mut paid_note = false;
         match &view.final_take {
             Some(made) => {
@@ -2955,17 +2982,26 @@ impl ProjectsScreen {
                                 }),
                             ))
                             .child(
-                                kit::button(
-                                    ("use-take", index),
-                                    tr(bardo, Text::UsePerformedTake),
-                                    turn.asked(TakeStand::ToUse),
-                                )
-                                .debug_selector(move || format!("use-take-{index}"))
-                                .disabled(busy)
-                                .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
-                                    this.use_performed_take(index, window, cx)
-                                }))
-                                .tip_if(("use-take", index), busy_says.clone()),
+                                h_flex()
+                                    .gap_1()
+                                    .items_center()
+                                    .child(
+                                        kit::button(
+                                            ("use-take", index),
+                                            tr(bardo, Text::UsePerformedTake),
+                                            turn.asked(TakeStand::ToUse),
+                                        )
+                                        .debug_selector(move || format!("use-take-{index}"))
+                                        .disabled(busy)
+                                        .on_click(cx.listener(
+                                            move |this, _: &ClickEvent, window, cx| {
+                                                this.use_performed_take(index, window, cx)
+                                            },
+                                        ))
+                                        .tip_if(("use-take", index), busy_says.clone()),
+                                    )
+                                    // The note under the row tells of a final due.
+                                    .children(told.take_if(|_| !final_due)),
                             )
                             .when(final_due, |row| {
                                 row.child(make(
@@ -2992,24 +3028,15 @@ impl ProjectsScreen {
 
         let paid_note =
             paid_note.then(|| small(tr(bardo, Text::TakeFinalPaidNote)).text_color(muted));
-        section = section.child(
-            h_flex()
-                .gap_1()
-                .items_center()
-                .children(paid_note)
-                .children(info(
-                    "capture-draft-final-info",
-                    Text::TakeMakeHint,
-                    // What ModelArk and Kling change has its own section.
-                    match view.model.as_ref() {
-                        Some(model) if model.finishes_draft => guide::refs::CAPTURE_BYTEPLUS,
-                        Some(model) if model.id.provider() == Provider::Kling => {
-                            guide::refs::CAPTURE_KLING
-                        }
-                        _ => guide::refs::CAPTURE_DRAFT_FINAL,
-                    },
-                )),
-        );
+        if paid_note.is_some() || told.is_some() {
+            section = section.child(
+                h_flex()
+                    .gap_1()
+                    .items_center()
+                    .children(paid_note)
+                    .children(told),
+            );
+        }
         section = section.children(asked(false));
         if self.capture.used == Some(index) {
             section = section.child(kit::notice(

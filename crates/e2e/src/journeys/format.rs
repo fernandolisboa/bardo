@@ -144,6 +144,8 @@ pub struct Step {
     pub click: Option<Target>,
     pub double_click: Option<Target>,
     pub right_click: Option<Target>,
+    /// A click with Shift held.
+    pub shift_click: Option<Target>,
     pub hover: Option<Target>,
     /// How far from the middle of what is clicked or pointed at, right and down: for what
     /// has no place in the tree, as a link inside a text of the Guide.
@@ -528,6 +530,7 @@ impl Step {
             self.click.is_some(),
             self.double_click.is_some(),
             self.right_click.is_some(),
+            self.shift_click.is_some(),
             self.hover.is_some(),
             self.drag.is_some(),
             self.wheel.is_some(),
@@ -619,6 +622,7 @@ impl Step {
             &self.click,
             &self.double_click,
             &self.right_click,
+            &self.shift_click,
             &self.hover,
         ]
         .into_iter()
@@ -645,6 +649,7 @@ impl Step {
             &mut self.click,
             &mut self.double_click,
             &mut self.right_click,
+            &mut self.shift_click,
             &mut self.hover,
         ]
         .into_iter()

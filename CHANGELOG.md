@@ -50,6 +50,9 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   scene's camera lines, a value the label leaves too little room for now
   takes a line of its own under it, instead of wrapping a few letters to
   a line.
+- **Every reference left out of a clip keeps its reason** (#1036): **References**
+  lost the reason of a clip that starts or ends on an exact frame, and the
+  names after it.
 
 ### Highlights
 
@@ -220,6 +223,8 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   finding highlights by what is seen failed with a media error on a
   stretch whose picture never cuts, such as one person talking to a fixed
   camera, and so did learning a style from such a video.
+- **A source video stops when you leave it** (#1036): it kept playing, with
+  its sound, after you opened another place.
 
 ### Captions
 
@@ -1690,6 +1695,19 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   every picture drawn from another (#828). OpenAI kept them for 30 days.
 - The privacy policy says that a pose sheet may be drawn by OpenAI, so
   Bardo asks you to accept it again before using YouTube (#828).
+- **A refused check is forgotten once you come back from Settings** (#1036):
+  "its key is not saved" stayed under the button after you saved the key or
+  picked another model.
+- **A new draft clip says that it is a draft** (#1036), as the one in use
+  does, before you choose between them. A highlight's card and the question
+  under it now show the same length left to read.
+- **Ask Bardo's *Show me* lights *Make the final*** (#1036): an answer about
+  drafts could only open Clips.
+- **A time typed while you line a file up with its link is the one that
+  plays** (#1036): *Play* went on from the moment before it until you left
+  the field.
+- **The player of a source keeps its buttons in the window** (#1036) with the
+  large picture, in a large interface or a narrow place.
 
 ### A Short's first ten seconds
 
@@ -1767,6 +1785,8 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   the way. **Open the edit**, under a take in use, opens the editor on its
   Media tab, where the clip is. A take is no longer offered **Analyze**
   when the recording's file is gone.
+- **The info mark of a take's paid button stays beside it** (#1047): it
+  wrapped alone to the next line when the line was short.
 - **Each take says its name to a screen reader** (#539): the buttons of a
   take are in a group called "Take 1", "Take 2" and so on, so two
   **Approve** buttons can be told apart.
