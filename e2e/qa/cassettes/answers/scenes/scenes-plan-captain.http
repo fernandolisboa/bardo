@@ -1,21 +1,96 @@
-HTTP/2 200 
+HTTP/2 200
 content-type: text/event-stream; charset=utf-8
 
 event: message_start
-data: {"type": "message_start", "message": {"id": "msg_01scenesplancaptain", "type": "message", "role": "assistant", "model": "claude-opus-5-6", "content": [], "stop_reason": null, "stop_sequence": null, "usage": {"input_tokens": 5200, "cache_creation_input_tokens": 0, "cache_read_input_tokens": 0, "output_tokens": 1}}}
+data: {"type":"message_start","message":{"id":"msg_01ScenesPlanCaptain","type":"message","role":"assistant","model":"claude-opus-5-6","content":[],"stop_reason":null,"stop_sequence":null,"usage":{"input_tokens":1460,"cache_creation_input_tokens":0,"cache_read_input_tokens":0,"output_tokens":1}}}
 
 event: content_block_start
-data: {"type": "content_block_start", "index": 0, "content_block": {"type": "text", "text": ""}}
+data: {"type":"content_block_start","index":0,"content_block":{"type":"text","text":""}}
 
 event: content_block_delta
-data: {"type": "content_block_delta", "index": 0, "delta": {"type": "text_delta", "text": "{\"story\": \"The captain follows the two probes from the ground.\", \"cast\": [{\"name\": \"Captain Vega\", \"description\": \"A woman in her forties, short silver hair, navy flight jacket\"}], \"places\": [], \"props\": [], \"scenes\": [{\"first_sentence\": 0, \"place\": -1, \"prompt\": \"Captain Vega at a small window as a bright trail crosses the dusk\", \"cast\": [0], \"motion\": \"The trail grows\", \"objects\": [], \"props\": [], \"continues\": false, \"camera\": {\"position\": \"\", \"lens\": \"\", \"move\": \"\", \"learns\": \"\"}}, {\"first_sentence\": 1, \"place\": -1, \"prompt\": \"The red edge of Mars filling the lower third of a black sky\", \"cast\": [], \"motion\": \"Slow pan to the right\", \"objects\": [], \"props\": [], \"continues\": false, \"camera\": {\"position\": \"\", \"lens\": \"\", \"move\": \"\", \"learns\": \"\"}}, {\"first_sentence\": 2, \"place\": -1, \"prompt\": \"A paper chart with a line that runs flat, close\", \"cast\": [], \"motion\": \"The paper moves\", \"objects\": [], \"props\": [], \"continues\": false, \"camera\": {\"position\": \"\", \"lens\": \"\", \"move\": \"\", \"learns\": \"\"}}, {\"first_sentence\": 3, \"place\": -1, \"prompt\": \"Captain Vega beside a large dish under a field of stars\", \"cast\": [0], \"motion\": \"The stars turn slowly\", \"objects\": [], \"props\": [], \"continues\": false, \"camera\": {\"position\": \"\", \"lens\": \"\", \"move\": \"\", \"learns\": \"\"}}, {\"first_sentence\": 4, \"place\": -1, \"prompt\": \"The same dish at sunrise, dew on its rim\", \"cast\": [], \"motion\": \"The sun comes up\", \"objects\": [], \"props\": [], \"continues\": false, \"camera\": {\"position\": \"\", \"lens\": \"\", \"move\": \"\", \"learns\": \"\"}}]}"}}
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"{\"story\": \"The captain follows the two probes from the groun"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"d.\", \"cast\": [{\"name\": \"Captain Vega\", \"description\": \"A wom"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"an in her forties, short silver hair, navy flight jacket\"}],"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":" \"places\": [], \"props\": [], \"scenes\": [{\"first_sentence\": 0,"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":" \"place\": -1, \"prompt\": \"Captain Vega at a small window as a"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":" bright trail crosses the dusk\", \"cast\": [0], \"motion\": \"The"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":" trail grows\", \"objects\": [], \"props\": [], \"continues\": fals"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"e, \"camera\": {\"position\": \"\", \"lens\": \"\", \"move\": \"\", \"learn"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"s\": \"\"}}, {\"first_sentence\": 1, \"place\": -1, \"prompt\": \"The "}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"red edge of Mars filling the lower third of a black sky\", \"c"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"ast\": [], \"motion\": \"Slow pan to the right\", \"objects\": [], "}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"\"props\": [], \"continues\": false, \"camera\": {\"position\": \"\", "}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"\"lens\": \"\", \"move\": \"\", \"learns\": \"\"}}, {\"first_sentence\": 2"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":", \"place\": -1, \"prompt\": \"A paper chart with a line that run"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"s flat, close\", \"cast\": [], \"motion\": \"The paper moves\", \"ob"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"jects\": [], \"props\": [], \"continues\": false, \"camera\": {\"pos"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"ition\": \"\", \"lens\": \"\", \"move\": \"\", \"learns\": \"\"}}, {\"first_"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"sentence\": 3, \"place\": -1, \"prompt\": \"Captain Vega beside a "}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"large dish under a field of stars\", \"cast\": [0], \"motion\": \""}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"The stars turn slowly\", \"objects\": [], \"props\": [], \"continu"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"es\": false, \"camera\": {\"position\": \"\", \"lens\": \"\", \"move\": \""}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"\", \"learns\": \"\"}}, {\"first_sentence\": 4, \"place\": -1, \"promp"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"t\": \"The same dish at sunrise, dew on its rim\", \"cast\": [], "}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"\"motion\": \"The sun comes up\", \"objects\": [], \"props\": [], \"c"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"ontinues\": false, \"camera\": {\"position\": \"\", \"lens\": \"\", \"mo"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"ve\": \"\", \"learns\": \"\"}}]}"}}
 
 event: content_block_stop
-data: {"type": "content_block_stop", "index": 0}
+data: {"type":"content_block_stop","index":0}
 
 event: message_delta
-data: {"type": "message_delta", "delta": {"stop_reason": "end_turn", "stop_sequence": null}, "usage": {"output_tokens": 1400}}
+data: {"type":"message_delta","delta":{"stop_reason":"end_turn","stop_sequence":null},"usage":{"output_tokens":701}}
 
 event: message_stop
-data: {"type": "message_stop"}
+data: {"type":"message_stop"}
 

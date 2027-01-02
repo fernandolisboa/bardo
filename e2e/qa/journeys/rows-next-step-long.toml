@@ -1,0 +1,69 @@
+about = "A next step whose words take two lines, beside its price"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"], ["change", "UPDATE user_profile SET offer_screen_tours = 0"], ["put", "custom-in-cut", "no-caps"], ["change", "DELETE FROM publication WHERE project_id IN (SELECT id FROM video_project WHERE title IN ('The cosmonaut who was erased', 'The station that fell on Australia', 'Who really built the first rocket'))"], ["change", "UPDATE scene SET custom = replace(custom, '\"word\": \"map\"', '\"word\": \"chart\"') WHERE custom LIKE '%in_use%'"]]
+every_look = false
+minutes = 3
+
+[[journey]]
+id = "long-next-step"
+about = "Reads the longest next step of Videos at three sizes"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Videos”"
+not_in = ["pt-BR"]
+type = "Videos"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Videos" }]
+
+[[journey.step]]
+do = "Write “Vídeos”"
+only_in = ["pt-BR"]
+type = "Vídeos"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Vídeos" }]
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Continue", pt = "Continuar", role = "button", nth = 7 } },
+]
+evidence = [{ check = "Q1058.02", look = true }]
+
+[[journey.step]]
+do = "Point at the one with the long step"
+only_the_picture = "the pointer lights what it is over"
+hover = { name = "The cosmonaut who was erased", role = "button" }
+evidence = [{ check = "Q1058.02", look = true }]
+
+[[journey.step]]
+do = "Roll to the published ones"
+only_the_picture = "the list is at its end"
+wheel = { over = { role = "window", at = [0.6, 0.7] }, notches = -30 }
+evidence = [{ check = "Q1058.02", look = true }]
+
+[[journey.step]]
+do = "Make the window wide"
+not_in = ["narrow"]
+only_the_picture = "the videos in progress are cards"
+resize = [1900, 1000]
+evidence = [{ check = "Q1058.02", look = true }]
+
+[[journey.step]]
+do = "Make it small"
+not_in = ["narrow"]
+only_the_picture = "the videos in progress are rows again"
+resize = [640, 600]
+evidence = [{ check = "Q1058.02", look = true }]
+
+[[journey.step]]
+do = "Point at it there too"
+not_in = ["narrow"]
+only_the_picture = "the pointer lights what it is over"
+hover = { name = "The cosmonaut who was erased", role = "button" }
+evidence = [{ check = "Q1058.02", look = true }]

@@ -291,6 +291,30 @@ PICTURES_FULL = {"findings": [
     ]),
 ]}
 
+# The probe again, with a character of the World in two scenes.
+CAPTAIN = {
+    "story": "The captain follows the two probes from the ground.",
+    "cast": [{"name": "Captain Vega", "description": "A woman in her forties, short silver hair, navy flight jacket"}], "places": [], "props": [],
+    "scenes": [
+        scene(0, "Captain Vega at a small window as a bright trail crosses the dusk", "The trail grows", cast=[0]),
+        scene(1, "The red edge of Mars filling the lower third of a black sky", "Slow pan to the right"),
+        scene(2, "A paper chart with a line that runs flat, close", "The paper moves"),
+        scene(3, "Captain Vega beside a large dish under a field of stars", "The stars turn slowly", cast=[0]),
+        scene(4, "The same dish at sunrise, dew on its rim", "The sun comes up"),
+    ],
+}
+# The four sentences of `voices.py`'s WORTH, a scene to each.
+WORTH = {
+    "story": "A coin worth little is kept for a lifetime, and handed over in one afternoon.",
+    "cast": [], "places": [], "props": [],
+    "scenes": [
+        scene(0, "A single coin on a dark wooden table, close", "Slow push in"),
+        scene(1, "An old tin box left open by a window, a coin inside", "The light moves over it"),
+        scene(2, "Two empty chairs at a small table in the late afternoon", "Slow pan to the right"),
+        scene(3, "A street door closing, seen from inside", "The door closes"),
+    ],
+}
+
 CHAT_EDIT = {"reply": "I can make the mug white and leave everything else as it is.", "kind": "proposal", "recommended": 0, "options": [
     {"kind": "edit_image", "instruction": "Make the mug on the table white. Keep the framing, the light and everything else as they are.",
      "prompt": "A small probe on a launch pad, archival photo, 1977, a white mug on the table in front", "motion": ""}]}
@@ -411,6 +435,7 @@ ANSWERS = [
     ("scenes-plan-composed", "claude", "scene plan with composed scenes", STATION_COMPOSED, 0),
     ("scenes-plan-composed-openai", "openai", "scene plan with composed scenes", STATION_COMPOSED, 0),
     ("scenes-plan-character", "claude", "scene plan with composed scenes", PROBE_CHARACTER, 0),
+    ("scenes-plan-captain", "claude", "scene plan with composed scenes", CAPTAIN, 0),
     ("scenes-plan-ad", "claude", "scene plan of an ad", LAMP, 0),
     ("scenes-plan-check", "claude", "check of a scene plan", PLAN_TEN, 0),
     ("scenes-plan-check-fine", "claude", "check of a scene plan", NOTHING, 0),
@@ -430,6 +455,10 @@ ANSWERS = [
     ("scene-chat-question", "claude", "chat of a scene", CHAT_QUESTION, 0),
     ("scene-chat-answered", "claude", "chat of a scene", CHAT_ANSWERED, 0),
     ("scene-chat-slow", "claude", "chat of a scene", CHAT_EDIT, 15_000),
+    ("scene-chat-openai", "openai", "chat of a scene", CHAT_EDIT_AGAIN, 0),
+    # A proposal with nothing proposed: no answer Bardo can use.
+    ("scene-chat-openai-unusable", "openai", "chat of a scene", {"reply": "", "kind": "proposal", "recommended": 0, "options": []}, 0),
+    ("scenes-plan-worth", "claude", "scene plan", WORTH, 0),
     ("posts-again", "claude", "post texts", POSTS_AGAIN, 0),
     ("scenes-version-british", "claude", "version", BRITISH, 0),
     ("custom-written", "claude", "page of a custom scene", written(RIGHT_PAGE), 0),

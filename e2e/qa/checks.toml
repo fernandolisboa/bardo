@@ -164,7 +164,7 @@ written = true
 [[ticket]]
 number = 1079
 what = "Journeys: what the last fixes added"
-written = false
+written = true
 
 # ==== S1: installing and updating
 
@@ -24541,7 +24541,7 @@ evidence = ["screen", "video"]
 
 [[check]]
 id = "Q1058.02"
-text = "On **Videos**, every video in progress says its whole next step beside what it costs: a priced step has its price beside **Continue** and never under it, and clips that are drafts first show two amounts (~$1.40 + ~$3.00), with the words in the tooltip of the button. No price is cut; a line that ends in … says the whole of itself to the pointer. In both languages, in the three interface styles, at 1260 x 780, 640 x 600 and 1900 x 1000. Published videos and **Also in progress** on Overview look as they did."
+text = "On **Videos**, every video in progress says its whole next step beside what it costs: a priced step has its price beside **Continue** and never under it, and clips that are drafts first show two amounts (~$1.40 + ~$3.00), with the words in the tooltip of the button. No price is cut, and no step is: the longest, *look at the custom scenes whose words changed*, reads whole. In both languages, in the three interface styles, at 1260 x 780, 640 x 600 and 1900 x 1000. Published videos and **Also in progress** on Overview look as they did."
 place = "Videos, Overview"
 route = "journey"
 ticket = 1079
@@ -24680,8 +24680,8 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q1055.04"
-text = "With an OpenAI picture model on a video, the line over its scenes says GPT Image draws them and OpenAI bills them, and a character's look names the picture model of Settings."
-place = "Scenes, World"
+text = "With an OpenAI picture model on a video, the line over its scenes says GPT Image draws them and OpenAI bills them, and a narrator's look names the picture model of Settings."
+place = "Scenes, Narrators"
 route = "journey"
 ticket = 1079
 evidence = ["screen"]
@@ -26367,7 +26367,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q1050.03"
-text = "A script with *Dr.* before its middle, checked by 0.9.0 (the AI check, and the claims or the dossier) with a note on a sentence after it: opened in this version, each note is on the sentence it was on, and no check says it is out of date."
+text = "A script with *Dr.* before its middle, checked by 0.9.0 (the dossier check, and the claims check of an ad) with a note on a sentence after it: opened in this version, each note is on the sentence it was on, and no check says it is out of date."
 place = "Script"
 route = "journey"
 ticket = 1079
