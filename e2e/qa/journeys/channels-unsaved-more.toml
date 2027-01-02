@@ -1,0 +1,676 @@
+about = "The same on Styles, Templates and Highlights, and for other things that open"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-app-credentials"], ["connect", "all"], ["put", "lists-longer"]]
+upkeep = ["youtube-account-read", "youtube-numbers", "instagram-numbers", "tiktok-numbers", "youtube-video-numbers"]
+
+[[journey]]
+id = "unsaved-styles"
+about = "On the learned styles"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “styles”"
+type = "styles"
+not_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "styles" }, { shows = { name = "Styles", role = "text", nth = 1 } }]
+
+[[journey.step]]
+do = "Look for “estilos”"
+type = "estilos"
+only_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "estilos" }, { shows = { name = "Styles", role = "text", nth = 1 } }]
+
+[[journey.step]]
+do = "Open Styles"
+click = { name = "Styles", role = "text", nth = 1 }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { name = "Fast explainer", role = "listitem" } }]
+
+[[journey.step]]
+do = "Type in Pacing"
+fill = { field = { name = "Pacing", role = "edit" }, text = "Slow to the end" }
+until = [{ field = { name = "Pacing", role = "edit" }, is = "Slow to the end" }]
+
+[[journey.step]]
+do = "Put the keyboard on the list"
+only_the_picture = "the keyboard leaves the field"
+click = { name = "Deep-space documentary", role = "listitem" }
+
+[[journey.step]]
+do = "Arrow down asks first"
+press = "down"
+until = [
+    { shows = { name = "Keep editing", pt = "Continuar editando", role = "button" } },
+    { shows = { name = "Save and open", pt = "Salvar e abrir", role = "button" } },
+]
+evidence = [{ check = "Q988.04", look = true, expect = [{ shows = { name = "Keep editing", pt = "Continuar editando", role = "button" } }] }]
+
+[[journey.step]]
+do = "Keep editing"
+click = { name = "Keep editing", pt = "Continuar editando", role = "button" }
+until = [{ hides = { name = "Keep editing", pt = "Continuar editando", role = "button" } }]
+evidence = [{ check = "Q988.04", look = true, expect = [{ chosen = { name = "Deep-space documentary", role = "listitem" } }] }]
+
+[[journey.step]]
+do = "Click the other"
+click = { name = "Fast explainer", role = "listitem" }
+until = [
+    { shows = { name = "Keep editing", pt = "Continuar editando", role = "button" } },
+    { shows = { name = "Save and open", pt = "Salvar e abrir", role = "button" } },
+]
+evidence = [{ check = "Q988.04", look = true, expect = [{ shows = { name = "Keep editing", pt = "Continuar editando", role = "button" } }] }]
+
+[[journey.step]]
+do = "Esc keeps it too"
+press = "escape"
+until = [{ hides = { name = "Keep editing", pt = "Continuar editando", role = "button" } }]
+evidence = [{ check = "Q988.04", look = true, expect = [{ chosen = { name = "Deep-space documentary", role = "listitem" } }] }]
+
+[[journey.step]]
+do = "Click the other again"
+click = { name = "Fast explainer", role = "listitem" }
+until = [
+    { shows = { name = "Keep editing", pt = "Continuar editando", role = "button" } },
+    { shows = { name = "Save and open", pt = "Salvar e abrir", role = "button" } },
+]
+
+[[journey.step]]
+do = "Open it without saving"
+click = { name = "Open without saving", pt = "Abrir sem salvar", role = "button" }
+until = [
+    { hides = { name = "Keep editing", pt = "Continuar editando", role = "button" } },
+    { chosen = { name = "Fast explainer", role = "listitem" } },
+]
+evidence = [{ check = "Q988.04", look = true, expect = [{ query = "SELECT COUNT(*) FROM learned_style WHERE pacing = 'Slow to the end'", is = "0" }] }]
+
+[[journey.step]]
+do = "Go back to the first"
+click = { name = "Deep-space documentary", role = "listitem" }
+until = [{ chosen = { name = "Deep-space documentary", role = "listitem" } }]
+evidence = [{ check = "Q988.04", look = true }]
+
+[[journey.step]]
+do = "Type in Pacing again"
+fill = { field = { name = "Pacing", role = "edit" }, text = "Slow to the end" }
+until = [{ field = { name = "Pacing", role = "edit" }, is = "Slow to the end" }]
+
+[[journey.step]]
+do = "Click the other"
+click = { name = "Fast explainer", role = "listitem" }
+until = [
+    { shows = { name = "Keep editing", pt = "Continuar editando", role = "button" } },
+    { shows = { name = "Save and open", pt = "Salvar e abrir", role = "button" } },
+]
+
+[[journey.step]]
+do = "Save and open it"
+click = { name = "Save and open", pt = "Salvar e abrir", role = "button" }
+until = [
+    { hides = { name = "Keep editing", pt = "Continuar editando", role = "button" } },
+    { chosen = { name = "Fast explainer", role = "listitem" } },
+    { query = "SELECT COUNT(*) FROM learned_style WHERE pacing = 'Slow to the end'", is = "1" },
+]
+evidence = [{ check = "Q988.04", look = true, expect = [{ query = "SELECT COUNT(*) FROM learned_style WHERE pacing = 'Slow to the end'", is = "1" }] }]
+
+[[journey.step]]
+do = "Go back to the first"
+click = { name = "Deep-space documentary", role = "listitem" }
+until = [{ chosen = { name = "Deep-space documentary", role = "listitem" } }]
+evidence = [{ check = "Q988.04", look = true }]
+
+[[journey.step]]
+do = "Empty its name"
+only_the_picture = "the field is empty"
+fill = { field = { name = "Name", role = "edit" }, text = "" }
+
+[[journey.step]]
+do = "Click the other"
+click = { name = "Fast explainer", role = "listitem" }
+until = [{ shows = { name = "Keep editing", pt = "Continuar editando", role = "button" } }]
+evidence = [{ check = "Q988.04", look = true, expect = [{ shows = { name = "Keep editing", pt = "Continuar editando", role = "button" } }] }]
+
+[[journey.step]]
+do = "Drop that"
+click = { name = "Open without saving", pt = "Abrir sem salvar", role = "button" }
+until = [
+    { hides = { name = "Keep editing", pt = "Continuar editando", role = "button" } },
+    { chosen = { name = "Fast explainer", role = "listitem" } },
+]
+
+[[journey.step]]
+do = "Open the first"
+click = { name = "Deep-space documentary", role = "listitem" }
+until = [{ chosen = { name = "Deep-space documentary", role = "listitem" } }]
+
+[[journey.step]]
+do = "Type in Pacing"
+fill = { field = { name = "Pacing", role = "edit" }, text = "Fast to the end" }
+until = [{ field = { name = "Pacing", role = "edit" }, is = "Fast to the end" }]
+
+[[journey.step]]
+do = "Start a new one"
+click = { name = "New learned style", role = "button" }
+until = [{ shows = { name = "Start new without saving", pt = "Começar sem salvar", role = "button" } }]
+evidence = [
+    { check = "Q988.06", look = true, expect = [{ shows = { name = "Keep editing", pt = "Continuar editando", role = "button" } }, { shows = { name = "Start new without saving", pt = "Começar sem salvar", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Keep editing"
+click = { name = "Keep editing", pt = "Continuar editando", role = "button" }
+until = [{ hides = { name = "Keep editing", pt = "Continuar editando", role = "button" } }]
+evidence = [{ check = "Q988.06", look = true, expect = [{ chosen = { name = "Deep-space documentary", role = "listitem" } }] }]
+
+[[journey.step]]
+do = "Start a new one again"
+click = { name = "New learned style", role = "button" }
+until = [{ shows = { name = "Start new without saving", pt = "Começar sem salvar", role = "button" } }]
+evidence = [
+    { check = "Q988.06", look = true, expect = [{ shows = { name = "Keep editing", pt = "Continuar editando", role = "button" } }, { shows = { name = "Start new without saving", pt = "Começar sem salvar", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Esc keeps it too"
+press = "escape"
+until = [{ hides = { name = "Keep editing", pt = "Continuar editando", role = "button" } }]
+evidence = [{ check = "Q988.06", look = true, expect = [{ chosen = { name = "Deep-space documentary", role = "listitem" } }] }]
+
+[[journey.step]]
+do = "Start a new one"
+click = { name = "New learned style", role = "button" }
+until = [{ shows = { name = "Start new without saving", pt = "Começar sem salvar", role = "button" } }]
+
+[[journey.step]]
+do = "Save and start it"
+click = { name = "Save and start new", pt = "Salvar e começar", role = "button" }
+until = [
+    { hides = { name = "Keep editing", pt = "Continuar editando", role = "button" } },
+    { shows = { name = "Write by hand", role = "button" } },
+    { query = "SELECT COUNT(*) FROM learned_style WHERE pacing = 'Fast to the end'", is = "1" },
+]
+evidence = [{ check = "Q988.06", look = true, expect = [{ query = "SELECT COUNT(*) FROM learned_style WHERE pacing = 'Fast to the end'", is = "1" }] }]
+
+[[journey.step]]
+do = "Open the first"
+click = { name = "Deep-space documentary", role = "listitem" }
+until = [{ chosen = { name = "Deep-space documentary", role = "listitem" } }]
+
+[[journey.step]]
+do = "Type in Pacing"
+fill = { field = { name = "Pacing", role = "edit" }, text = "Fast to the end twice" }
+until = [{ field = { name = "Pacing", role = "edit" }, is = "Fast to the end twice" }]
+
+[[journey.step]]
+do = "Start a new one"
+click = { name = "New learned style", role = "button" }
+until = [{ shows = { name = "Start new without saving", pt = "Começar sem salvar", role = "button" } }]
+
+[[journey.step]]
+do = "Start it without saving"
+click = { name = "Start new without saving", pt = "Começar sem salvar", role = "button" }
+until = [{ hides = { name = "Keep editing", pt = "Continuar editando", role = "button" } }, { shows = { name = "Write by hand", role = "button" } }]
+evidence = [
+    { check = "Q988.06", look = true, expect = [{ query = "SELECT COUNT(*) FROM learned_style WHERE pacing = 'Fast to the end twice'", is = "0" }] },
+]
+
+[[journey]]
+id = "unsaved-templates"
+about = "On Templates"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “templates”"
+type = "templates"
+not_in = ["pt-BR"]
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "templates" },
+    { shows = { name = "Templates", pt = "Modelos de prompt", role = "text", nth = 1 } },
+]
+
+[[journey.step]]
+do = "Look for “modelos”"
+type = "modelos"
+only_in = ["pt-BR"]
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "modelos" },
+    { shows = { name = "Templates", pt = "Modelos de prompt", role = "text", nth = 1 } },
+]
+
+[[journey.step]]
+do = "Open Templates|Modelos de prompt"
+click = { name = "Templates", pt = "Modelos de prompt", role = "text", nth = 1 }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { name = "Image prompts", role = "listitem" } }]
+
+[[journey.step]]
+do = "Type in Instructions"
+fill = { field = { name = "Instructions", role = "edit" }, text = "Write it short." }
+until = [{ field = { name = "Instructions", role = "edit" }, is = "Write it short." }]
+
+[[journey.step]]
+do = "Put the keyboard on the list"
+only_the_picture = "the keyboard leaves the field"
+click = { name = "Script", role = "listitem" }
+
+[[journey.step]]
+do = "Arrow down asks first"
+press = "down"
+until = [
+    { shows = { name = "Keep editing", pt = "Continuar editando", role = "button" } },
+    { shows = { name = "Save and open", pt = "Salvar e abrir", role = "button" } },
+]
+evidence = [{ check = "Q988.04", look = true, expect = [{ shows = { name = "Keep editing", pt = "Continuar editando", role = "button" } }] }]
+
+[[journey.step]]
+do = "Keep editing"
+click = { name = "Keep editing", pt = "Continuar editando", role = "button" }
+until = [{ hides = { name = "Keep editing", pt = "Continuar editando", role = "button" } }]
+evidence = [{ check = "Q988.04", look = true, expect = [{ chosen = { name = "Script", role = "listitem" } }] }]
+
+[[journey.step]]
+do = "Click the other"
+click = { name = "Image prompts", role = "listitem" }
+until = [
+    { shows = { name = "Keep editing", pt = "Continuar editando", role = "button" } },
+    { shows = { name = "Save and open", pt = "Salvar e abrir", role = "button" } },
+]
+evidence = [{ check = "Q988.04", look = true, expect = [{ shows = { name = "Keep editing", pt = "Continuar editando", role = "button" } }] }]
+
+[[journey.step]]
+do = "Esc keeps it too"
+press = "escape"
+until = [{ hides = { name = "Keep editing", pt = "Continuar editando", role = "button" } }]
+evidence = [{ check = "Q988.04", look = true, expect = [{ chosen = { name = "Script", role = "listitem" } }] }]
+
+[[journey.step]]
+do = "Click the other again"
+click = { name = "Image prompts", role = "listitem" }
+until = [
+    { shows = { name = "Keep editing", pt = "Continuar editando", role = "button" } },
+    { shows = { name = "Save and open", pt = "Salvar e abrir", role = "button" } },
+]
+
+[[journey.step]]
+do = "Open it without saving"
+click = { name = "Open without saving", pt = "Abrir sem salvar", role = "button" }
+until = [
+    { hides = { name = "Keep editing", pt = "Continuar editando", role = "button" } },
+    { chosen = { name = "Image prompts", role = "listitem" } },
+]
+evidence = [
+    { check = "Q988.04", look = true, expect = [{ query = "SELECT COUNT(*) FROM template_version WHERE instructions = 'Write it short.'", is = "0" }] },
+]
+
+[[journey.step]]
+do = "Go back to the first"
+click = { name = "Script", role = "listitem" }
+until = [{ chosen = { name = "Script", role = "listitem" } }]
+evidence = [{ check = "Q988.04", look = true }]
+
+[[journey.step]]
+do = "Type in Instructions again"
+fill = { field = { name = "Instructions", role = "edit" }, text = "Write it short." }
+until = [{ field = { name = "Instructions", role = "edit" }, is = "Write it short." }]
+
+[[journey.step]]
+do = "Click the other"
+click = { name = "Image prompts", role = "listitem" }
+until = [
+    { shows = { name = "Keep editing", pt = "Continuar editando", role = "button" } },
+    { shows = { name = "Save and open", pt = "Salvar e abrir", role = "button" } },
+]
+
+[[journey.step]]
+do = "Save and open it"
+click = { name = "Save and open", pt = "Salvar e abrir", role = "button" }
+until = [{ hides = { name = "Keep editing", pt = "Continuar editando", role = "button" } }, { shows = { name = "Save anyway", role = "button" } }]
+
+[[journey.step]]
+do = "Save it all the same"
+click = { name = "Save anyway", role = "button" }
+until = [
+    { hides = { name = "Save anyway", role = "button" } },
+    { chosen = { name = "Image prompts", role = "listitem" } },
+    { query = "SELECT COUNT(*) FROM template_version WHERE instructions = 'Write it short.'", is = "1" },
+]
+evidence = [
+    { check = "Q988.04", look = true, expect = [{ query = "SELECT COUNT(*) FROM template_version WHERE instructions = 'Write it short.'", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Go back to the first"
+click = { name = "Script", role = "listitem" }
+until = [{ chosen = { name = "Script", role = "listitem" } }, { shows = { name = "Version 1", role = "listitem" } }]
+
+[[journey.step]]
+do = "Type in Instructions"
+fill = { field = { name = "Instructions", role = "edit" }, text = "Write it long." }
+until = [{ field = { name = "Instructions", role = "edit" }, is = "Write it long." }]
+
+[[journey.step]]
+do = "Open the version before"
+click = { name = "Version 1", role = "listitem" }
+until = [{ shows = { name = "Keep editing", pt = "Continuar editando", role = "button" } }]
+evidence = [{ check = "Q988.06", look = true, expect = [{ shows = { name = "Open without saving", pt = "Abrir sem salvar", role = "button" } }] }]
+
+[[journey.step]]
+do = "Keep editing"
+click = { name = "Keep editing", pt = "Continuar editando", role = "button" }
+until = [{ hides = { name = "Keep editing", pt = "Continuar editando", role = "button" } }]
+evidence = [{ check = "Q988.06", look = true }]
+
+[[journey.step]]
+do = "Open it again"
+click = { name = "Version 1", role = "listitem" }
+until = [{ shows = { name = "Keep editing", pt = "Continuar editando", role = "button" } }]
+
+[[journey.step]]
+do = "Open it without saving"
+click = { name = "Open without saving", pt = "Abrir sem salvar", role = "button" }
+until = [{ hides = { name = "Keep editing", pt = "Continuar editando", role = "button" } }, { chosen = { name = "Version 1", role = "listitem" } }]
+evidence = [
+    { check = "Q988.06", look = true, expect = [{ query = "SELECT COUNT(*) FROM template_version WHERE instructions = 'Write it long.'", is = "0" }] },
+]
+
+[[journey]]
+id = "unsaved-highlights"
+about = "On Highlights"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “highlights”"
+type = "highlights"
+not_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "highlights" }, { shows = { name = "Highlights", role = "text", nth = 1 } }]
+
+[[journey.step]]
+do = "Look for “cortes”"
+type = "cortes"
+only_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "cortes" }, { shows = { name = "Highlights", role = "text", nth = 1 } }]
+
+[[journey.step]]
+do = "Open Highlights"
+click = { name = "Highlights", role = "text", nth = 1 }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { name = "club-meeting-2026-11.mp4", role = "listitem" } }]
+
+[[journey.step]]
+do = "Show its details"
+click = { name = "Details", role = "tabitem" }
+until = [{ shows = { name = "Author", role = "edit" } }]
+
+[[journey.step]]
+do = "Type in Author"
+fill = { field = { name = "Author", role = "edit" }, text = "Radio club" }
+until = [{ field = { name = "Author", role = "edit" }, is = "Radio club" }]
+
+[[journey.step]]
+do = "Put the keyboard on the list"
+only_the_picture = "the keyboard leaves the field"
+click = { name = "What we still hear from Voyager, with the people who listen", role = "listitem" }
+
+[[journey.step]]
+do = "Arrow down asks first"
+press = "down"
+until = [
+    { shows = { name = "Keep editing", pt = "Continuar editando", role = "button" } },
+    { shows = { name = "Save and open", pt = "Salvar e abrir", role = "button" } },
+]
+evidence = [{ check = "Q988.04", look = true, expect = [{ shows = { name = "Keep editing", pt = "Continuar editando", role = "button" } }] }]
+
+[[journey.step]]
+do = "Keep editing"
+click = { name = "Keep editing", pt = "Continuar editando", role = "button" }
+until = [{ hides = { name = "Keep editing", pt = "Continuar editando", role = "button" } }]
+evidence = [
+    { check = "Q988.04", look = true, expect = [{ chosen = { name = "What we still hear from Voyager, with the people who listen", role = "listitem" } }] },
+]
+
+[[journey.step]]
+do = "Click the other"
+click = { name = "club-meeting-2026-11.mp4", role = "listitem" }
+until = [
+    { shows = { name = "Keep editing", pt = "Continuar editando", role = "button" } },
+    { shows = { name = "Save and open", pt = "Salvar e abrir", role = "button" } },
+]
+evidence = [{ check = "Q988.04", look = true, expect = [{ shows = { name = "Keep editing", pt = "Continuar editando", role = "button" } }] }]
+
+[[journey.step]]
+do = "Esc keeps it too"
+press = "escape"
+until = [{ hides = { name = "Keep editing", pt = "Continuar editando", role = "button" } }]
+evidence = [
+    { check = "Q988.04", look = true, expect = [{ chosen = { name = "What we still hear from Voyager, with the people who listen", role = "listitem" } }] },
+]
+
+[[journey.step]]
+do = "Click the other again"
+click = { name = "club-meeting-2026-11.mp4", role = "listitem" }
+until = [
+    { shows = { name = "Keep editing", pt = "Continuar editando", role = "button" } },
+    { shows = { name = "Save and open", pt = "Salvar e abrir", role = "button" } },
+]
+
+[[journey.step]]
+do = "Open it without saving"
+click = { name = "Open without saving", pt = "Abrir sem salvar", role = "button" }
+until = [
+    { hides = { name = "Keep editing", pt = "Continuar editando", role = "button" } },
+    { chosen = { name = "club-meeting-2026-11.mp4", role = "listitem" } },
+]
+evidence = [{ check = "Q988.04", look = true, expect = [{ query = "SELECT COUNT(*) FROM source_video WHERE author = 'Radio club'", is = "0" }] }]
+
+[[journey.step]]
+do = "Go back to the first"
+click = { name = "What we still hear from Voyager, with the people who listen", role = "listitem" }
+until = [{ chosen = { name = "What we still hear from Voyager, with the people who listen", role = "listitem" } }]
+evidence = [{ check = "Q988.04", look = true }]
+
+[[journey.step]]
+do = "Type in Author again"
+fill = { field = { name = "Author", role = "edit" }, text = "Radio club" }
+until = [{ field = { name = "Author", role = "edit" }, is = "Radio club" }]
+
+[[journey.step]]
+do = "Click the other"
+click = { name = "club-meeting-2026-11.mp4", role = "listitem" }
+until = [
+    { shows = { name = "Keep editing", pt = "Continuar editando", role = "button" } },
+    { shows = { name = "Save and open", pt = "Salvar e abrir", role = "button" } },
+]
+
+[[journey.step]]
+do = "Save and open it"
+click = { name = "Save and open", pt = "Salvar e abrir", role = "button" }
+until = [
+    { hides = { name = "Keep editing", pt = "Continuar editando", role = "button" } },
+    { chosen = { name = "club-meeting-2026-11.mp4", role = "listitem" } },
+    { query = "SELECT COUNT(*) FROM source_video WHERE author = 'Radio club'", is = "1" },
+]
+evidence = [{ check = "Q988.04", look = true, expect = [{ query = "SELECT COUNT(*) FROM source_video WHERE author = 'Radio club'", is = "1" }] }]
+
+[[journey.step]]
+do = "Open the first"
+click = { name = "What we still hear from Voyager, with the people who listen", role = "listitem" }
+until = [{ chosen = { name = "What we still hear from Voyager, with the people who listen", role = "listitem" } }]
+
+[[journey.step]]
+do = "Type in Author"
+fill = { field = { name = "Author", role = "edit" }, text = "Radio club of the bay" }
+until = [{ field = { name = "Author", role = "edit" }, is = "Radio club of the bay" }]
+
+[[journey.step]]
+do = "Start a new one"
+click = { name = "New source video…", role = "button" }
+until = [{ shows = { name = "Start new without saving", pt = "Começar sem salvar", role = "button" } }]
+evidence = [
+    { check = "Q988.06", look = true, expect = [{ shows = { name = "Keep editing", pt = "Continuar editando", role = "button" } }, { shows = { name = "Start new without saving", pt = "Começar sem salvar", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Keep editing"
+click = { name = "Keep editing", pt = "Continuar editando", role = "button" }
+until = [{ hides = { name = "Keep editing", pt = "Continuar editando", role = "button" } }]
+evidence = [
+    { check = "Q988.06", look = true, expect = [{ chosen = { name = "What we still hear from Voyager, with the people who listen", role = "listitem" } }] },
+]
+
+[[journey.step]]
+do = "Start a new one again"
+click = { name = "New source video…", role = "button" }
+until = [{ shows = { name = "Start new without saving", pt = "Começar sem salvar", role = "button" } }]
+evidence = [
+    { check = "Q988.06", look = true, expect = [{ shows = { name = "Keep editing", pt = "Continuar editando", role = "button" } }, { shows = { name = "Start new without saving", pt = "Começar sem salvar", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Esc keeps it too"
+press = "escape"
+until = [{ hides = { name = "Keep editing", pt = "Continuar editando", role = "button" } }]
+evidence = [
+    { check = "Q988.06", look = true, expect = [{ chosen = { name = "What we still hear from Voyager, with the people who listen", role = "listitem" } }] },
+]
+
+[[journey.step]]
+do = "Start a new one"
+click = { name = "New source video…", role = "button" }
+until = [{ shows = { name = "Start new without saving", pt = "Começar sem salvar", role = "button" } }]
+
+[[journey.step]]
+do = "Save and start it"
+click = { name = "Save and start new", pt = "Salvar e começar", role = "button" }
+until = [
+    { hides = { name = "Keep editing", pt = "Continuar editando", role = "button" } },
+    { shows = { name = "Choose the file…", role = "button" } },
+    { query = "SELECT COUNT(*) FROM source_video WHERE author = 'Radio club of the bay'", is = "1" },
+]
+evidence = [
+    { check = "Q988.06", look = true, expect = [{ query = "SELECT COUNT(*) FROM source_video WHERE author = 'Radio club of the bay'", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Open the first"
+click = { name = "What we still hear from Voyager, with the people who listen", role = "listitem" }
+until = [{ chosen = { name = "What we still hear from Voyager, with the people who listen", role = "listitem" } }]
+
+[[journey.step]]
+do = "Type in Author"
+fill = { field = { name = "Author", role = "edit" }, text = "Radio club of the bay twice" }
+until = [{ field = { name = "Author", role = "edit" }, is = "Radio club of the bay twice" }]
+
+[[journey.step]]
+do = "Start a new one"
+click = { name = "New source video…", role = "button" }
+until = [{ shows = { name = "Start new without saving", pt = "Começar sem salvar", role = "button" } }]
+
+[[journey.step]]
+do = "Start it without saving"
+click = { name = "Start new without saving", pt = "Começar sem salvar", role = "button" }
+until = [
+    { hides = { name = "Keep editing", pt = "Continuar editando", role = "button" } },
+    { shows = { name = "Choose the file…", role = "button" } },
+]
+evidence = [
+    { check = "Q988.06", look = true, expect = [{ query = "SELECT COUNT(*) FROM source_video WHERE author = 'Radio club of the bay twice'", is = "0" }] },
+]
+
+[[journey]]
+id = "unsaved-accounts"
+about = "On the form of an account"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “channels and”"
+type = "channels and"
+not_in = ["pt-BR"]
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "channels and" },
+    { shows = { name = "Channels and accounts", role = "text" } },
+]
+
+[[journey.step]]
+do = "Look for “canais e”"
+type = "canais e"
+only_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "canais e" }, { shows = { name = "Channels and accounts", role = "text" } }]
+
+[[journey.step]]
+do = "Open Channels and accounts"
+click = { name = "Channels and accounts", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { name = "New channel", role = "button" } }]
+
+[[journey.step]]
+do = "Show the accounts"
+click = { name = "Accounts", role = "tabitem" }
+until = [{ shows = { name = "Edit", pt = "Editar", role = "button", nth = 1 } }]
+
+[[journey.step]]
+do = "Edit the YouTube account"
+click = { name = "Edit", pt = "Editar", role = "button", nth = 1 }
+until = [{ shows = { name = "Handle", role = "edit" } }]
+
+[[journey.step]]
+do = "Change its handle"
+fill = { field = { name = "Handle", role = "edit" }, text = "spaceroom" }
+until = [{ field = { name = "Handle", role = "edit" }, is = "spaceroom" }]
+
+[[journey.step]]
+do = "Open another channel"
+click = { name = "Vozes do Mar", role = "listitem" }
+until = [{ shows = { name = "Keep editing", pt = "Continuar editando", role = "button" } }]
+evidence = [{ check = "Q988.06", look = true, expect = [{ shows = { name = "Open without saving", pt = "Abrir sem salvar", role = "button" } }] }]
+
+[[journey.step]]
+do = "Keep editing"
+click = { name = "Keep editing", pt = "Continuar editando", role = "button" }
+until = [{ hides = { name = "Keep editing", pt = "Continuar editando", role = "button" } }]
+evidence = [{ check = "Q988.06", look = true, expect = [{ chosen = { name = "Space Archives", role = "listitem" } }] }]
+
+[[journey.step]]
+do = "Open another channel again"
+click = { name = "Vozes do Mar", role = "listitem" }
+until = [{ shows = { name = "Keep editing", pt = "Continuar editando", role = "button" } }]
+
+[[journey.step]]
+do = "Leave it with Esc"
+press = "escape"
+until = [{ hides = { name = "Keep editing", pt = "Continuar editando", role = "button" } }]
+evidence = [{ check = "Q988.06", look = true, expect = [{ chosen = { name = "Space Archives", role = "listitem" } }] }]
+
+[[journey.step]]
+do = "Open the form of another account"
+click = { name = "Edit", pt = "Editar", role = "button", nth = 2 }
+until = [{ shows = { name = "Keep editing", pt = "Continuar editando", role = "button" } }]
+evidence = [{ check = "Q988.06", look = true, expect = [{ shows = { name = "Open without saving", pt = "Abrir sem salvar", role = "button" } }] }]
+
+[[journey.step]]
+do = "Keep editing"
+click = { name = "Keep editing", pt = "Continuar editando", role = "button" }
+until = [{ hides = { name = "Keep editing", pt = "Continuar editando", role = "button" } }]
+evidence = [{ check = "Q988.06", look = true, expect = [{ chosen = { name = "Space Archives", role = "listitem" } }] }]
+
+[[journey.step]]
+do = "Open the form of another account again"
+click = { name = "Edit", pt = "Editar", role = "button", nth = 2 }
+until = [{ shows = { name = "Keep editing", pt = "Continuar editando", role = "button" } }]
+
+[[journey.step]]
+do = "Open it without saving"
+click = { name = "Open without saving", pt = "Abrir sem salvar", role = "button" }
+until = [{ hides = { name = "Keep editing", pt = "Continuar editando", role = "button" } }]
+evidence = [{ check = "Q988.06", look = true, expect = [{ query = "SELECT COUNT(*) FROM network_account WHERE handle = 'spaceroom'", is = "0" }] }]

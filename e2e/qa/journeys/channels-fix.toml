@@ -1,0 +1,942 @@
+about = "What cannot be saved, left and come back to: the keyboard is in the field to fix"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-app-credentials"], ["connect", "all"], ["put", "lists-longer"]]
+upkeep = ["youtube-account-read", "youtube-numbers", "instagram-numbers", "tiktok-numbers", "youtube-video-numbers"]
+
+[[journey]]
+id = "fix-channels"
+about = "On Channels, by each answer"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “channels and”"
+type = "channels and"
+not_in = ["pt-BR"]
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "channels and" },
+    { shows = { name = "Channels and accounts", role = "text" } },
+]
+
+[[journey.step]]
+do = "Look for “canais e”"
+type = "canais e"
+only_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "canais e" }, { shows = { name = "Channels and accounts", role = "text" } }]
+
+[[journey.step]]
+do = "Open Channels and accounts"
+click = { name = "Channels and accounts", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { name = "New channel", role = "button" } }]
+
+[[journey.step]]
+do = "Empty Name"
+only_the_picture = "the field is empty"
+fill = { field = { name = "Name", pt = "Nome", role = "edit" }, text = "" }
+
+[[journey.step]]
+do = "Look at the end of the form"
+only_the_picture = "the field is out of sight"
+hover = { name = "Propose custom scenes", pt = "Propor cenas livres", role = "checkbox" }
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open another project"
+click = { name = "Kitchen Lab", role = "radiobutton" }
+until = [{ shows = { name = "Keep editing", pt = "Continuar editando", role = "button" } }]
+
+[[journey.step]]
+do = "Keep editing goes back to the field"
+click = { name = "Keep editing", pt = "Continuar editando", role = "button" }
+until = [{ hides = { name = "Keep editing", pt = "Continuar editando", role = "button" } }]
+evidence = [{ check = "Q1012.01", look = true }]
+
+[[journey.step]]
+do = "Type right away"
+type = "Xylo"
+until = [{ field = { name = "Name", pt = "Nome", role = "edit" }, is = "Xylo" }]
+evidence = [{ check = "Q1012.01", look = true }]
+
+[[journey.step]]
+do = "Empty Name"
+only_the_picture = "the field is empty"
+fill = { field = { name = "Name", pt = "Nome", role = "edit" }, text = "" }
+
+[[journey.step]]
+do = "Look at the end of the form"
+only_the_picture = "the field is out of sight"
+hover = { name = "Propose custom scenes", pt = "Propor cenas livres", role = "checkbox" }
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open another project"
+click = { name = "Kitchen Lab", role = "radiobutton" }
+until = [{ shows = { name = "Keep editing", pt = "Continuar editando", role = "button" } }]
+
+[[journey.step]]
+do = "Esc goes back to the field"
+press = "escape"
+until = [{ hides = { name = "Keep editing", pt = "Continuar editando", role = "button" } }]
+evidence = [{ check = "Q1012.01", look = true }]
+
+[[journey.step]]
+do = "Type right away"
+type = "Xylo"
+until = [{ field = { name = "Name", pt = "Nome", role = "edit" }, is = "Xylo" }]
+evidence = [{ check = "Q1012.01", look = true }]
+
+[[journey.step]]
+do = "Empty Name"
+only_the_picture = "the field is empty"
+fill = { field = { name = "Name", pt = "Nome", role = "edit" }, text = "" }
+
+[[journey.step]]
+do = "Look at the end of the form"
+only_the_picture = "the field is out of sight"
+hover = { name = "Propose custom scenes", pt = "Propor cenas livres", role = "checkbox" }
+
+[[journey.step]]
+do = "Open another item"
+click = { name = "Vozes do Mar", role = "listitem" }
+until = [{ shows = { name = "Keep editing", pt = "Continuar editando", role = "button" } }]
+
+[[journey.step]]
+do = "Keep editing goes back to the field"
+click = { name = "Keep editing", pt = "Continuar editando", role = "button" }
+until = [{ hides = { name = "Keep editing", pt = "Continuar editando", role = "button" } }]
+evidence = [{ check = "Q1012.01", look = true }]
+
+[[journey.step]]
+do = "Type right away"
+type = "Xylo"
+until = [{ field = { name = "Name", pt = "Nome", role = "edit" }, is = "Xylo" }]
+evidence = [{ check = "Q1012.01", look = true }]
+
+[[journey]]
+id = "fix-world"
+about = "On World, Narrators and Products"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “world”"
+type = "world"
+not_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "world" }, { shows = { name = "World", role = "text", nth = 1 } }]
+
+[[journey.step]]
+do = "Look for “mundo”"
+type = "mundo"
+only_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "mundo" }, { shows = { name = "World", role = "text", nth = 1 } }]
+
+[[journey.step]]
+do = "Open World"
+click = { name = "World", role = "text", nth = 1 }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { name = "Doctor Ames", role = "listitem" } }]
+
+[[journey.step]]
+do = "Empty Name"
+only_the_picture = "the field is empty"
+fill = { field = { name = "Name", role = "edit" }, text = "" }
+
+[[journey.step]]
+do = "Look at the end of the form"
+only_the_picture = "the field is out of sight"
+hover = { name = "Never", role = "edit" }
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open another project"
+click = { name = "Kitchen Lab", role = "radiobutton" }
+until = [{ shows = { name = "Keep editing", pt = "Continuar editando", role = "button" } }]
+
+[[journey.step]]
+do = "Keep editing goes back to the field"
+click = { name = "Keep editing", pt = "Continuar editando", role = "button" }
+until = [{ hides = { name = "Keep editing", pt = "Continuar editando", role = "button" } }]
+evidence = [{ check = "Q1012.01", look = true }]
+
+[[journey.step]]
+do = "Type right away"
+type = "Xylo"
+until = [{ field = { name = "Name", role = "edit" }, is = "Xylo" }]
+evidence = [{ check = "Q1012.01", look = true }]
+
+[[journey.step]]
+do = "Empty Name"
+only_the_picture = "the field is empty"
+fill = { field = { name = "Name", role = "edit" }, text = "" }
+
+[[journey.step]]
+do = "Look at the end of the form"
+only_the_picture = "the field is out of sight"
+hover = { name = "Never", role = "edit" }
+
+[[journey.step]]
+do = "Open another item"
+click = { name = "Doctor Ames", role = "listitem" }
+until = [{ shows = { name = "Keep editing", pt = "Continuar editando", role = "button" } }]
+
+[[journey.step]]
+do = "Esc goes back to the field"
+press = "escape"
+until = [{ hides = { name = "Keep editing", pt = "Continuar editando", role = "button" } }]
+evidence = [{ check = "Q1012.01", look = true }]
+
+[[journey.step]]
+do = "Type right away"
+type = "Xylo"
+until = [{ field = { name = "Name", role = "edit" }, is = "Xylo" }]
+evidence = [{ check = "Q1012.01", look = true }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open another project"
+click = { name = "Kitchen Lab", role = "radiobutton" }
+until = [{ shows = { name = "Keep editing", pt = "Continuar editando", role = "button" } }]
+
+[[journey.step]]
+do = "Drop it"
+click = { name = "Open without saving", pt = "Abrir sem salvar", role = "button" }
+until = [{ hides = { name = "Keep editing", pt = "Continuar editando", role = "button" } }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Go back to the first"
+click = { name = "Archives", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “narrators”"
+type = "narrators"
+not_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "narrators" }, { shows = { name = "Narrators", role = "text", nth = 1 } }]
+
+[[journey.step]]
+do = "Look for “narradores”"
+type = "narradores"
+only_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "narradores" }, { shows = { name = "Narrators", role = "text", nth = 1 } }]
+
+[[journey.step]]
+do = "Open Narrators"
+click = { name = "Narrators", role = "text", nth = 1 }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { name = "Night watch", role = "listitem" } }]
+
+[[journey.step]]
+do = "Empty Name"
+only_the_picture = "the field is empty"
+fill = { field = { name = "Name", role = "edit" }, text = "" }
+
+[[journey.step]]
+do = "Look at the end of the form"
+only_the_picture = "the field is out of sight"
+hover = { name = "Describe the character", role = "edit" }
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open another project"
+click = { name = "Kitchen Lab", role = "radiobutton" }
+until = [{ shows = { name = "Keep editing", pt = "Continuar editando", role = "button" } }]
+
+[[journey.step]]
+do = "Keep editing goes back to the field"
+click = { name = "Keep editing", pt = "Continuar editando", role = "button" }
+until = [{ hides = { name = "Keep editing", pt = "Continuar editando", role = "button" } }]
+evidence = [{ check = "Q1012.01", look = true }]
+
+[[journey.step]]
+do = "Type right away"
+type = "Xylo"
+until = [{ field = { name = "Name", role = "edit" }, is = "Xylo" }]
+evidence = [{ check = "Q1012.01", look = true }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open another project"
+click = { name = "Kitchen Lab", role = "radiobutton" }
+until = [{ shows = { name = "Keep editing", pt = "Continuar editando", role = "button" } }]
+
+[[journey.step]]
+do = "Drop it"
+click = { name = "Open without saving", pt = "Abrir sem salvar", role = "button" }
+until = [{ hides = { name = "Keep editing", pt = "Continuar editando", role = "button" } }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Go back to the first"
+click = { name = "Archives", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “products”"
+type = "products"
+not_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "products" }, { shows = { name = "Products", role = "text", nth = 1 } }]
+
+[[journey.step]]
+do = "Look for “produtos”"
+type = "produtos"
+only_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "produtos" }, { shows = { name = "Products", role = "text", nth = 1 } }]
+
+[[journey.step]]
+do = "Open Products"
+click = { name = "Products", role = "text", nth = 1 }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { name = "Star chart", role = "listitem" } }]
+
+[[journey.step]]
+do = "Empty Name"
+only_the_picture = "the field is empty"
+fill = { field = { name = "Name", role = "edit" }, text = "" }
+
+[[journey.step]]
+do = "Look at the end of the form"
+only_the_picture = "the field is out of sight"
+hover = { name = "An ad must say", role = "edit" }
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open another project"
+click = { name = "Kitchen Lab", role = "radiobutton" }
+until = [{ shows = { name = "Keep editing", pt = "Continuar editando", role = "button" } }]
+
+[[journey.step]]
+do = "Keep editing goes back to the field"
+click = { name = "Keep editing", pt = "Continuar editando", role = "button" }
+until = [{ hides = { name = "Keep editing", pt = "Continuar editando", role = "button" } }]
+evidence = [{ check = "Q1012.01", look = true }]
+
+[[journey.step]]
+do = "Type right away"
+type = "Xylo"
+until = [{ field = { name = "Name", role = "edit" }, is = "Xylo" }]
+evidence = [{ check = "Q1012.01", look = true }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open another project"
+click = { name = "Kitchen Lab", role = "radiobutton" }
+until = [{ shows = { name = "Keep editing", pt = "Continuar editando", role = "button" } }]
+
+[[journey.step]]
+do = "Drop it"
+click = { name = "Open without saving", pt = "Abrir sem salvar", role = "button" }
+until = [{ hides = { name = "Keep editing", pt = "Continuar editando", role = "button" } }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Go back to the first"
+click = { name = "Archives", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey]]
+id = "fix-voice"
+about = "On a narrator with no voice"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “narrators”"
+type = "narrators"
+not_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "narrators" }, { shows = { name = "Narrators", role = "text", nth = 1 } }]
+
+[[journey.step]]
+do = "Look for “narradores”"
+type = "narradores"
+only_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "narradores" }, { shows = { name = "Narrators", role = "text", nth = 1 } }]
+
+[[journey.step]]
+do = "Open Narrators"
+click = { name = "Narrators", role = "text", nth = 1 }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { name = "Night watch", role = "listitem" } }]
+
+[[journey.step]]
+do = "Start a new narrator"
+click = { name = "New narrator", role = "button" }
+until = [{ shows = { name = "Create narrator", role = "button" } }]
+
+[[journey.step]]
+do = "Name it"
+fill = { field = { name = "Name", role = "edit" }, text = "No voice yet" }
+until = [{ field = { name = "Name", role = "edit" }, is = "No voice yet" }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open another project"
+click = { name = "Kitchen Lab", role = "radiobutton" }
+until = [{ shows = { name = "Keep editing", pt = "Continuar editando", role = "button" } }]
+evidence = [{ check = "Q1012.01", look = true }]
+
+[[journey.step]]
+do = "Keep editing goes back to the voice"
+click = { name = "Keep editing", pt = "Continuar editando", role = "button" }
+until = [{ hides = { name = "Keep editing", pt = "Continuar editando", role = "button" } }]
+evidence = [{ check = "Q1012.01", look = true }]
+
+[[journey]]
+id = "fix-styles"
+about = "On Styles, Templates and Accounts"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “styles”"
+type = "styles"
+not_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "styles" }, { shows = { name = "Styles", role = "text", nth = 1 } }]
+
+[[journey.step]]
+do = "Look for “estilos”"
+type = "estilos"
+only_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "estilos" }, { shows = { name = "Styles", role = "text", nth = 1 } }]
+
+[[journey.step]]
+do = "Open Styles"
+click = { name = "Styles", role = "text", nth = 1 }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { name = "Fast explainer", role = "listitem" } }]
+
+[[journey.step]]
+do = "Empty Name"
+only_the_picture = "the field is empty"
+fill = { field = { name = "Name", role = "edit" }, text = "" }
+
+[[journey.step]]
+do = "Look at the end of the form"
+only_the_picture = "the field is out of sight"
+hover = { name = "Themes", role = "edit" }
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open another project"
+click = { name = "Kitchen Lab", role = "radiobutton" }
+until = [{ shows = { name = "Keep editing", pt = "Continuar editando", role = "button" } }]
+
+[[journey.step]]
+do = "Keep editing goes back to the field"
+click = { name = "Keep editing", pt = "Continuar editando", role = "button" }
+until = [{ hides = { name = "Keep editing", pt = "Continuar editando", role = "button" } }]
+evidence = [{ check = "Q1012.01", look = true }]
+
+[[journey.step]]
+do = "Type right away"
+type = "Xylo"
+until = [{ field = { name = "Name", role = "edit" }, is = "Xylo" }]
+evidence = [{ check = "Q1012.01", look = true }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open another project"
+click = { name = "Kitchen Lab", role = "radiobutton" }
+until = [{ shows = { name = "Keep editing", pt = "Continuar editando", role = "button" } }]
+
+[[journey.step]]
+do = "Drop it"
+click = { name = "Open without saving", pt = "Abrir sem salvar", role = "button" }
+until = [{ hides = { name = "Keep editing", pt = "Continuar editando", role = "button" } }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Go back to the first"
+click = { name = "Archives", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “templates”"
+type = "templates"
+not_in = ["pt-BR"]
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "templates" },
+    { shows = { name = "Templates", pt = "Modelos de prompt", role = "text", nth = 1 } },
+]
+
+[[journey.step]]
+do = "Look for “modelos”"
+type = "modelos"
+only_in = ["pt-BR"]
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "modelos" },
+    { shows = { name = "Templates", pt = "Modelos de prompt", role = "text", nth = 1 } },
+]
+
+[[journey.step]]
+do = "Open Templates|Modelos de prompt"
+click = { name = "Templates", pt = "Modelos de prompt", role = "text", nth = 1 }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { name = "Image prompts", role = "listitem" } }]
+
+[[journey.step]]
+do = "Name a variable that is none"
+fill = { field = { name = "Instructions", role = "edit" }, text = "Write of {{nothing}}" }
+until = [{ field = { name = "Instructions", role = "edit" }, is = "Write of {{nothing}}" }]
+
+[[journey.step]]
+do = "Save it"
+only_the_picture = "what is wrong is said under the field"
+click = { name = "Save as new version", role = "button" }
+
+[[journey.step]]
+do = "Look at the end of the form"
+only_the_picture = "the field is out of sight"
+hover = { name = "Load Bardo's default", role = "button" }
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open another project"
+click = { name = "Kitchen Lab", role = "radiobutton" }
+until = [{ shows = { name = "Keep editing", pt = "Continuar editando", role = "button" } }]
+
+[[journey.step]]
+do = "Keep editing goes back to the field"
+click = { name = "Keep editing", pt = "Continuar editando", role = "button" }
+until = [{ hides = { name = "Keep editing", pt = "Continuar editando", role = "button" } }]
+evidence = [{ check = "Q1012.01", look = true }]
+
+[[journey.step]]
+do = "Type right away"
+type = "!"
+until = [{ field = { name = "Instructions", role = "edit" }, is = "Write of {{nothing}}!" }]
+evidence = [{ check = "Q1012.01", look = true }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open another project"
+click = { name = "Kitchen Lab", role = "radiobutton" }
+until = [{ shows = { name = "Keep editing", pt = "Continuar editando", role = "button" } }]
+
+[[journey.step]]
+do = "Drop it"
+click = { name = "Open without saving", pt = "Abrir sem salvar", role = "button" }
+until = [{ hides = { name = "Keep editing", pt = "Continuar editando", role = "button" } }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Go back to the first"
+click = { name = "Archives", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “channels and”"
+type = "channels and"
+not_in = ["pt-BR"]
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "channels and" },
+    { shows = { name = "Channels and accounts", role = "text" } },
+]
+
+[[journey.step]]
+do = "Look for “canais e”"
+type = "canais e"
+only_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "canais e" }, { shows = { name = "Channels and accounts", role = "text" } }]
+
+[[journey.step]]
+do = "Open Channels and accounts"
+click = { name = "Channels and accounts", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { name = "New channel", role = "button" } }]
+
+[[journey.step]]
+do = "Show the accounts"
+click = { name = "Accounts", role = "tabitem" }
+until = [{ shows = { name = "Edit", pt = "Editar", role = "button", nth = 1 } }]
+
+[[journey.step]]
+do = "Edit the YouTube account"
+click = { name = "Edit", pt = "Editar", role = "button", nth = 1 }
+until = [{ shows = { name = "Handle", role = "edit" } }]
+
+[[journey.step]]
+do = "Empty Handle"
+only_the_picture = "the field is empty"
+fill = { field = { name = "Handle", role = "edit" }, text = "" }
+
+[[journey.step]]
+do = "Save it"
+only_the_picture = "what is missing is said under the field"
+click = { name = "Save account", role = "button" }
+
+[[journey.step]]
+do = "Look at the end of the form"
+only_the_picture = "the field is out of sight"
+hover = { name = "Loudness target (LUFS)", role = "edit" }
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open another project"
+click = { name = "Kitchen Lab", role = "radiobutton" }
+until = [{ shows = { name = "Keep editing", pt = "Continuar editando", role = "button" } }]
+
+[[journey.step]]
+do = "Keep editing goes back to the field"
+click = { name = "Keep editing", pt = "Continuar editando", role = "button" }
+until = [{ hides = { name = "Keep editing", pt = "Continuar editando", role = "button" } }]
+evidence = [{ check = "Q1012.01", look = true }]
+
+[[journey.step]]
+do = "Type right away"
+type = "Xylo"
+until = [{ field = { name = "Handle", role = "edit" }, is = "Xylo" }]
+evidence = [{ check = "Q1012.01", look = true }]
+
+[[journey]]
+id = "fix-ideas"
+about = "On an idea, a loose video and a key of five fields"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “ideas”"
+type = "ideas"
+not_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "ideas" }, { shows = { name = "Ideas", role = "text", nth = 1 } }]
+
+[[journey.step]]
+do = "Look for “ideias”"
+type = "ideias"
+only_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "ideias" }, { shows = { name = "Ideas", role = "text", nth = 1 } }]
+
+[[journey.step]]
+do = "Open Ideas"
+click = { name = "Ideas", role = "text", nth = 1 }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open what suggests ideas"
+click = { name = "Suggest ideas…", role = "button" }
+only_in = ["narrow"]
+until = [{ shows = { name = "Write my own idea", role = "button" } }]
+
+[[journey.step]]
+do = "Write one"
+click = { name = "Write my own idea", role = "button" }
+until = [{ shows = { name = "Add the idea", role = "button" } }]
+
+[[journey.step]]
+do = "Write its angle and no title"
+fill = { field = { name = "Angle", role = "edit" }, text = "Seen from below" }
+until = [{ field = { name = "Angle", role = "edit" }, is = "Seen from below" }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open another project"
+click = { name = "Kitchen Lab", role = "radiobutton" }
+until = [{ shows = { name = "Keep editing", pt = "Continuar editando", role = "button" } }]
+
+[[journey.step]]
+do = "Keep editing goes back to the field"
+click = { name = "Keep editing", pt = "Continuar editando", role = "button" }
+until = [{ hides = { name = "Keep editing", pt = "Continuar editando", role = "button" } }]
+evidence = [{ check = "Q1012.01", look = true }]
+
+[[journey.step]]
+do = "Type right away"
+type = "Xylo"
+until = [{ field = { name = "Title", role = "edit" }, is = "Xylo" }]
+evidence = [{ check = "Q1012.01", look = true }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open another project"
+click = { name = "Kitchen Lab", role = "radiobutton" }
+until = [{ shows = { name = "Keep editing", pt = "Continuar editando", role = "button" } }]
+
+[[journey.step]]
+do = "Drop it"
+click = { name = "Open without saving", pt = "Abrir sem salvar", role = "button" }
+until = [{ hides = { name = "Keep editing", pt = "Continuar editando", role = "button" } }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Go back to the first"
+click = { name = "Archives", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “this project”"
+type = "this project"
+not_in = ["pt-BR"]
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "this project" },
+    { shows = { name = "Settings › This project", pt = "Configurações › Este projeto", role = "text" } },
+]
+
+[[journey.step]]
+do = "Look for “este projeto”"
+type = "este projeto"
+only_in = ["pt-BR"]
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "este projeto" },
+    { shows = { name = "Settings › This project", pt = "Configurações › Este projeto", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open Settings › This project|Configurações › Este projeto"
+click = { name = "Settings › This project", pt = "Configurações › Este projeto", role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { name = "Add key: BytePlus ModelArk", pt = "Adicionar: BytePlus ModelArk", role = "button" } },
+]
+
+[[journey.step]]
+do = "Add a key"
+click = { name = "Add key: BytePlus ModelArk", pt = "Adicionar: BytePlus ModelArk", role = "button" }
+until = [{ shows = { name = "ModelArk API key", role = "edit" } }]
+
+[[journey.step]]
+do = "Fill ModelArk API key"
+only_the_picture = "the letters show as dots"
+fill = { field = { name = "ModelArk API key", role = "edit" }, text = "ark-made-up" }
+
+[[journey.step]]
+do = "Fill Access key ID"
+only_the_picture = "the letters show as dots"
+fill = { field = { name = "Access key ID", role = "edit" }, text = "AKLTmadeup" }
+
+[[journey.step]]
+do = "Fill TOS bucket"
+only_the_picture = "the letters show as dots"
+fill = { field = { name = "TOS bucket", role = "edit" }, text = "made-up-bucket" }
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open another project"
+click = { name = "Kitchen Lab", role = "radiobutton" }
+until = [{ shows = { name = "Keep editing", pt = "Continuar editando", role = "button" } }]
+
+[[journey.step]]
+do = "Keep editing goes back to the field"
+click = { name = "Keep editing", pt = "Continuar editando", role = "button" }
+until = [{ hides = { name = "Keep editing", pt = "Continuar editando", role = "button" } }]
+evidence = [{ check = "Q1012.01", look = true }]
+
+[[journey.step]]
+do = "Type right away"
+type = "made-up-secret"
+until = [{ field = { name = "Secret access key", role = "edit" }, is = "made-up-secret" }]
+evidence = [{ check = "Q1012.01", look = true }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open another project"
+click = { name = "Kitchen Lab", role = "radiobutton" }
+until = [{ shows = { name = "Keep editing", pt = "Continuar editando", role = "button" } }]
+
+[[journey.step]]
+do = "Drop it"
+click = { name = "Open without saving", pt = "Abrir sem salvar", role = "button" }
+until = [{ hides = { name = "Keep editing", pt = "Continuar editando", role = "button" } }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Go back to the first"
+click = { name = "Archives", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Close the project"
+click = { name = "No project", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “videos”"
+type = "videos"
+not_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "videos" }, { shows = { name = "Videos", role = "text", nth = 1 } }]
+
+[[journey.step]]
+do = "Look for “vídeos”"
+type = "vídeos"
+only_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "vídeos" }, { shows = { name = "Videos", role = "text", nth = 1 } }]
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "text", nth = 1 }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { name = "New loose video", role = "button" } }]
+
+[[journey.step]]
+do = "Start a loose video"
+click = { name = "New loose video", role = "button" }
+until = [{ shows = { name = "Start the video", role = "button" } }]
+
+[[journey.step]]
+do = "Write its angle and no title"
+fill = { field = { name = "Angle", role = "edit" }, text = "Seen from below" }
+until = [{ field = { name = "Angle", role = "edit" }, is = "Seen from below" }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open another project"
+click = { name = "Kitchen Lab", role = "radiobutton" }
+until = [{ shows = { name = "Keep editing", pt = "Continuar editando", role = "button" } }]
+
+[[journey.step]]
+do = "Keep editing goes back to the field"
+click = { name = "Keep editing", pt = "Continuar editando", role = "button" }
+until = [{ hides = { name = "Keep editing", pt = "Continuar editando", role = "button" } }]
+evidence = [{ check = "Q1012.01", look = true }]
+
+[[journey.step]]
+do = "Type right away"
+type = "Xylo"
+until = [{ field = { name = "Title", role = "edit" }, is = "Xylo" }]
+evidence = [{ check = "Q1012.01", look = true }]

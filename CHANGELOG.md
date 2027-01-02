@@ -812,6 +812,19 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   a 640-pixel window the lines over the preview were cut above and below.
 - **Small amounts read "under $0.01"** (#1038), no longer "up to under
   $0.01".
+- **A video outside a channel follows *Default*, not a channel** (#1053): its
+  settings said *Channel default* and *Channel's* beside the narrator, the
+  format, the style and the mode it would use. They now say *Default*.
+- **Composing many scenes shows how far it is** (#1053): the job counted each
+  clip only as it came to it, so ninety scenes read 92% with eight made.
+- **The word *Version* over a model stays whole** (#1053): in a theme with a
+  monospaced font it broke in two over a short version.
+- **Keep editing goes to what a refused save left wrong** (#1053): in a
+  template or an account whose *Save* was refused, *Keep editing* gave the
+  keyboard back with the field out of sight. The field comes into view.
+- **Unseen counts the open notes of a research** (#1053): after a run ahead
+  the list counted what the checks of the script, the scenes and the rest left
+  open, and nothing of the check of the dossier's entries.
 - **Costs says when money was spent for no channel** (#1059): a learned
   style, a product or a narrator's look read as an unknown channel. The
   count of notes under a scene is also whole in a narrow window.

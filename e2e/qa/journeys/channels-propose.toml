@@ -1,0 +1,636 @@
+about = "What the planner may propose, switched on and off in a channel"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+prepare = [["save-keys"], ["put", "scenes-table", "no-caps", "lamp-narrated", "plan-ninety"], ["write", "UPDATE video_project SET production_mode = 'economy' WHERE title = 'The cosmonaut who was erased'"]]
+cassettes = ["bardo-release-none", "channel-plan-custom:2", "scenes-plan:1", "scenes-plan-ad:1"]
+every_look = false
+minutes = 20
+
+[[journey]]
+id = "propose-custom"
+about = "Custom scenes on: a plan proposes one; off: none, and no word of composed ones either"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Pick scene 4, and let Bardo try the browser"
+within = 60
+click = { starts = "4 · Engineers", pt = "4 · Engineers", role = "listitem" }
+until = [{ chosen = { starts = "4 · Engineers", pt = "4 · Engineers", role = "listitem" } }, { file = "{local}/browsers.json", holds = "\": \"" }]
+
+[[journey.step]]
+do = "Look at the price of a plan"
+only_the_picture = "it comes into view"
+hover = { starts = "Plan again · ", pt = "Planejar de novo · ", role = "button" }
+evidence = [{ check = "Q741.06" }, { check = "Q474.04" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “channels and”"
+type = "channels and"
+not_in = ["pt-BR"]
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "channels and" },
+    { shows = { name = "Channels and accounts", role = "text" } },
+]
+
+[[journey.step]]
+do = "Look for “canais e”"
+type = "canais e"
+only_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "canais e" }, { shows = { name = "Channels and accounts", role = "text" } }]
+
+[[journey.step]]
+do = "Open Channels and accounts"
+click = { name = "Channels and accounts", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { name = "New channel", role = "button" } }]
+
+[[journey.step]]
+do = "Roll to the two switches"
+only_the_picture = "the form rolls"
+hover = { name = "Propose custom scenes", pt = "Propor cenas livres", role = "checkbox" }
+
+[[journey.step]]
+do = "Tick Propose custom scenes"
+only_the_picture = "the box changes"
+click = { name = "Propose custom scenes", pt = "Propor cenas livres", role = "checkbox" }
+evidence = [{ check = "Q741.06" }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save changes", role = "button" }
+until = [
+    { off = { name = "Save changes", role = "button" } },
+    { query = "SELECT propose_custom FROM channel WHERE name = 'Space Archives'", is = "1" },
+]
+
+[[journey.step]]
+do = "Take the pointer off the middle, where the search lists what it finds"
+only_the_picture = "the button lights up"
+hover = { name = "New channel", pt = "Novo canal", role = "button" }
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look at the price with them on"
+only_the_picture = "it comes into view"
+hover = { starts = "Plan again · ", pt = "Planejar de novo · ", role = "button" }
+evidence = [{ check = "Q741.06" }]
+
+[[journey.step]]
+do = "Plan again"
+click = { starts = "Plan again · ", pt = "Planejar de novo · ", role = "button" }
+until = [
+    { shows = { starts = "Plan again and discard the files · about", pt = "Planejar de novo e descartar os arquivos · cerca de", role = "button" } },
+]
+
+[[journey.step]]
+do = "Yes"
+within = 60
+click = { starts = "Plan again and discard the files · about", pt = "Planejar de novo e descartar os arquivos · cerca de", role = "button" }
+until = [
+    { asked = "channel-plan-custom", times = 1 },
+    { hides = { starts = "Plan again and discard the files · about", pt = "Planejar de novo e descartar os arquivos · cerca de", role = "button" } },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+    { query = "SELECT group_concat(kind, ' ') FROM (SELECT s.kind FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' ORDER BY s.position)", is = "drawn drawn custom drawn drawn" },
+]
+evidence = [
+    { check = "Q741.06", expect = [{ query = "SELECT group_concat(kind, ' ') FROM (SELECT s.kind FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' ORDER BY s.position)", is = "drawn drawn custom drawn drawn" }] },
+]
+
+[[journey.step]]
+do = "Pick ~3 · Then the"
+click = { starts = "3 · Then the", pt = "3 · Then the", role = "listitem" }
+until = [{ chosen = { starts = "3 · Then the", pt = "3 · Then the", role = "listitem" } }]
+evidence = [{ check = "Q741.06" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “channels and”"
+type = "channels and"
+not_in = ["pt-BR"]
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "channels and" },
+    { shows = { name = "Channels and accounts", role = "text" } },
+]
+
+[[journey.step]]
+do = "Look for “canais e”"
+type = "canais e"
+only_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "canais e" }, { shows = { name = "Channels and accounts", role = "text" } }]
+
+[[journey.step]]
+do = "Open Channels and accounts"
+click = { name = "Channels and accounts", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { name = "New channel", role = "button" } }]
+
+[[journey.step]]
+do = "Untick Propose custom scenes"
+only_the_picture = "the box changes"
+click = { name = "Propose custom scenes", pt = "Propor cenas livres", role = "checkbox" }
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save changes", role = "button" }
+until = [
+    { off = { name = "Save changes", role = "button" } },
+    { query = "SELECT propose_custom FROM channel WHERE name = 'Space Archives'", is = "0" },
+]
+
+[[journey.step]]
+do = "Take the pointer off the middle, where the search lists what it finds"
+only_the_picture = "the button lights up"
+hover = { name = "New channel", pt = "Novo canal", role = "button" }
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “channels and”"
+type = "channels and"
+not_in = ["pt-BR"]
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "channels and" },
+    { shows = { name = "Channels and accounts", role = "text" } },
+]
+
+[[journey.step]]
+do = "Look for “canais e”"
+type = "canais e"
+only_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "canais e" }, { shows = { name = "Channels and accounts", role = "text" } }]
+
+[[journey.step]]
+do = "Open Channels and accounts"
+click = { name = "Channels and accounts", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { name = "New channel", role = "button" } }]
+
+[[journey.step]]
+do = "Untick Propose composed scenes"
+only_the_picture = "the box changes"
+click = { name = "Propose composed scenes", pt = "Propor cenas compostas", role = "checkbox" }
+evidence = [{ check = "Q474.04" }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save changes", role = "button" }
+until = [
+    { off = { name = "Save changes", role = "button" } },
+    { query = "SELECT propose_composed FROM channel WHERE name = 'Space Archives'", is = "0" },
+]
+
+[[journey.step]]
+do = "Take the pointer off the middle, where the search lists what it finds"
+only_the_picture = "the button lights up"
+hover = { name = "New channel", pt = "Novo canal", role = "button" }
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look at the price with both off"
+only_the_picture = "it comes into view"
+hover = { starts = "Plan again · ", pt = "Planejar de novo · ", role = "button" }
+evidence = [{ check = "Q741.06" }, { check = "Q474.04" }]
+
+[[journey.step]]
+do = "Plan again"
+within = 60
+click = { starts = "Plan again · ", pt = "Planejar de novo · ", role = "button" }
+until = [
+    { asked = "scenes-plan", times = 1 },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+    { query = "SELECT group_concat(kind, ' ') FROM (SELECT s.kind FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' ORDER BY s.position)", is = "drawn drawn drawn drawn drawn" },
+    { hides = { starts = "Write custom scenes (", pt = "Escrever cenas livres (", role = "button" } },
+]
+evidence = [
+    { check = "Q741.06", expect = [{ query = "SELECT group_concat(kind, ' ') FROM (SELECT s.kind FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' ORDER BY s.position)", is = "drawn drawn drawn drawn drawn" }, { query = "SELECT instr((SELECT lower(g.instructions || g.prompt) FROM generation g JOIN scene_plan p ON p.generation_id = g.id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%'), 'custom scene') > 0", is = "0" }] },
+    { check = "Q474.04", expect = [{ query = "SELECT instr((SELECT lower(g.instructions || g.prompt) FROM generation g JOIN scene_plan p ON p.generation_id = g.id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%'), 'composed scene') > 0", is = "0" }] },
+]
+
+[[journey]]
+id = "propose-ad"
+about = "Both on, and an ad"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “channels and”"
+type = "channels and"
+not_in = ["pt-BR"]
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "channels and" },
+    { shows = { name = "Channels and accounts", role = "text" } },
+]
+
+[[journey.step]]
+do = "Look for “canais e”"
+type = "canais e"
+only_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "canais e" }, { shows = { name = "Channels and accounts", role = "text" } }]
+
+[[journey.step]]
+do = "Open Channels and accounts"
+click = { name = "Channels and accounts", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { name = "New channel", role = "button" } }]
+
+[[journey.step]]
+do = "Roll to the two switches"
+only_the_picture = "the form rolls"
+hover = { name = "Propose custom scenes", pt = "Propor cenas livres", role = "checkbox" }
+
+[[journey.step]]
+do = "Tick Propose custom scenes"
+only_the_picture = "the box changes"
+click = { name = "Propose custom scenes", pt = "Propor cenas livres", role = "checkbox" }
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save changes", role = "button" }
+until = [
+    { off = { name = "Save changes", role = "button" } },
+    { query = "SELECT propose_custom FROM channel WHERE name = 'Space Archives'", is = "1" },
+]
+
+[[journey.step]]
+do = "Take the pointer off the middle, where the search lists what it finds"
+only_the_picture = "the button lights up"
+hover = { name = "New channel", pt = "Novo canal", role = "button" }
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “channels and”"
+type = "channels and"
+not_in = ["pt-BR"]
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "channels and" },
+    { shows = { name = "Channels and accounts", role = "text" } },
+]
+
+[[journey.step]]
+do = "Look for “canais e”"
+type = "canais e"
+only_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "canais e" }, { shows = { name = "Channels and accounts", role = "text" } }]
+
+[[journey.step]]
+do = "Open Channels and accounts"
+click = { name = "Channels and accounts", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { name = "New channel", role = "button" } }]
+
+[[journey.step]]
+do = "Tick Propose composed scenes"
+only_the_picture = "the box changes"
+click = { name = "Propose composed scenes", pt = "Propor cenas compostas", role = "checkbox" }
+evidence = [{ check = "Q474.04" }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save changes", role = "button" }
+until = [
+    { off = { name = "Save changes", role = "button" } },
+    { query = "SELECT propose_composed FROM channel WHERE name = 'Space Archives'", is = "1" },
+]
+
+[[journey.step]]
+do = "Take the pointer off the middle, where the search lists what it finds"
+only_the_picture = "the button lights up"
+hover = { name = "New channel", pt = "Novo canal", role = "button" }
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the lamp that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the lamp that" },
+    { shows = { name = "The lamp that makes your desk a set", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look at the price of its plan"
+only_the_picture = "it comes into view"
+hover = { starts = "Plan scenes · about", pt = "Planejar cenas · cerca de", role = "button" }
+evidence = [{ check = "Q741.06" }, { check = "Q474.04" }]
+
+[[journey.step]]
+do = "Plan it"
+within = 60
+click = { starts = "Plan scenes · about", pt = "Planejar cenas · cerca de", role = "button" }
+until = [
+    { asked = "scenes-plan-ad", times = 1 },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+    { shows = { starts = "1 · Your desk", pt = "1 · Your desk", role = "listitem" } },
+]
+evidence = [
+    { check = "Q741.06", expect = [{ query = "SELECT instr((SELECT lower(g.instructions || g.prompt) FROM generation g JOIN scene_plan p ON p.generation_id = g.id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The lamp%'), 'custom scene') > 0", is = "0" }] },
+    { check = "Q474.04", expect = [{ query = "SELECT instr((SELECT lower(g.instructions || g.prompt) FROM generation g JOIN scene_plan p ON p.generation_id = g.id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The lamp%'), 'composed scene') > 0", is = "0" }] },
+]
+
+[[journey]]
+id = "propose-price"
+about = "What the switch adds to the price of a plan of ninety scenes, and a custom scene to the price of the whole video"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the cosmonaut"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the cosmonaut" },
+    { shows = { name = "The cosmonaut who was erased", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look at the price of a plan with them on"
+only_the_picture = "it comes into view"
+hover = { contains = "$0.60", pt = "0,60", role = "button" }
+evidence = [{ check = "Q741.06", expect = [{ shows = { contains = "$0.60", pt = "0,60", role = "button" } }] }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “channels and”"
+type = "channels and"
+not_in = ["pt-BR"]
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "channels and" },
+    { shows = { name = "Channels and accounts", role = "text" } },
+]
+
+[[journey.step]]
+do = "Look for “canais e”"
+type = "canais e"
+only_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "canais e" }, { shows = { name = "Channels and accounts", role = "text" } }]
+
+[[journey.step]]
+do = "Open Channels and accounts"
+click = { name = "Channels and accounts", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { name = "New channel", role = "button" } }]
+
+[[journey.step]]
+do = "Roll to the two switches"
+only_the_picture = "the form rolls"
+hover = { name = "Propose custom scenes", pt = "Propor cenas livres", role = "checkbox" }
+
+[[journey.step]]
+do = "Untick Propose custom scenes"
+only_the_picture = "the box changes"
+click = { name = "Propose custom scenes", pt = "Propor cenas livres", role = "checkbox" }
+evidence = [{ check = "Q741.06" }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save changes", role = "button" }
+until = [
+    { off = { name = "Save changes", role = "button" } },
+    { query = "SELECT propose_custom FROM channel WHERE name = 'Space Archives'", is = "0" },
+]
+
+[[journey.step]]
+do = "Take the pointer off the middle, where the search lists what it finds"
+only_the_picture = "the button lights up"
+hover = { name = "New channel", pt = "Novo canal", role = "button" }
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the cosmonaut"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the cosmonaut" },
+    { shows = { name = "The cosmonaut who was erased", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look at the price with them off"
+only_the_picture = "it comes into view"
+hover = { contains = "$0.57", pt = "0,57", role = "button" }
+evidence = [{ check = "Q741.06", expect = [{ shows = { contains = "$0.57", pt = "0,57", role = "button" } }] }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “channels and”"
+type = "channels and"
+not_in = ["pt-BR"]
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "channels and" },
+    { shows = { name = "Channels and accounts", role = "text" } },
+]
+
+[[journey.step]]
+do = "Look for “canais e”"
+type = "canais e"
+only_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "canais e" }, { shows = { name = "Channels and accounts", role = "text" } }]
+
+[[journey.step]]
+do = "Open Channels and accounts"
+click = { name = "Channels and accounts", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { name = "New channel", role = "button" } }]
+
+[[journey.step]]
+do = "Tick Propose custom scenes"
+only_the_picture = "the box changes"
+click = { name = "Propose custom scenes", pt = "Propor cenas livres", role = "checkbox" }
+evidence = [{ check = "Q741.06" }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save changes", role = "button" }
+until = [
+    { off = { name = "Save changes", role = "button" } },
+    { query = "SELECT propose_custom FROM channel WHERE name = 'Space Archives'", is = "1" },
+]
+
+[[journey.step]]
+do = "Take the pointer off the middle, where the search lists what it finds"
+only_the_picture = "the button lights up"
+hover = { name = "New channel", pt = "Novo canal", role = "button" }
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the cosmonaut"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the cosmonaut" },
+    { shows = { name = "The cosmonaut who was erased", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Plan again"
+within = 60
+click = { starts = "Plan again · ", pt = "Planejar de novo · ", role = "button" }
+until = [
+    { asked = "channel-plan-custom", times = 1 },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+    { shows = { starts = "Write custom scenes (", pt = "Escrever cenas livres (", role = "button" } },
+]
+evidence = [
+    { check = "Q741.06", expect = [{ query = "SELECT group_concat(kind, ' ') FROM (SELECT s.kind FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The cosmonaut%' ORDER BY s.position)", is = "drawn drawn custom drawn drawn" }] },
+]
+
+[[journey.step]]
+do = "Open the settings of the video"
+click = { name = "Edit", pt = "Editar", role = "button", nth = 1 }
+until = [{ shows = { name = "Cap", pt = "Teto", role = "edit" } }]
+
+[[journey.step]]
+do = "Look at what the whole video costs, the custom scene to write"
+only_the_picture = "it comes into view"
+hover = { name = "Cap", pt = "Teto", role = "edit" }
+evidence = [{ check = "Q741.06" }]
+
+[[journey.step]]
+do = "Close them"
+click = { name = "Close", pt = "Fechar", role = "button" }
+until = [{ hides = { name = "Cap", pt = "Teto", role = "edit" } }]
+
+[[journey.step]]
+do = "Pick the custom scene"
+click = { starts = "3 · ", pt = "3 · ", role = "listitem" }
+until = [{ chosen = { starts = "3 · ", pt = "3 · ", role = "listitem" } }]
+evidence = [{ check = "Q741.06" }]
+
+[[journey.step]]
+do = "Have it drawn"
+click = { name = "Drawn", role = "button" }
+until = [
+    { hides = { starts = "Write custom scenes (", pt = "Escrever cenas livres (", role = "button" } },
+    { query = "SELECT group_concat(kind, ' ') FROM (SELECT s.kind FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The cosmonaut%' ORDER BY s.position)", is = "drawn drawn drawn drawn drawn" },
+]
+evidence = [{ check = "Q741.06" }]
+
+[[journey.step]]
+do = "Open the settings of the video"
+click = { name = "Edit", pt = "Editar", role = "button", nth = 1 }
+until = [{ shows = { name = "Cap", pt = "Teto", role = "edit" } }]
+
+[[journey.step]]
+do = "Look at what the whole video costs, with it drawn"
+only_the_picture = "it comes into view"
+hover = { name = "Cap", pt = "Teto", role = "edit" }
+evidence = [{ check = "Q741.06" }]
+
+[[journey.step]]
+do = "Close them"
+click = { name = "Close", pt = "Fechar", role = "button" }
+until = [{ hides = { name = "Cap", pt = "Teto", role = "edit" } }]

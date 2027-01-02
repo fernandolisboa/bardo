@@ -1,0 +1,218 @@
+about = "What a custom scene costs at most, by the models picked in the form"
+seed = "showcase"
+window = { width = 1260, height = 900 }
+prepare = [["save-keys"], ["put", "lamp-loose"]]
+every_look = false
+
+[[journey]]
+id = "price-channel"
+about = "On a new channel, on one from before, and with other models"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “channels and”"
+type = "channels and"
+not_in = ["pt-BR"]
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "channels and" },
+    { shows = { name = "Channels and accounts", role = "text" } },
+]
+
+[[journey.step]]
+do = "Look for “canais e”"
+type = "canais e"
+only_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "canais e" }, { shows = { name = "Channels and accounts", role = "text" } }]
+
+[[journey.step]]
+do = "Open Channels and accounts"
+click = { name = "Channels and accounts", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { name = "New channel", role = "button" } }]
+
+[[journey.step]]
+do = "Start a new channel"
+click = { name = "New channel", role = "button" }
+until = [{ shows = { name = "Create channel", role = "button" } }]
+
+[[journey.step]]
+do = "Open Graphics"
+click = { starts = "Start from: ", pt = "Começar de: ", role = "button" }
+until = [{ shows = { name = "Start from", pt = "Começar de", role = "combobox" } }]
+
+[[journey.step]]
+do = "Look at the switch of a new channel"
+only_the_picture = "it comes into view"
+hover = { name = "Propose custom scenes", pt = "Propor cenas livres", role = "checkbox" }
+
+[[journey.step]]
+do = "Roll on to the end of what it says"
+only_the_picture = "its last line comes clear of the foot"
+wheel = { over = { name = "Propose custom scenes", pt = "Propor cenas livres", role = "checkbox" }, notches = -2 }
+evidence = [{ check = "Q742.07", expect = [{ query = "SELECT SUM(propose_custom) FROM channel", is = "0" }] }]
+
+[[journey.step]]
+do = "Pick Space Archives"
+click = { name = "Space Archives", role = "listitem" }
+until = [{ chosen = { name = "Space Archives", role = "listitem" } }]
+
+[[journey.step]]
+do = "Look at the one of a channel from before"
+only_the_picture = "it comes into view"
+hover = { name = "Propose custom scenes", pt = "Propor cenas livres", role = "checkbox" }
+
+[[journey.step]]
+do = "Roll on to the end of what it says"
+only_the_picture = "its last line comes clear of the foot"
+wheel = { over = { name = "Propose custom scenes", pt = "Propor cenas livres", role = "checkbox" }, notches = -2 }
+evidence = [{ check = "Q742.07", expect = [{ query = "SELECT SUM(propose_custom) FROM channel", is = "0" }] }]
+
+[[journey.step]]
+do = "Go back to the models"
+only_the_picture = "it comes into view"
+hover = { starts = "Text model", pt = "Modelo de texto", role = "button" }
+
+[[journey.step]]
+do = "Open Text model"
+click = { starts = "Text model", pt = "Modelo de texto", role = "button" }
+until = [{ shows = { starts = "GPT-6.3 Astra · OpenAI", pt = "GPT-6.3 Astra · OpenAI", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Pick GPT-6.3 Astra · OpenAI"
+click = { starts = "GPT-6.3 Astra · OpenAI", pt = "GPT-6.3 Astra · OpenAI", role = "menuitem" }
+until = [{ hides = { starts = "GPT-6.3 Astra · OpenAI", pt = "GPT-6.3 Astra · OpenAI", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Look at the price with another text model"
+only_the_picture = "it comes into view"
+hover = { name = "Propose custom scenes", pt = "Propor cenas livres", role = "checkbox" }
+
+[[journey.step]]
+do = "Roll on to the end of what it says"
+only_the_picture = "its last line comes clear of the foot"
+wheel = { over = { name = "Propose custom scenes", pt = "Propor cenas livres", role = "checkbox" }, notches = -2 }
+evidence = [{ check = "Q742.07" }]
+
+[[journey.step]]
+do = "Go back to who checks"
+only_the_picture = "it comes into view"
+hover = { starts = "AI checks: ", pt = "Verificações de IA: ", role = "button" }
+evidence = [{ check = "Q742.07" }]
+
+[[journey.step]]
+do = "Open AI checks: "
+click = { starts = "AI checks: ", pt = "Verificações de IA: ", role = "button" }
+until = [{ shows = { starts = "Gemini 4 Neon · Gemini", pt = "Gemini 4 Neon · Gemini", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Pick Gemini 4 Neon · Gemini"
+click = { starts = "Gemini 4 Neon · Gemini", pt = "Gemini 4 Neon · Gemini", role = "menuitem" }
+until = [{ hides = { starts = "Gemini 4 Neon · Gemini", pt = "Gemini 4 Neon · Gemini", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Look at the price with another checker"
+only_the_picture = "it comes into view"
+hover = { name = "Propose custom scenes", pt = "Propor cenas livres", role = "checkbox" }
+
+[[journey.step]]
+do = "Roll on to the end of what it says"
+only_the_picture = "its last line comes clear of the foot"
+wheel = { over = { name = "Propose custom scenes", pt = "Propor cenas livres", role = "checkbox" }, notches = -2 }
+evidence = [{ check = "Q742.07" }]
+
+[[journey.step]]
+do = "Leave it unsaved"
+bardo = "close"
+
+[[journey.step]]
+do = "Open Bardo again"
+bardo = "open"
+
+[[journey]]
+id = "price-loose"
+about = "In the settings of a loose video, and of a loose ad"
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Close the project"
+click = { name = "No project", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “videos”"
+type = "videos"
+not_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "videos" }, { shows = { name = "Videos", role = "text", nth = 1 } }]
+
+[[journey.step]]
+do = "Look for “vídeos”"
+type = "vídeos"
+only_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "vídeos" }, { shows = { name = "Videos", role = "text", nth = 1 } }]
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "text", nth = 1 }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { name = "New loose video", role = "button" } }]
+
+[[journey.step]]
+do = "Open the loose video"
+click = { name = "Why the Moon drifts away", role = "button" }
+until = [{ shows = { name = "All videos", role = "button" } }]
+
+[[journey.step]]
+do = "Open its settings"
+click = { name = "Edit", pt = "Editar", role = "button", nth = 1 }
+until = [{ shows = { name = "Propose custom scenes", pt = "Propor cenas livres", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Look at the switch"
+only_the_picture = "it comes into view"
+hover = { name = "Propose custom scenes", pt = "Propor cenas livres", role = "checkbox" }
+
+[[journey.step]]
+do = "Roll on to the end of what it says"
+only_the_picture = "its last line comes clear of the foot"
+wheel = { over = { name = "Propose custom scenes", pt = "Propor cenas livres", role = "checkbox" }, notches = -2 }
+evidence = [{ check = "Q742.07" }]
+
+[[journey.step]]
+do = "Close them"
+click = { name = "Close", pt = "Fechar", role = "button" }
+until = [{ hides = { name = "Propose custom scenes", pt = "Propor cenas livres", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Go back to the list"
+click = { name = "All videos", role = "button" }
+until = [{ shows = { name = "New loose video", role = "button" } }]
+
+[[journey.step]]
+do = "Open the ad"
+click = { name = "The lamp that makes your desk a set", role = "button" }
+until = [{ shows = { name = "All videos", role = "button" } }]
+
+[[journey.step]]
+do = "Open its settings"
+click = { name = "Edit", pt = "Editar", role = "button", nth = 1 }
+until = [
+    { shows = { name = "Mode", pt = "Modo", role = "combobox" } },
+    { hides = { name = "Propose custom scenes", pt = "Propor cenas livres", role = "checkbox" } },
+]
+
+[[journey.step]]
+do = "Look at its end"
+only_the_picture = "it comes into view"
+hover = { name = "Mode", pt = "Modo", role = "combobox" }
+evidence = [{ check = "Q742.07", expect = [{ hides = { name = "Propose custom scenes", pt = "Propor cenas livres", role = "checkbox" } }] }]

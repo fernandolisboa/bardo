@@ -1,0 +1,267 @@
+about = "The check of each new narration, by itself on a channel"
+seed = "showcase"
+window = { width = 1600, height = 1000 }
+prepare = [["save-keys"], ["put", "script-read", "no-caps"]]
+cassettes = ["bardo-release-none", "voice-satellite:1", "satellite-heard-other:1", "satellite-heard:3", "satellite-aligned:2", "satellite-voice:1"]
+every_look = false
+minutes = 20
+
+[[journey]]
+id = "auto-narration"
+about = "Looks at the prices, narrates, imports a recording and a capture, each checked"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the station that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the station that" },
+    { shows = { name = "The station that fell on Australia", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look at the price of generating it"
+only_the_picture = "the button is lit"
+hover = { starts = "Generate narration", pt = "Gerar narração", role = "button" }
+evidence = [{ check = "Q795.04", expect = [{ query = "SELECT reviews FROM channel WHERE name = 'Space Archives'", is = "" }] }]
+
+[[journey.step]]
+do = "Ask to import a recording"
+only_the_picture = "the button waits for the file window"
+click = { name = "Import recording", pt = "Importar gravação", role = "button" }
+
+[[journey.step]]
+do = "Choose quiet-5min.mp3"
+within = 20
+choose_file = "{repository}/e2e/qa/cassettes/media/quiet-5min.mp3"
+until = [{ shows = { starts = "Use this recording", pt = "Usar esta gravação", role = "button" } }]
+evidence = [{ check = "Q795.04", expect = [{ query = "SELECT reviews FROM channel WHERE name = 'Space Archives'", is = "" }] }]
+
+[[journey.step]]
+do = "Choose no file"
+click = { name = "Cancel", pt = "Cancelar", role = "button" }
+until = [{ hides = { starts = "Use this recording", pt = "Usar esta gravação", role = "button" } }]
+
+[[journey.step]]
+do = "Ask to import a capture"
+only_the_picture = "the button waits for the file window"
+click = { name = "Import capture", pt = "Importar captura", role = "button" }
+
+[[journey.step]]
+do = "Choose quiet-5min.mp4"
+within = 20
+choose_file = "{repository}/e2e/qa/cassettes/media/quiet-5min.mp4"
+until = [{ shows = { starts = "Import this capture", pt = "Importar esta captura", role = "button" } }]
+evidence = [{ check = "Q795.04", expect = [{ query = "SELECT reviews FROM channel WHERE name = 'Space Archives'", is = "" }] }]
+
+[[journey.step]]
+do = "Choose no capture"
+click = { name = "Cancel", pt = "Cancelar", role = "button" }
+until = [{ hides = { starts = "Import this capture", pt = "Importar esta captura", role = "button" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “channels and”"
+type = "channels and"
+not_in = ["pt-BR"]
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "channels and" },
+    { shows = { name = "Channels and accounts", role = "text" } },
+]
+
+[[journey.step]]
+do = "Look for “canais e”"
+type = "canais e"
+only_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "canais e" }, { shows = { name = "Channels and accounts", role = "text" } }]
+
+[[journey.step]]
+do = "Open Channels and accounts"
+click = { name = "Channels and accounts", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { name = "New channel", role = "button" } }]
+
+[[journey.step]]
+do = "Tick the check"
+only_the_picture = "the box is ticked"
+click = { name = "Compare each new narration with its script", pt = "Comparar cada narração nova com o roteiro", role = "checkbox" }
+
+[[journey.step]]
+do = "Save the channel"
+click = { name = "Save changes", role = "button" }
+until = [
+    { off = { name = "Save changes", role = "button" } },
+    { query = "SELECT reviews FROM channel WHERE name = 'Space Archives'", is = "narration" },
+]
+evidence = [{ check = "Q795.04", expect = [{ query = "SELECT reviews FROM channel WHERE name = 'Space Archives'", is = "narration" }] }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the station that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the station that" },
+    { shows = { name = "The station that fell on Australia", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look at the price of generating it"
+only_the_picture = "the button is lit"
+hover = { starts = "Generate narration", pt = "Gerar narração", role = "button" }
+evidence = [{ check = "Q795.04" }]
+
+[[journey.step]]
+do = "Ask to import a recording"
+only_the_picture = "the button waits for the file window"
+click = { name = "Import recording", pt = "Importar gravação", role = "button" }
+
+[[journey.step]]
+do = "Choose quiet-5min.mp3"
+within = 20
+choose_file = "{repository}/e2e/qa/cassettes/media/quiet-5min.mp3"
+until = [{ shows = { starts = "Use this recording", pt = "Usar esta gravação", role = "button" } }]
+evidence = [{ check = "Q795.04" }]
+
+[[journey.step]]
+do = "Choose no file"
+click = { name = "Cancel", pt = "Cancelar", role = "button" }
+until = [{ hides = { starts = "Use this recording", pt = "Usar esta gravação", role = "button" } }]
+
+[[journey.step]]
+do = "Ask to import a capture"
+only_the_picture = "the button waits for the file window"
+click = { name = "Import capture", pt = "Importar captura", role = "button" }
+
+[[journey.step]]
+do = "Choose quiet-5min.mp4"
+within = 20
+choose_file = "{repository}/e2e/qa/cassettes/media/quiet-5min.mp4"
+until = [{ shows = { starts = "Import this capture", pt = "Importar esta captura", role = "button" } }]
+evidence = [{ check = "Q795.04" }]
+
+[[journey.step]]
+do = "Choose no capture"
+click = { name = "Cancel", pt = "Cancelar", role = "button" }
+until = [{ hides = { starts = "Import this capture", pt = "Importar esta captura", role = "button" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the cosmonaut"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the cosmonaut" },
+    { shows = { name = "The cosmonaut who was erased", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Narrate it"
+within = 40
+click = { starts = "Generate narration", pt = "Gerar narração", role = "button" }
+until = [
+    { asked = "satellite-heard-other", times = 1 },
+    { shows = { name = "Dismiss", pt = "Dispensar", role = "button" } },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+evidence = [
+    { check = "Q795.04", expect = [{ asked = "satellite-heard-other", times = 1 }, { query = "SELECT COUNT(*) FROM job WHERE kind = 'content_review' AND video_title = 'The cosmonaut who was erased'", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Ask to import a recording"
+only_the_picture = "the button waits for the file window"
+click = { name = "Import recording", pt = "Importar gravação", role = "button" }
+
+[[journey.step]]
+do = "Choose voice-satellite.mp3"
+within = 20
+choose_file = "{repository}/e2e/qa/cassettes/media/voice-satellite.mp3"
+until = [{ shows = { starts = "Use this recording", pt = "Usar esta gravação", role = "button" } }]
+
+[[journey.step]]
+do = "Use it"
+within = 40
+click = { starts = "Use this recording", pt = "Usar esta gravação", role = "button" }
+until = [
+    { asked = "satellite-heard", times = 1 },
+    { hides = { starts = "Use this recording", pt = "Usar esta gravação", role = "button" } },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+evidence = [
+    { check = "Q795.04", expect = [{ asked = "satellite-aligned", times = 1 }, { asked = "satellite-heard", times = 1 }, { query = "SELECT COUNT(*) FROM job WHERE kind = 'content_review' AND video_title = 'The cosmonaut who was erased'", is = "2" }] },
+]
+
+[[journey.step]]
+do = "Ask to import a capture"
+only_the_picture = "the button waits for the file window"
+click = { name = "Import capture", pt = "Importar captura", role = "button" }
+
+[[journey.step]]
+do = "Choose capture-satellite.mp4"
+within = 20
+choose_file = "{repository}/e2e/qa/cassettes/media/capture-satellite.mp4"
+until = [{ shows = { starts = "Import this capture", pt = "Importar esta captura", role = "button" } }]
+
+[[journey.step]]
+do = "Say it shows only you"
+only_the_picture = "the box is ticked"
+click = { name = "This recording shows only me.", pt = "Só eu apareço nesta gravação.", role = "checkbox" }
+
+[[journey.step]]
+do = "Use it"
+within = 60
+click = { starts = "Import this capture", pt = "Importar esta captura", role = "button" }
+until = [
+    { asked = "satellite-voice", times = 1 },
+    { asked = "satellite-aligned", times = 2 },
+    { hides = { starts = "Import this capture", pt = "Importar esta captura", role = "button" } },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+evidence = [
+    { check = "Q795.04", expect = [{ query = "SELECT COUNT(*) FROM job WHERE kind = 'content_review' AND video_title = 'The cosmonaut who was erased'", is = "3" }] },
+]
+
+[[journey.step]]
+do = "Look at Jobs"
+click = { name = "Jobs", role = "tabitem", nth = 1 }
+until = [{ shows = { name = "Tour this panel", role = "button" } }]
+evidence = [
+    { check = "Q795.04", expect = [{ query = "SELECT COUNT(*) FROM job WHERE kind = 'content_review' AND video_title = 'The cosmonaut who was erased'", is = "3" }] },
+]
+
+[[journey.step]]
+do = "Close Jobs"
+click = { name = "Jobs", role = "tabitem", nth = 1 }
+until = [{ hides = { name = "Tour this panel", role = "button" } }]

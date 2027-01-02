@@ -849,6 +849,22 @@ as versões anteriores estão só no `CHANGELOG.md`.
   cortadas em cima e embaixo.
 - **Valores pequenos aparecem como "menos de US$ 0,01"** (#1038), e não mais
   como "até menos de US$ 0,01".
+- **Um vídeo fora de um canal segue o *Padrão*, não um canal** (#1053): as
+  configurações dele diziam *Padrão do canal* e *Do canal* ao lado do
+  narrador, do formato, do estilo e do modo que ele usaria. Agora dizem
+  *Padrão*.
+- **Compor muitas cenas mostra quanto já foi** (#1053): a tarefa contava cada
+  clipe só quando chegava nele, e noventa cenas diziam 92% com oito prontas.
+- **A palavra *Versão* sobre um modelo fica inteira** (#1053): em um tema de
+  fonte monoespaçada ela se partia em duas sobre uma versão curta.
+- **Continuar editando vai até o que o salvamento recusou** (#1053): em um
+  modelo de prompt ou em uma conta com o *Salvar* recusado, *Continuar
+  editando* devolvia o teclado com o campo fora da vista. Agora o campo
+  aparece na tela.
+- **Não vistos conta as notas abertas de uma pesquisa** (#1053): depois de
+  adiantar um vídeo, a lista contava o que as verificações do roteiro, das
+  cenas e do resto deixaram aberto, e nada da verificação das entradas do
+  dossiê.
 - **Custos diz quando um gasto não foi de um canal** (#1059): um estilo
   aprendido, um produto ou a aparência de um narrador apareciam como canal
   desconhecido. A contagem de notas embaixo de uma cena também aparece

@@ -1,0 +1,843 @@
+about = "The lists of records by the keyboard alone"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["put", "lists-longer"]]
+
+[[journey]]
+id = "lists-world"
+about = "World, Narrators and Products"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “world”"
+type = "world"
+not_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "world" }, { shows = { name = "World", role = "text", nth = 1 } }]
+
+[[journey.step]]
+do = "Look for “mundo”"
+type = "mundo"
+only_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "mundo" }, { shows = { name = "World", role = "text", nth = 1 } }]
+
+[[journey.step]]
+do = "Open World"
+click = { name = "World", role = "text", nth = 1 }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { name = "Doctor Ames", role = "listitem" } }]
+
+[[journey.step]]
+do = "Click the second item"
+click = { name = "Doctor Ames", role = "listitem" }
+until = [{ chosen = { name = "Doctor Ames", role = "listitem" } }]
+
+[[journey.step]]
+do = "Shift+Tab leaves the list"
+only_the_picture = "the ring moves and nothing else"
+press = "shift+tab"
+evidence = [{ check = "Q988.01", look = true }]
+
+[[journey.step]]
+do = "Tab comes back to the open item"
+only_the_picture = "the ring moves and nothing else"
+press = "tab"
+evidence = [{ check = "Q988.01", look = true }]
+
+[[journey.step]]
+do = "Home opens the first"
+press = "home"
+until = [{ chosen = { name = "Captain Vega", role = "listitem" } }]
+evidence = [{ check = "Q988.01", look = true }]
+
+[[journey.step]]
+do = "Arrow down opens the next"
+press = "down"
+until = [{ chosen = { name = "Doctor Ames", role = "listitem" } }]
+evidence = [{ check = "Q988.01", look = true }]
+
+[[journey.step]]
+do = "End opens the last"
+press = "end"
+until = [{ chosen = { name = "The cartographer", role = "listitem" } }]
+evidence = [{ check = "Q988.01", look = true }]
+
+[[journey.step]]
+do = "Arrow up opens the one before"
+press = "up"
+until = [{ chosen = { name = "Radio operator", role = "listitem" } }]
+evidence = [{ check = "Q988.01", look = true }]
+
+[[journey.step]]
+do = "Tab leaves the list after one stop"
+only_the_picture = "the ring moves and nothing else"
+press = "tab"
+evidence = [{ check = "Q988.01", look = true }]
+
+[[journey.step]]
+do = "Open the help menu"
+click = { name = "Tour this screen", role = "button" }
+not_in = ["narrow"]
+until = [{ shows = { name = "User guide", role = "button" } }]
+evidence = [{ check = "Q988.01", look = true }]
+
+[[journey.step]]
+do = "Open the help"
+click = { name = "Help", role = "button" }
+only_in = ["narrow"]
+until = [{ shows = { name = "User guide", role = "button" } }]
+evidence = [{ check = "Q988.01", look = true }]
+
+[[journey.step]]
+do = "Read it to its end"
+only_the_picture = "the help rolls"
+wheel = { over = { name = "User guide", role = "button", at = [0.5, -2] }, notches = -40 }
+evidence = [{ check = "Q988.01", look = true }]
+
+[[journey.step]]
+do = "Close it"
+press = "escape"
+until = [{ hides = { name = "User guide", role = "button" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “narrators”"
+type = "narrators"
+not_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "narrators" }, { shows = { name = "Narrators", role = "text", nth = 1 } }]
+
+[[journey.step]]
+do = "Look for “narradores”"
+type = "narradores"
+only_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "narradores" }, { shows = { name = "Narrators", role = "text", nth = 1 } }]
+
+[[journey.step]]
+do = "Open Narrators"
+click = { name = "Narrators", role = "text", nth = 1 }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { name = "Night watch", role = "listitem" } }]
+
+[[journey.step]]
+do = "Click the second item"
+click = { name = "Night watch", role = "listitem" }
+until = [{ chosen = { name = "Night watch", role = "listitem" } }]
+
+[[journey.step]]
+do = "Shift+Tab leaves the list"
+only_the_picture = "the ring moves and nothing else"
+press = "shift+tab"
+evidence = [{ check = "Q988.01", look = true }]
+
+[[journey.step]]
+do = "Tab comes back to the open item"
+only_the_picture = "the ring moves and nothing else"
+press = "tab"
+evidence = [{ check = "Q988.01", look = true }]
+
+[[journey.step]]
+do = "Home opens the first"
+press = "home"
+until = [{ chosen = { name = "Archivist", role = "listitem" } }]
+evidence = [{ check = "Q988.01", look = true }]
+
+[[journey.step]]
+do = "Arrow down opens the next"
+press = "down"
+until = [{ chosen = { name = "Night watch", role = "listitem" } }]
+evidence = [{ check = "Q988.01", look = true }]
+
+[[journey.step]]
+do = "End opens the last"
+press = "end"
+until = [{ chosen = { name = "Young engineer", role = "listitem" } }]
+evidence = [{ check = "Q988.01", look = true }]
+
+[[journey.step]]
+do = "Arrow up opens the one before"
+press = "up"
+until = [{ chosen = { name = "Old sailor", role = "listitem" } }]
+evidence = [{ check = "Q988.01", look = true }]
+
+[[journey.step]]
+do = "Tab leaves the list after one stop"
+only_the_picture = "the ring moves and nothing else"
+press = "tab"
+evidence = [{ check = "Q988.01", look = true }]
+
+[[journey.step]]
+do = "Open the help menu"
+click = { name = "Tour this screen", role = "button" }
+not_in = ["narrow"]
+until = [{ shows = { name = "User guide", role = "button" } }]
+evidence = [{ check = "Q988.01", look = true }]
+
+[[journey.step]]
+do = "Open the help"
+click = { name = "Help", role = "button" }
+only_in = ["narrow"]
+until = [{ shows = { name = "User guide", role = "button" } }]
+evidence = [{ check = "Q988.01", look = true }]
+
+[[journey.step]]
+do = "Read it to its end"
+only_the_picture = "the help rolls"
+wheel = { over = { name = "User guide", role = "button", at = [0.5, -2] }, notches = -40 }
+only_in = ["narrow"]
+evidence = [{ check = "Q988.01", look = true }]
+
+[[journey.step]]
+do = "Close it"
+press = "escape"
+until = [{ hides = { name = "User guide", role = "button" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “products”"
+type = "products"
+not_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "products" }, { shows = { name = "Products", role = "text", nth = 1 } }]
+
+[[journey.step]]
+do = "Look for “produtos”"
+type = "produtos"
+only_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "produtos" }, { shows = { name = "Products", role = "text", nth = 1 } }]
+
+[[journey.step]]
+do = "Open Products"
+click = { name = "Products", role = "text", nth = 1 }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { name = "Star chart", role = "listitem" } }]
+
+[[journey.step]]
+do = "Click the second item"
+click = { name = "Orbit Desk Lamp", role = "listitem" }
+until = [{ chosen = { name = "Orbit Desk Lamp", role = "listitem" } }]
+
+[[journey.step]]
+do = "Shift+Tab leaves the list"
+only_the_picture = "the ring moves and nothing else"
+press = "shift+tab"
+evidence = [{ check = "Q988.01", look = true }]
+
+[[journey.step]]
+do = "Tab comes back to the open item"
+only_the_picture = "the ring moves and nothing else"
+press = "tab"
+evidence = [{ check = "Q988.01", look = true }]
+
+[[journey.step]]
+do = "Home opens the first"
+press = "home"
+until = [{ chosen = { name = "Field notebook", role = "listitem" } }]
+evidence = [{ check = "Q988.01", look = true }]
+
+[[journey.step]]
+do = "Arrow down opens the next"
+press = "down"
+until = [{ chosen = { name = "Orbit Desk Lamp", role = "listitem" } }]
+evidence = [{ check = "Q988.01", look = true }]
+
+[[journey.step]]
+do = "End opens the last"
+press = "end"
+until = [{ chosen = { name = "Star chart", role = "listitem" } }]
+evidence = [{ check = "Q988.01", look = true }]
+
+[[journey.step]]
+do = "Arrow up opens the one before"
+press = "up"
+until = [{ chosen = { name = "Pocket radio", role = "listitem" } }]
+evidence = [{ check = "Q988.01", look = true }]
+
+[[journey.step]]
+do = "Tab leaves the list after one stop"
+only_the_picture = "the ring moves and nothing else"
+press = "tab"
+evidence = [{ check = "Q988.01", look = true }]
+
+[[journey.step]]
+do = "Open the help menu"
+click = { name = "Tour this screen", role = "button" }
+not_in = ["narrow"]
+until = [{ shows = { name = "User guide", role = "button" } }]
+evidence = [{ check = "Q988.01", look = true }]
+
+[[journey.step]]
+do = "Open the help"
+click = { name = "Help", role = "button" }
+only_in = ["narrow"]
+until = [{ shows = { name = "User guide", role = "button" } }]
+evidence = [{ check = "Q988.01", look = true }]
+
+[[journey.step]]
+do = "Read it to its end"
+only_the_picture = "the help rolls"
+wheel = { over = { name = "User guide", role = "button", at = [0.5, -2] }, notches = -40 }
+only_in = ["narrow"]
+evidence = [{ check = "Q988.01", look = true }]
+
+[[journey.step]]
+do = "Close it"
+press = "escape"
+until = [{ hides = { name = "User guide", role = "button" } }]
+
+[[journey]]
+id = "lists-styles"
+about = "Both parts of Styles"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “styles”"
+type = "styles"
+not_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "styles" }, { shows = { name = "Styles", role = "text", nth = 1 } }]
+
+[[journey.step]]
+do = "Look for “estilos”"
+type = "estilos"
+only_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "estilos" }, { shows = { name = "Styles", role = "text", nth = 1 } }]
+
+[[journey.step]]
+do = "Open Styles"
+click = { name = "Styles", role = "text", nth = 1 }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { name = "Fast explainer", role = "listitem" } }]
+
+[[journey.step]]
+do = "Click the second item"
+click = { name = "Fast explainer", role = "listitem" }
+until = [{ chosen = { name = "Fast explainer", role = "listitem" } }]
+
+[[journey.step]]
+do = "Shift+Tab leaves the list"
+only_the_picture = "the ring moves and nothing else"
+press = "shift+tab"
+evidence = [{ check = "Q988.01", look = true }]
+
+[[journey.step]]
+do = "Tab comes back to the open item"
+only_the_picture = "the ring moves and nothing else"
+press = "tab"
+evidence = [{ check = "Q988.01", look = true }]
+
+[[journey.step]]
+do = "Home opens the first"
+press = "home"
+until = [{ chosen = { name = "Deep-space documentary", role = "listitem" } }]
+evidence = [{ check = "Q988.01", look = true }]
+
+[[journey.step]]
+do = "Arrow down opens the next"
+press = "down"
+until = [{ chosen = { name = "Fast explainer", role = "listitem" } }]
+evidence = [{ check = "Q988.01", look = true }]
+
+[[journey.step]]
+do = "Arrow up opens the one before"
+press = "up"
+until = [{ chosen = { name = "Deep-space documentary", role = "listitem" } }]
+evidence = [{ check = "Q988.01", look = true }]
+
+[[journey.step]]
+do = "End opens the last"
+press = "end"
+until = [{ chosen = { name = "Fast explainer", role = "listitem" } }]
+evidence = [{ check = "Q988.01", look = true }]
+
+[[journey.step]]
+do = "Tab leaves the list after one stop"
+only_the_picture = "the ring moves and nothing else"
+press = "tab"
+evidence = [{ check = "Q988.01", look = true }]
+
+[[journey.step]]
+do = "Open the help menu"
+click = { name = "Tour this screen", role = "button" }
+not_in = ["narrow"]
+until = [{ shows = { name = "User guide", role = "button" } }]
+evidence = [{ check = "Q988.01", look = true }]
+
+[[journey.step]]
+do = "Open the help"
+click = { name = "Help", role = "button" }
+only_in = ["narrow"]
+until = [{ shows = { name = "User guide", role = "button" } }]
+evidence = [{ check = "Q988.01", look = true }]
+
+[[journey.step]]
+do = "Read it to its end"
+only_the_picture = "the help rolls"
+wheel = { over = { name = "User guide", role = "button", at = [0.5, -2] }, notches = -40 }
+evidence = [{ check = "Q988.01", look = true }]
+
+[[journey.step]]
+do = "Close it"
+press = "escape"
+until = [{ hides = { name = "User guide", role = "button" } }]
+
+[[journey.step]]
+do = "Show the visual styles"
+click = { name = "Visual styles", role = "button" }
+until = [{ shows = { name = "Cinematic film", role = "listitem" } }]
+
+[[journey.step]]
+do = "Click the second item"
+click = { name = "Cinematic film", role = "listitem" }
+until = [{ chosen = { name = "Cinematic film", role = "listitem" } }]
+
+[[journey.step]]
+do = "Shift+Tab leaves the list"
+only_the_picture = "the ring moves and nothing else"
+press = "shift+tab"
+evidence = [{ check = "Q988.01", look = true }]
+
+[[journey.step]]
+do = "Tab comes back to the open item"
+only_the_picture = "the ring moves and nothing else"
+press = "tab"
+evidence = [{ check = "Q988.01", look = true }]
+
+[[journey.step]]
+do = "Home opens the first"
+press = "home"
+until = [{ chosen = { name = "Photorealistic", role = "listitem" } }]
+evidence = [{ check = "Q988.01", look = true }]
+
+[[journey.step]]
+do = "Arrow down opens the next"
+press = "down"
+until = [{ chosen = { name = "Cinematic film", role = "listitem" } }]
+evidence = [{ check = "Q988.01", look = true }]
+
+[[journey.step]]
+do = "End opens the last"
+press = "end"
+until = [{ chosen = { name = "Chalkboard", role = "listitem" } }]
+evidence = [{ check = "Q988.01", look = true }]
+
+[[journey.step]]
+do = "Arrow up opens the one before"
+press = "up"
+until = [{ chosen = { name = "Woodblock print", role = "listitem" } }]
+evidence = [{ check = "Q988.01", look = true }]
+
+[[journey.step]]
+do = "Tab leaves the list after one stop"
+only_the_picture = "the ring moves and nothing else"
+press = "tab"
+evidence = [{ check = "Q988.01", look = true }]
+
+[[journey.step]]
+do = "Open the help menu"
+click = { name = "Tour this screen", role = "button" }
+not_in = ["narrow"]
+until = [{ shows = { name = "User guide", role = "button" } }]
+evidence = [{ check = "Q988.01", look = true }]
+
+[[journey.step]]
+do = "Open the help"
+click = { name = "Help", role = "button" }
+only_in = ["narrow"]
+until = [{ shows = { name = "User guide", role = "button" } }]
+evidence = [{ check = "Q988.01", look = true }]
+
+[[journey.step]]
+do = "Read it to its end"
+only_the_picture = "the help rolls"
+wheel = { over = { name = "User guide", role = "button", at = [0.5, -2] }, notches = -40 }
+only_in = ["narrow"]
+evidence = [{ check = "Q988.01", look = true }]
+
+[[journey.step]]
+do = "Close it"
+press = "escape"
+until = [{ hides = { name = "User guide", role = "button" } }]
+
+[[journey]]
+id = "lists-templates"
+about = "Templates and Highlights"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “templates”"
+type = "templates"
+not_in = ["pt-BR"]
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "templates" },
+    { shows = { name = "Templates", pt = "Modelos de prompt", role = "text", nth = 1 } },
+]
+
+[[journey.step]]
+do = "Look for “modelos”"
+type = "modelos"
+only_in = ["pt-BR"]
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "modelos" },
+    { shows = { name = "Templates", pt = "Modelos de prompt", role = "text", nth = 1 } },
+]
+
+[[journey.step]]
+do = "Open Templates|Modelos de prompt"
+click = { name = "Templates", pt = "Modelos de prompt", role = "text", nth = 1 }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { name = "Image prompts", role = "listitem" } }]
+
+[[journey.step]]
+do = "Click the second item"
+click = { name = "Image prompts", role = "listitem" }
+until = [{ chosen = { name = "Image prompts", role = "listitem" } }]
+
+[[journey.step]]
+do = "Shift+Tab leaves the list"
+only_the_picture = "the ring moves and nothing else"
+press = "shift+tab"
+evidence = [{ check = "Q988.01", look = true }]
+
+[[journey.step]]
+do = "Tab comes back to the open item"
+only_the_picture = "the ring moves and nothing else"
+press = "tab"
+evidence = [{ check = "Q988.01", look = true }]
+
+[[journey.step]]
+do = "Home opens the first"
+press = "home"
+until = [{ chosen = { name = "Script", role = "listitem" } }]
+evidence = [{ check = "Q988.01", look = true }]
+
+[[journey.step]]
+do = "Arrow down opens the next"
+press = "down"
+until = [{ chosen = { name = "Image prompts", role = "listitem" } }]
+evidence = [{ check = "Q988.01", look = true }]
+
+[[journey.step]]
+do = "End opens the last"
+press = "end"
+until = [{ chosen = { name = "Ad metadata", role = "listitem" } }]
+evidence = [{ check = "Q988.01", look = true }]
+
+[[journey.step]]
+do = "Arrow up opens the one before"
+press = "up"
+until = [{ chosen = { name = "Concept prompt", role = "listitem" } }]
+evidence = [{ check = "Q988.01", look = true }]
+
+[[journey.step]]
+do = "Tab leaves the list after one stop"
+only_the_picture = "the ring moves and nothing else"
+press = "tab"
+evidence = [{ check = "Q988.01", look = true }]
+
+[[journey.step]]
+do = "Open the help menu"
+click = { name = "Tour this screen", role = "button" }
+not_in = ["narrow"]
+until = [{ shows = { name = "User guide", role = "button" } }]
+evidence = [{ check = "Q988.01", look = true }]
+
+[[journey.step]]
+do = "Open the help"
+click = { name = "Help", role = "button" }
+only_in = ["narrow"]
+until = [{ shows = { name = "User guide", role = "button" } }]
+evidence = [{ check = "Q988.01", look = true }]
+
+[[journey.step]]
+do = "Read it to its end"
+only_the_picture = "the help rolls"
+wheel = { over = { name = "User guide", role = "button", at = [0.5, -2] }, notches = -40 }
+only_in = ["narrow"]
+evidence = [{ check = "Q988.01", look = true }]
+
+[[journey.step]]
+do = "Close it"
+press = "escape"
+until = [{ hides = { name = "User guide", role = "button" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “highlights”"
+type = "highlights"
+not_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "highlights" }, { shows = { name = "Highlights", role = "text", nth = 1 } }]
+
+[[journey.step]]
+do = "Look for “cortes”"
+type = "cortes"
+only_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "cortes" }, { shows = { name = "Highlights", role = "text", nth = 1 } }]
+
+[[journey.step]]
+do = "Open Highlights"
+click = { name = "Highlights", role = "text", nth = 1 }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { name = "club-meeting-2026-11.mp4", role = "listitem" } }]
+
+[[journey.step]]
+do = "Click the second item"
+click = { name = "club-meeting-2026-11.mp4", role = "listitem" }
+until = [{ chosen = { name = "club-meeting-2026-11.mp4", role = "listitem" } }]
+
+[[journey.step]]
+do = "Shift+Tab leaves the list"
+only_the_picture = "the ring moves and nothing else"
+press = "shift+tab"
+evidence = [{ check = "Q988.01", look = true }]
+
+[[journey.step]]
+do = "Tab comes back to the open item"
+only_the_picture = "the ring moves and nothing else"
+press = "tab"
+evidence = [{ check = "Q988.01", look = true }]
+
+[[journey.step]]
+do = "Home opens the first"
+press = "home"
+until = [{ chosen = { name = "What we still hear from Voyager, with the people who listen", role = "listitem" } }]
+evidence = [{ check = "Q988.01", look = true }]
+
+[[journey.step]]
+do = "Arrow down opens the next"
+press = "down"
+until = [{ chosen = { name = "club-meeting-2026-11.mp4", role = "listitem" } }]
+evidence = [{ check = "Q988.01", look = true }]
+
+[[journey.step]]
+do = "End opens the last"
+press = "end"
+until = [{ chosen = { name = "An hour with a telescope maker", role = "listitem" } }]
+evidence = [{ check = "Q988.01", look = true }]
+
+[[journey.step]]
+do = "Arrow up opens the one before"
+press = "up"
+until = [{ chosen = { name = "club-meeting-2026-11.mp4", role = "listitem" } }]
+evidence = [{ check = "Q988.01", look = true }]
+
+[[journey.step]]
+do = "Tab leaves the list after one stop"
+only_the_picture = "the ring moves and nothing else"
+press = "tab"
+evidence = [{ check = "Q988.01", look = true }]
+
+[[journey.step]]
+do = "Open the help menu"
+click = { name = "Tour this screen", role = "button" }
+not_in = ["narrow"]
+until = [{ shows = { name = "User guide", role = "button" } }]
+evidence = [{ check = "Q988.01", look = true }]
+
+[[journey.step]]
+do = "Open the help"
+click = { name = "Help", role = "button" }
+only_in = ["narrow"]
+until = [{ shows = { name = "User guide", role = "button" } }]
+evidence = [{ check = "Q988.01", look = true }]
+
+[[journey.step]]
+do = "Read it to its end"
+only_the_picture = "the help rolls"
+wheel = { over = { name = "User guide", role = "button", at = [0.5, -2] }, notches = -40 }
+only_in = ["narrow"]
+evidence = [{ check = "Q988.01", look = true }]
+
+[[journey.step]]
+do = "Close it"
+press = "escape"
+until = [{ hides = { name = "User guide", role = "button" } }]
+
+[[journey]]
+id = "lists-results"
+about = "Performance and the accounts of each channel"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “performance”"
+type = "performance"
+not_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "performance" }, { shows = { name = "Performance", role = "text", nth = 1 } }]
+
+[[journey.step]]
+do = "Look for “desempenho”"
+type = "desempenho"
+only_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "desempenho" }, { shows = { name = "Performance", role = "text", nth = 1 } }]
+
+[[journey.step]]
+do = "Open Performance"
+click = { name = "Performance", role = "text", nth = 1 }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { name = "The cosmonaut who was erased", role = "listitem" } }]
+
+[[journey.step]]
+do = "Click the second item"
+click = { name = "The station that fell on Australia", role = "listitem" }
+until = [{ chosen = { name = "The station that fell on Australia", role = "listitem" } }]
+
+[[journey.step]]
+do = "Shift+Tab leaves the list"
+only_the_picture = "the ring moves and nothing else"
+press = "shift+tab"
+evidence = [{ check = "Q988.01", look = true }]
+
+[[journey.step]]
+do = "Tab comes back to the open item"
+only_the_picture = "the ring moves and nothing else"
+press = "tab"
+evidence = [{ check = "Q988.01", look = true }]
+
+[[journey.step]]
+do = "Home opens the first"
+press = "home"
+until = [{ chosen = { name = "Voices from Apollo 13", role = "listitem" } }]
+evidence = [{ check = "Q988.01", look = true }]
+
+[[journey.step]]
+do = "Arrow down opens the next"
+press = "down"
+until = [{ chosen = { name = "The station that fell on Australia", role = "listitem" } }]
+evidence = [{ check = "Q988.01", look = true }]
+
+[[journey.step]]
+do = "End opens the last"
+press = "end"
+until = [{ chosen = { name = "Who really built the first rocket", role = "listitem" } }]
+evidence = [{ check = "Q988.01", look = true }]
+
+[[journey.step]]
+do = "Arrow up opens the one before"
+press = "up"
+until = [{ chosen = { name = "The cosmonaut who was erased", role = "listitem" } }]
+evidence = [{ check = "Q988.01", look = true }]
+
+[[journey.step]]
+do = "Tab leaves the list after one stop"
+only_the_picture = "the ring moves and nothing else"
+press = "tab"
+evidence = [{ check = "Q988.01", look = true }]
+
+[[journey.step]]
+do = "Open the help menu"
+click = { name = "Tour this screen", role = "button" }
+not_in = ["narrow"]
+until = [{ shows = { name = "User guide", role = "button" } }]
+evidence = [{ check = "Q988.01", look = true }]
+
+[[journey.step]]
+do = "Open the help"
+click = { name = "Help", role = "button" }
+only_in = ["narrow"]
+until = [{ shows = { name = "User guide", role = "button" } }]
+evidence = [{ check = "Q988.01", look = true }]
+
+[[journey.step]]
+do = "Read it to its end"
+only_the_picture = "the help rolls"
+wheel = { over = { name = "User guide", role = "button", at = [0.5, -2] }, notches = -40 }
+evidence = [{ check = "Q988.01", look = true }]
+
+[[journey.step]]
+do = "Close it"
+press = "escape"
+until = [{ hides = { name = "User guide", role = "button" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “channels and”"
+type = "channels and"
+not_in = ["pt-BR"]
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "channels and" },
+    { shows = { name = "Channels and accounts", role = "text" } },
+]
+
+[[journey.step]]
+do = "Look for “canais e”"
+type = "canais e"
+only_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "canais e" }, { shows = { name = "Channels and accounts", role = "text" } }]
+
+[[journey.step]]
+do = "Open Channels and accounts"
+click = { name = "Channels and accounts", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { name = "New channel", role = "button" } }]
+
+[[journey.step]]
+do = "Show the accounts"
+click = { name = "Accounts", role = "tabitem" }
+until = [{ hides = { name = "New channel", role = "button" } }]
+
+[[journey.step]]
+do = "Click the second item"
+click = { name = "Vozes do Mar", role = "listitem" }
+until = [{ chosen = { name = "Vozes do Mar", role = "listitem" } }]
+
+[[journey.step]]
+do = "Shift+Tab leaves the list"
+only_the_picture = "the ring moves and nothing else"
+press = "shift+tab"
+evidence = [{ check = "Q988.01", look = true }]
+
+[[journey.step]]
+do = "Tab comes back to the open item"
+only_the_picture = "the ring moves and nothing else"
+press = "tab"
+evidence = [{ check = "Q988.01", look = true }]
+
+[[journey.step]]
+do = "Home opens the first"
+press = "home"
+until = [{ chosen = { name = "Space Archives", role = "listitem" } }]
+evidence = [{ check = "Q988.01", look = true }]
+
+[[journey.step]]
+do = "Arrow down opens the next"
+press = "down"
+until = [{ chosen = { name = "Vozes do Mar", role = "listitem" } }]
+evidence = [{ check = "Q988.01", look = true }]
+
+[[journey.step]]
+do = "Arrow up opens the one before"
+press = "up"
+until = [{ chosen = { name = "Space Archives", role = "listitem" } }]
+evidence = [{ check = "Q988.01", look = true }]
+
+[[journey.step]]
+do = "End opens the last"
+press = "end"
+until = [{ chosen = { name = "Vozes do Mar", role = "listitem" } }]
+evidence = [{ check = "Q988.01", look = true }]
+
+[[journey.step]]
+do = "Tab leaves the list after one stop"
+only_the_picture = "the ring moves and nothing else"
+press = "tab"
+evidence = [{ check = "Q988.01", look = true }]

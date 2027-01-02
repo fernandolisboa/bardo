@@ -325,6 +325,19 @@ fn jobs_are_filled_up_to_their_share() {
     assert_eq!(plan.shard_names(), ["01", "02"]);
 }
 
+/// At twelve minutes a job these would be 267, more than a workflow takes.
+#[test]
+fn too_many_journeys_make_longer_jobs() {
+    let names = Names::read(root()).unwrap();
+    let long = PALETTE.replace("seed = ", "minutes = 16\nseed = ");
+    let files: Vec<_> = (0..200).map(|_| file(&long)).collect();
+    let plan = plan(&files, 0, &names).unwrap();
+    assert_eq!(plan.shards[0].runs.len(), 7);
+    assert_eq!(plan.shards.len(), 229);
+    let runs: usize = plan.shards.iter().map(|shard| shard.runs.len()).sum();
+    assert_eq!(runs, 1600);
+}
+
 #[test]
 fn the_longest_job_starts_first() {
     let names = Names::read(root()).unwrap();

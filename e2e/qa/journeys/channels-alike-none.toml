@@ -1,0 +1,531 @@
+about = "Where the notice about videos much alike stays away: few videos made, an ad, a highlight, a loose video, one put away"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+prepare = [["save-keys"], ["put", "nothing-posted", "probe-alike-four", "no-caps"]]
+upkeep = ["find-preview-nasa", "find-preview-commons", "find-preview-commons-clip", "find-preview-pexels", "find-preview-pixabay", "youtube-account-read", "youtube-numbers", "instagram-numbers", "tiktok-numbers", "youtube-video-numbers"]
+every_look = false
+
+[[journey]]
+id = "alike-few"
+about = "Four others made, then six videos of which four others have a file, then all"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “overv”"
+type = "overv"
+not_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "overv" }, { shows = { name = "Overview", role = "text", nth = 1 } }]
+
+[[journey.step]]
+do = "Look for “visão”"
+type = "visão"
+only_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "visão" }, { shows = { name = "Overview", role = "text", nth = 1 } }]
+
+[[journey.step]]
+do = "Open Overview"
+click = { name = "Overview", role = "text", nth = 1 }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { hides = { starts = "Music prompt (", pt = "Prompt da música (", role = "hyperlink" } },
+]
+evidence = [
+    { check = "Q476.05", expect = [{ hides = { starts = "Music prompt (", pt = "Prompt da música (", role = "hyperlink" } }, { query = "SELECT COUNT(*) FROM video_project WHERE title LIKE 'The probe that%' AND title <> 'The probe that never came back'", is = "4" }, { query = "SELECT COUNT(DISTINCT r.project_id) FROM render r JOIN video_project v ON v.id = r.project_id WHERE title LIKE 'The probe that%' AND title <> 'The probe that never came back'", is = "4" }] },
+]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" }
+until = [{ chosen = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "See every notice: four others made"
+click = { name = "See all", role = "button" }
+until = [
+    { shows = { name = "Collapse", role = "button" } },
+    { hides = { starts = "Music prompt (", pt = "Prompt da música (", role = "hyperlink" } },
+]
+evidence = [{ check = "Q476.05", expect = [{ hides = { starts = "Music prompt (", pt = "Prompt da música (", role = "hyperlink" } }] }]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Add a fifth like it, with no file"
+harness = ["put", "probe-alike-fifth"]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “overv”"
+type = "overv"
+not_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "overv" }, { shows = { name = "Overview", role = "text", nth = 1 } }]
+
+[[journey.step]]
+do = "Look for “visão”"
+type = "visão"
+only_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "visão" }, { shows = { name = "Overview", role = "text", nth = 1 } }]
+
+[[journey.step]]
+do = "Open Overview"
+click = { name = "Overview", role = "text", nth = 1 }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { hides = { starts = "Music prompt (", pt = "Prompt da música (", role = "hyperlink" } },
+]
+evidence = [
+    { check = "Q476.05", expect = [{ hides = { starts = "Music prompt (", pt = "Prompt da música (", role = "hyperlink" } }, { query = "SELECT COUNT(*) FROM video_project WHERE title LIKE 'The probe that%' AND title <> 'The probe that never came back'", is = "5" }, { query = "SELECT COUNT(DISTINCT r.project_id) FROM render r JOIN video_project v ON v.id = r.project_id WHERE title LIKE 'The probe that%' AND title <> 'The probe that never came back'", is = "4" }] },
+]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Give the fifth its file"
+harness = ["put", "probe-alike-made"]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “overv”"
+type = "overv"
+not_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "overv" }, { shows = { name = "Overview", role = "text", nth = 1 } }]
+
+[[journey.step]]
+do = "Look for “visão”"
+type = "visão"
+only_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "visão" }, { shows = { name = "Overview", role = "text", nth = 1 } }]
+
+[[journey.step]]
+do = "Open Overview"
+click = { name = "Overview", role = "text", nth = 1 }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Music prompt (", pt = "Prompt da música (", role = "hyperlink" } },
+]
+evidence = [
+    { check = "Q476.05", expect = [{ shows = { starts = "Music prompt (", pt = "Prompt da música (", role = "hyperlink" } }, { query = "SELECT COUNT(*) FROM video_project WHERE title LIKE 'The probe that%' AND title <> 'The probe that never came back'", is = "5" }, { query = "SELECT COUNT(DISTINCT r.project_id) FROM render r JOIN video_project v ON v.id = r.project_id WHERE title LIKE 'The probe that%' AND title <> 'The probe that never came back'", is = "5" }] },
+]
+
+[[journey]]
+id = "alike-archived"
+about = "Archives one that was posted and one that never was"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that lost"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that lost" },
+    { shows = { name = "The probe that lost its way", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open what else it does"
+click = { name = "More actions", role = "button", nth = 1 }
+until = [{ shows = { name = "Archive…", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Archive it"
+click = { name = "Archive…", role = "menuitem" }
+until = [{ shows = { name = "Archive", role = "button" } }]
+
+[[journey.step]]
+do = "Yes"
+click = { name = "Archive", role = "button" }
+until = [
+    { hides = { name = "Archive", role = "button" } },
+    { query = "SELECT archived_at IS NOT NULL FROM video_project WHERE title = 'The probe that lost its way'", is = "1" },
+]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “overv”"
+type = "overv"
+not_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "overv" }, { shows = { name = "Overview", role = "text", nth = 1 } }]
+
+[[journey.step]]
+do = "Look for “visão”"
+type = "visão"
+only_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "visão" }, { shows = { name = "Overview", role = "text", nth = 1 } }]
+
+[[journey.step]]
+do = "Open Overview"
+click = { name = "Overview", role = "text", nth = 1 }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Music prompt (", pt = "Prompt da música (", role = "hyperlink" } },
+]
+evidence = [
+    { check = "Q476.05", expect = [{ shows = { starts = "Music prompt (", pt = "Prompt da música (", role = "hyperlink" } }, { query = "SELECT (SELECT COUNT(*) FROM publication p WHERE p.project_id = v.id) || ' posts, archived ' || (archived_at IS NOT NULL) FROM video_project v WHERE title = 'The probe that lost its way'", is = "1 posts, archived 1" }] },
+]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that heard"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that heard" },
+    { shows = { name = "The probe that heard a storm", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open what else it does"
+click = { name = "More actions", role = "button", nth = 1 }
+until = [{ shows = { name = "Archive…", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Archive it"
+click = { name = "Archive…", role = "menuitem" }
+until = [{ shows = { name = "Archive", role = "button" } }]
+
+[[journey.step]]
+do = "Yes"
+click = { name = "Archive", role = "button" }
+until = [
+    { hides = { name = "Archive", role = "button" } },
+    { query = "SELECT archived_at IS NOT NULL FROM video_project WHERE title = 'The probe that heard a storm'", is = "1" },
+]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “overv”"
+type = "overv"
+not_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "overv" }, { shows = { name = "Overview", role = "text", nth = 1 } }]
+
+[[journey.step]]
+do = "Look for “visão”"
+type = "visão"
+only_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "visão" }, { shows = { name = "Overview", role = "text", nth = 1 } }]
+
+[[journey.step]]
+do = "Open Overview"
+click = { name = "Overview", role = "text", nth = 1 }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { hides = { starts = "Music prompt (", pt = "Prompt da música (", role = "hyperlink" } },
+]
+evidence = [
+    { check = "Q476.05", expect = [{ hides = { starts = "Music prompt (", pt = "Prompt da música (", role = "hyperlink" } }, { query = "SELECT (SELECT COUNT(*) FROM publication p WHERE p.project_id = v.id) || ' posts, archived ' || (archived_at IS NOT NULL) FROM video_project v WHERE title = 'The probe that heard a storm'", is = "0 posts, archived 1" }] },
+]
+
+[[journey]]
+id = "alike-others"
+about = "The same video as an ad, as a highlight and as a loose one"
+
+[[journey.step]]
+do = "Bring it back"
+bardo = "close"
+
+[[journey.step]]
+do = "As it was before it was archived"
+harness = ["write", "UPDATE video_project SET archived_at = NULL"]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “overv”"
+type = "overv"
+not_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "overv" }, { shows = { name = "Overview", role = "text", nth = 1 } }]
+
+[[journey.step]]
+do = "Look for “visão”"
+type = "visão"
+only_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "visão" }, { shows = { name = "Overview", role = "text", nth = 1 } }]
+
+[[journey.step]]
+do = "Open Overview"
+click = { name = "Overview", role = "text", nth = 1 }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Music prompt (", pt = "Prompt da música (", role = "hyperlink" } },
+]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Make it an ad"
+harness = ["put", "probe-as-ad"]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “overv”"
+type = "overv"
+not_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "overv" }, { shows = { name = "Overview", role = "text", nth = 1 } }]
+
+[[journey.step]]
+do = "Look for “visão”"
+type = "visão"
+only_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "visão" }, { shows = { name = "Overview", role = "text", nth = 1 } }]
+
+[[journey.step]]
+do = "Open Overview"
+click = { name = "Overview", role = "text", nth = 1 }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { hides = { starts = "Music prompt (", pt = "Prompt da música (", role = "hyperlink" } },
+]
+evidence = [{ check = "Q476.05", expect = [{ hides = { starts = "Music prompt (", pt = "Prompt da música (", role = "hyperlink" } }] }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" }
+until = [{ chosen = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "See every notice: Make it an ad"
+click = { name = "See all", role = "button" }
+until = [
+    { shows = { name = "Collapse", role = "button" } },
+    { hides = { starts = "Music prompt (", pt = "Prompt da música (", role = "hyperlink" } },
+]
+evidence = [{ check = "Q476.05", expect = [{ hides = { starts = "Music prompt (", pt = "Prompt da música (", role = "hyperlink" } }] }]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Make it a highlight"
+harness = ["put", "probe-as-highlight"]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “overv”"
+type = "overv"
+not_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "overv" }, { shows = { name = "Overview", role = "text", nth = 1 } }]
+
+[[journey.step]]
+do = "Look for “visão”"
+type = "visão"
+only_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "visão" }, { shows = { name = "Overview", role = "text", nth = 1 } }]
+
+[[journey.step]]
+do = "Open Overview"
+click = { name = "Overview", role = "text", nth = 1 }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { hides = { starts = "Music prompt (", pt = "Prompt da música (", role = "hyperlink" } },
+]
+evidence = [{ check = "Q476.05", expect = [{ hides = { starts = "Music prompt (", pt = "Prompt da música (", role = "hyperlink" } }] }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" }
+until = [{ chosen = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "See every notice: Make it a highlight"
+click = { name = "See all", role = "button" }
+until = [
+    { shows = { name = "Collapse", role = "button" } },
+    { hides = { starts = "Music prompt (", pt = "Prompt da música (", role = "hyperlink" } },
+]
+evidence = [{ check = "Q476.05", expect = [{ hides = { starts = "Music prompt (", pt = "Prompt da música (", role = "hyperlink" } }] }]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Take it out of its channel"
+harness = ["put", "probe-as-loose"]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Close the project"
+click = { name = "No project", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" }
+until = [{ chosen = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "See every notice: a loose video"
+click = { name = "See all", role = "button" }
+until = [
+    { shows = { name = "Collapse", role = "button" } },
+    { hides = { starts = "Music prompt (", pt = "Prompt da música (", role = "hyperlink" } },
+]
+evidence = [{ check = "Q476.05", expect = [{ hides = { starts = "Music prompt (", pt = "Prompt da música (", role = "hyperlink" } }] }]

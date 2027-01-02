@@ -1,0 +1,82 @@
+about = "A video run ahead past the check of its research"
+seed = "showcase"
+window = { width = 1600, height = 1000 }
+prepare = [["save-keys"], ["put", "no-caps"], ["write", "DELETE FROM budget"], ["write", "DELETE FROM project_budget"], ["write", "UPDATE channel SET reviews = 'dossier' WHERE name = 'Space Archives'"], ["write", "DELETE FROM publication WHERE project_id = (SELECT id FROM video_project WHERE title = 'The station that fell on Australia')"]]
+cassettes = ["station-papers", "station-government", "bardo-release-none", "dossier-research:3", "dossier-plan:1", "dossier-entries:1", "dossier-entries-check:1", "claude-script:1", "claude-dossier-check:1"]
+every_look = false
+minutes = 20
+
+[[journey]]
+id = "auto-dossier-ahead"
+about = "Runs it ahead through Script with a research first, and looks at what is unseen"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the station that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the station that" },
+    { shows = { name = "The station that fell on Australia", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Run ahead"
+click = { name = "Run ahead…", pt = "Adiantar…", role = "button" }
+until = [{ shows = { name = "Start", pt = "Começar", role = "button" } }]
+
+[[journey.step]]
+do = "Stop at Script"
+only_the_picture = "the stage is marked"
+click = { name = "Script", pt = "Roteiro", role = "button", nth = 2 }
+
+[[journey.step]]
+do = "Research first"
+click = { name = "Research the topic first", pt = "Pesquisar o assunto antes", role = "checkbox" }
+until = [{ shows = { name = "Use found media", pt = "Usar mídias encontradas", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Do not halt at flagged statements"
+only_the_picture = "the box is empty"
+click = { name = "Halt when the script has flagged statements", pt = "Parar quando o roteiro tiver afirmações sinalizadas", role = "checkbox" }
+
+[[journey.step]]
+do = "Roll to the end"
+only_the_picture = "the dialog is rolled"
+wheel = { over = { name = "Halt when the script has flagged statements", pt = "Parar quando o roteiro tiver afirmações sinalizadas", role = "checkbox" }, notches = -20 }
+evidence = [{ check = "Q794.05" }]
+
+[[journey.step]]
+do = "Accept the risks"
+only_the_picture = "the box is ticked"
+click = { name = "I accept these risks", pt = "Aceito estes riscos", role = "checkbox" }
+
+[[journey.step]]
+do = "Start it"
+within = 90
+click = { name = "Start", pt = "Começar", role = "button" }
+until = [
+    { hides = { name = "Start", pt = "Começar", role = "button" } },
+    { asked = "claude-script", times = 1 },
+    { asked = "dossier-entries-check", times = 1 },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+    { shows = { starts = "Unseen: ", pt = "Não vistos: ", role = "button" } },
+]
+evidence = [
+    { check = "Q794.05", expect = [{ asked = "claude-script", times = 1 }, { asked = "dossier-entries-check", times = 1 }, { query = "SELECT COUNT(*) FROM job WHERE kind = 'content_review' AND video_title = 'The station that fell on Australia'", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Open what is unseen"
+click = { starts = "Unseen: ", pt = "Não vistos: ", role = "button" }
+until = [{ shows = { name = "Mark all seen", pt = "Marcar tudo como visto", role = "button" } }]
+evidence = [{ check = "Q794.05" }]

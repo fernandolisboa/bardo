@@ -174,6 +174,7 @@ pub fn machine(what: &[String]) -> anyhow::Result<Value> {
             let database = bardo_storage::default_database_path()?;
             write(to, &look_at::rows(&database, sql)?)?;
         }
+        ["job-times", to] => write(to, &job_times(&bardo_storage::default_database_path()?)?)?,
         ["look-in", to, path] => write(to, &contents(Path::new(path))?)?,
         ["read-in", to, path, part] => {
             let (_, bytes) = parts(Path::new(path))?
@@ -428,6 +429,18 @@ fn searched(text: &str, places: &[&str]) -> anyhow::Result<String> {
         said += &format!("{place}: {} files read, \"{text}\" {verdict}\n", all.len());
     }
     Ok(said)
+}
+
+/// What each finished job was, and the seconds from its start in the queue to
+/// its end: no screen says how long a piece of work took.
+fn job_times(database: &Path) -> anyhow::Result<String> {
+    let said = look_at::query(
+        database,
+        "SELECT group_concat(kind || ' of \"' || coalesce(video_title, '') || '\": ' \
+         || round((julianday(updated_at) - julianday(created_at)) * 86400, 1) || ' s', char(10)) \
+         FROM (SELECT * FROM job WHERE state = 'done' ORDER BY updated_at)",
+    )?;
+    Ok(said.as_str().unwrap_or("no job ended").to_owned() + "\n")
 }
 
 fn remove(path: &Path) -> anyhow::Result<()> {
@@ -740,6 +753,27 @@ mod tests {
         assert!(seed_release("v0.5.1", &[]).is_err());
         assert!(set("DELETE FROM job").is_err());
         assert!(machine(&["remove".into(), "x".into()]).is_err());
+    }
+
+    #[test]
+    fn a_job_that_ended_says_how_long_it_took() {
+        let base = tempfile::tempdir().unwrap();
+        let file = base.path().join("bardo.db");
+        let db = Connection::open(&file).unwrap();
+        db.execute_batch("CREATE TABLE job (kind, video_title, state, created_at, updated_at)")
+            .unwrap();
+        assert_eq!(job_times(&file).unwrap(), "no job ended\n");
+        db.execute_batch(
+            "INSERT INTO job VALUES
+             ('render', 'A ship', 'done', '2027-01-01T09:00:00.000Z', '2027-01-01T09:01:02.500Z'),
+             ('proxies', NULL, 'done', '2027-01-01T08:00:00.000Z', '2027-01-01T08:00:01.000Z'),
+             ('media', 'A ship', 'failed', '2027-01-01T08:00:00.000Z', '2027-01-01T08:00:01.000Z')",
+        )
+        .unwrap();
+        assert_eq!(
+            job_times(&file).unwrap(),
+            "proxies of \"\": 1.0 s\nrender of \"A ship\": 62.5 s\n"
+        );
     }
 
     #[test]

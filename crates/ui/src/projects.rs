@@ -199,6 +199,18 @@ impl SearchableListItem for ModeOption {
     }
 }
 
+/// What a video uses of one setting until told otherwise, as a choice: its
+/// channel's (`channel`, with its `key`), or the video's own default when it
+/// is `loose` and has none.
+fn followed(bardo: &Bardo, loose: bool, channel: Text, key: &str, value: &str) -> SharedString {
+    let (text, key) = if loose {
+        (Text::ProjectLooseDefault, "value")
+    } else {
+        (channel, key)
+    };
+    SharedString::from(bardo.text_with(text, &[(key, value)]))
+}
+
 /// What keeps `mode` from running now: the key it lacks, or the account
 /// not signed in.
 fn mode_lacks(bardo: &Bardo, view: &ProductionView, mode: ProductionMode) -> Option<String> {
@@ -2020,11 +2032,16 @@ impl ProjectsScreen {
             .settings_of(&project, cx)
             .and_then(|details| details.default_persona())
             .and_then(|id| personas.iter().find(|persona| persona.id == id));
+        let loose = project.channel.is_none();
         let default_title = match channel_default {
-            Some(persona) => SharedString::from(bardo.text_with(
+            Some(persona) => followed(
+                bardo,
+                loose,
                 Text::ProjectNarratorChannel,
-                &[("name", persona.details.name())],
-            )),
+                "name",
+                persona.details.name(),
+            ),
+            None if loose => tr(bardo, Text::ProjectLooseDefaultNone),
             None => tr(bardo, Text::ProjectNarratorChannelNone),
         };
         let choices = SearchableVec::new(
@@ -2059,13 +2076,13 @@ impl ProjectsScreen {
             .settings_of(&project, cx)
             .map(|details| details.format())
             .unwrap_or_default();
-        let channel_title = SharedString::from(bardo.text_with(
+        let channel_title = followed(
+            bardo,
+            project.channel.is_none(),
             Text::ProjectFormatChannel,
-            &[(
-                "format",
-                &bardo.text(Text::VideoFormatBrief(channel_format)),
-            )],
-        ));
+            "format",
+            &bardo.text(Text::VideoFormatBrief(channel_format)),
+        );
         let choices = SearchableVec::new(
             std::iter::once(Choice {
                 value: None,
@@ -2096,14 +2113,19 @@ impl ProjectsScreen {
             .settings_of(&project, cx)
             .map(|details| details.style())
             .unwrap_or_default();
+        let loose = project.channel.is_none();
         // "Channel's: From the channel's notes" would read twice over, and
         // right above the same words as a choice of the video's own.
         let channel_title = match channel_style {
+            StyleChoice::FromNotes if loose => tr(bardo, Text::ProjectLooseDefaultNotes),
             StyleChoice::FromNotes => tr(bardo, Text::ProjectStyleChannelNotes),
-            StyleChoice::Catalog(_) => SharedString::from(bardo.text_with(
+            StyleChoice::Catalog(_) => followed(
+                bardo,
+                loose,
                 Text::ProjectStyleChannel,
-                &[("style", &bardo.text(Text::VisualStyleName(channel_style)))],
-            )),
+                "style",
+                &bardo.text(Text::VisualStyleName(channel_style)),
+            ),
         };
         let choices = SearchableVec::new(
             std::iter::once(Choice {
@@ -2235,6 +2257,7 @@ impl ProjectsScreen {
     /// with them.
     fn load_production(&mut self, id: VideoProjectId, window: &mut Window, cx: &mut Context<Self>) {
         let production = self.bardo.read(cx).production(id).ok();
+        let loose = self.open_project_is(|project| project.channel.is_none());
         let bardo = self.bardo.read(cx);
         let amount = |view: &ProductionView, mode: ProductionMode| {
             bardo.money(view.total(mode).unwrap_or_default())
@@ -2256,15 +2279,15 @@ impl ProjectsScreen {
             }
         };
         let choices = production.as_ref().map(|view| {
-            let channel = bardo.text_with(
+            let channel = followed(
+                bardo,
+                loose,
                 Text::ProjectModeChannel,
-                &[(
-                    "mode",
-                    &bardo.text(Text::ProductionModeName(view.channel_mode)),
-                )],
+                "mode",
+                &bardo.text(Text::ProductionModeName(view.channel_mode)),
             );
             SearchableVec::new(
-                std::iter::once(option(view, None, channel))
+                std::iter::once(option(view, None, channel.to_string()))
                     .chain(ProductionMode::ALL.map(|mode| {
                         let name = bardo.text(Text::ProductionModeName(mode)).into_owned();
                         option(view, Some(mode), name)

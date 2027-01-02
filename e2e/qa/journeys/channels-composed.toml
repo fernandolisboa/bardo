@@ -1,0 +1,260 @@
+about = "The composed scenes of a channel made again in its new colours, and what had gone out left as it was"
+seed = "showcase"
+window = { width = 1600, height = 1000 }
+prepare = [["save-keys"], ["put", "scenes-table", "no-caps", "channel-composed"]]
+cassettes = ["bardo-release-none"]
+every_look = false
+minutes = 25
+
+[[journey]]
+id = "composed-again"
+about = "Exports one video, changes a colour of the channel and looks at the three"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Render"
+click = { starts = "Render · ", pt = "Render · ", role = "tabitem" }
+until = [{ chosen = { starts = "Render · ", pt = "Render · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Leave out YouTube"
+only_the_picture = "the count of files falls"
+click = { name = "YouTube · spacearchives", role = "checkbox" }
+
+[[journey.step]]
+do = "Leave out TikTok"
+only_the_picture = "the count of files falls"
+click = { name = "TikTok · spacearchives", role = "checkbox" }
+
+[[journey.step]]
+do = "Leave out Instagram Reels"
+only_the_picture = "the count of files falls"
+click = { name = "Instagram Reels · spacearchives", role = "checkbox" }
+
+[[journey.step]]
+do = "Ask for the file"
+click = { name = "Render (1)", role = "button" }
+until = [{ shows = { name = "Render now", role = "button" } }]
+
+[[journey.step]]
+do = "Render it"
+within = 90
+click = { name = "Render now", role = "button" }
+until = [
+    { query = "SELECT COUNT(*) FROM job WHERE kind = 'render' AND state = 'done'", is = "1" },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" }
+until = [{ chosen = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Export its file"
+within = 30
+click = { name = "Export (1)", role = "button" }
+until = [
+    { query = "SELECT COUNT(*) FROM pinned_graphics", is = "1" },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+evidence = [{ check = "Q504.03", files = ["{projects}/**/render-*.mp4"], expect = [{ query = "SELECT COUNT(*) FROM render", is = "1" }] }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the cosmonaut"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the cosmonaut" },
+    { shows = { name = "The cosmonaut who was erased", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Compose its scenes"
+within = 120
+click = { name = "Compose now (10)", role = "button" }
+until = [
+    { query = "SELECT COUNT(*) FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The cosmonaut%' AND s.kind = 'composed' AND s.composed_file IS NULL", is = "0" },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+evidence = [{ check = "Q504.03", look = true }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “channels and”"
+type = "channels and"
+not_in = ["pt-BR"]
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "channels and" },
+    { shows = { name = "Channels and accounts", role = "text" } },
+]
+
+[[journey.step]]
+do = "Look for “canais e”"
+type = "canais e"
+only_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "canais e" }, { shows = { name = "Channels and accounts", role = "text" } }]
+
+[[journey.step]]
+do = "Open Channels and accounts"
+click = { name = "Channels and accounts", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { name = "New channel", role = "button" } }]
+
+[[journey.step]]
+do = "Type #4a1030 in Background"
+only_the_picture = "the sample is a picture"
+fill = { field = { name = "Background", pt = "Fundo", role = "edit" }, text = "#4a1030" }
+
+[[journey.step]]
+do = "Type #7a1b3f in Background, bottom"
+only_the_picture = "the sample is a picture"
+fill = { field = { name = "Background, bottom", pt = "Fundo, embaixo", role = "edit" }, text = "#7a1b3f" }
+evidence = [{ check = "Q504.03", look = true }]
+
+[[journey.step]]
+do = "Save it"
+within = 120
+click = { name = "Save changes", role = "button" }
+until = [
+    { off = { name = "Save changes", role = "button" } },
+    { query = "SELECT COUNT(*) FROM job WHERE kind = 'scene_images' AND video_title LIKE 'The cosmonaut%' AND state = 'done'", is = "2" },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+evidence = [
+    { check = "Q504.03", look = true, expect = [{ query = "SELECT COUNT(*) FROM cost_record WHERE job_id IN (SELECT id FROM job WHERE kind = 'scene_images' AND video_title LIKE 'The cosmonaut%')", is = "0" }, { query = "SELECT COUNT(*) FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The cosmonaut%' AND s.kind = 'composed' AND s.composed_file IS NULL", is = "0" }, { query = "SELECT COUNT(*) FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The station%' AND s.kind = 'composed' AND s.composed_file IS NULL", is = "3" }, { query = "SELECT archived_at IS NOT NULL FROM video_project WHERE title LIKE 'The station%'", is = "1" }, { query = "SELECT COUNT(*) FROM job WHERE kind = 'scene_images' AND video_title LIKE 'The station%'", is = "0" }] },
+]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the cosmonaut"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the cosmonaut" },
+    { shows = { name = "The cosmonaut who was erased", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Pick scene 2"
+click = { starts = "2 · Its dish", pt = "2 · Its dish", role = "listitem" }
+until = [{ chosen = { starts = "2 · Its dish", pt = "2 · Its dish", role = "listitem" } }]
+evidence = [{ check = "Q504.03", look = true }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Pick ~4 · Engineers"
+click = { starts = "4 · Engineers", pt = "4 · Engineers", role = "listitem" }
+until = [{ chosen = { starts = "4 · Engineers", pt = "4 · Engineers", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick ~5 · Decades"
+click = { starts = "5 · Decades", pt = "5 · Decades", role = "listitem" }
+until = [{ chosen = { starts = "5 · Decades", pt = "5 · Decades", role = "listitem" } }]
+evidence = [{ check = "Q504.03", look = true }]
+
+[[journey.step]]
+do = "Open Render"
+click = { starts = "Render · ", pt = "Render · ", role = "tabitem" }
+until = [{ chosen = { starts = "Render · ", pt = "Render · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Pick X, which has the file"
+within = 40
+click = { name = "X", role = "listitem" }
+until = [{ chosen = { name = "X", role = "listitem" } }, { shows = { starts = "Render (", pt = "Render (", role = "button" } }]
+evidence = [{ check = "Q504.03", look = true }]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" }
+until = [{ chosen = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } }]
+evidence = [{ check = "Q504.03", look = true, files = ["{projects}/**/render-*.mp4"], expect = [{ query = "SELECT COUNT(*) FROM render", is = "1" }] }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “costs”"
+type = "costs"
+not_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "costs" }, { shows = { name = "Costs", role = "text", nth = 1 } }]
+
+[[journey.step]]
+do = "Look for “custos”"
+type = "custos"
+only_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "custos" }, { shows = { name = "Costs", role = "text", nth = 1 } }]
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "text", nth = 1 }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { hides = { name = "Search or go to…", role = "edit" } }]
+evidence = [
+    { check = "Q504.03", look = true, expect = [{ query = "SELECT COUNT(*) FROM cost_record WHERE job_id IN (SELECT id FROM job WHERE kind = 'scene_images' AND video_title LIKE 'The cosmonaut%')", is = "0" }] },
+]

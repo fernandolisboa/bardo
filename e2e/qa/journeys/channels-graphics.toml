@@ -1,0 +1,466 @@
+about = "The Graphics of a channel and of a loose video, and their sample"
+seed = "showcase"
+window = { width = 1260, height = 900 }
+
+[[journey]]
+id = "graphics-sample"
+about = "Changes each thing the sample is drawn with"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “channels and”"
+type = "channels and"
+not_in = ["pt-BR"]
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "channels and" },
+    { shows = { name = "Channels and accounts", role = "text" } },
+]
+
+[[journey.step]]
+do = "Look for “canais e”"
+type = "canais e"
+only_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "canais e" }, { shows = { name = "Channels and accounts", role = "text" } }]
+
+[[journey.step]]
+do = "Open Channels and accounts"
+click = { name = "Channels and accounts", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { name = "New channel", role = "button" } }]
+
+[[journey.step]]
+do = "Look at the sample as it is"
+only_the_picture = "it comes into view"
+hover = { name = "Background", pt = "Fundo", role = "edit" }
+evidence = [{ check = "Q504.01", look = true }, { check = "Q504.08", look = true }]
+
+[[journey.step]]
+do = "Roll up to the sample"
+only_the_picture = "the sample stands over its fields"
+wheel = { over = { name = "Start from", pt = "Começar de", role = "combobox" }, notches = 5 }
+only_in = ["narrow"]
+evidence = [{ check = "Q504.01", look = true }, { check = "Q504.08", look = true }]
+
+[[journey.step]]
+do = "Open Start from"
+click = { name = "Start from", pt = "Começar de", role = "combobox" }
+until = [{ shows = { name = "Paper: news, finance", pt = "Papel: notícias, finanças", role = "text" } }]
+
+[[journey.step]]
+do = "Pick Paper: news, finance"
+click = { name = "Paper: news, finance", pt = "Papel: notícias, finanças", role = "text" }
+not_in = ["narrow"]
+until = [{ hides = { name = "Paper: news, finance", pt = "Papel: notícias, finanças", role = "text" } }]
+evidence = [{ check = "Q504.01", look = true }, { check = "Q504.01", video = true }]
+
+[[journey.step]]
+do = "Go down one"
+only_the_picture = "the row under the keyboard changes"
+press = "down"
+only_in = ["narrow"]
+
+[[journey.step]]
+do = "Pick Paper: news, finance by the keyboard"
+press = "enter"
+only_in = ["narrow"]
+until = [{ hides = { name = "Paper: news, finance", pt = "Papel: notícias, finanças", role = "text" } }]
+evidence = [{ check = "Q504.01", look = true }, { check = "Q504.01", video = true }]
+
+[[journey.step]]
+do = "Roll up to the sample of Paper"
+only_the_picture = "the sample stands over its fields"
+wheel = { over = { name = "Start from", pt = "Começar de", role = "combobox" }, notches = 5 }
+only_in = ["narrow"]
+evidence = [{ check = "Q504.01", look = true }, { check = "Q504.08", look = true }]
+
+[[journey.step]]
+do = "Go back to the fields"
+only_the_picture = "it comes into view"
+hover = { name = "Background", pt = "Fundo", role = "edit" }
+only_in = ["narrow"]
+
+[[journey.step]]
+do = "Open Type"
+click = { name = "Type", pt = "Fontes", role = "combobox" }
+until = [{ shows = { name = "Technical: monospace", pt = "Técnica: monoespaçada", role = "text" } }]
+evidence = [{ check = "Q504.01", look = true }]
+
+[[journey.step]]
+do = "Pick Technical: monospace"
+click = { name = "Technical: monospace", pt = "Técnica: monoespaçada", role = "text" }
+not_in = ["narrow"]
+until = [{ hides = { name = "Technical: monospace", pt = "Técnica: monoespaçada", role = "text" } }]
+evidence = [{ check = "Q504.01", look = true }, { check = "Q504.01", video = true }]
+
+[[journey.step]]
+do = "Go down one"
+only_the_picture = "the row under the keyboard changes"
+press = "down"
+only_in = ["narrow"]
+
+[[journey.step]]
+do = "Pick Technical: monospace by the keyboard"
+press = "enter"
+only_in = ["narrow"]
+until = [{ hides = { name = "Technical: monospace", pt = "Técnica: monoespaçada", role = "text" } }]
+evidence = [{ check = "Q504.01", look = true }, { check = "Q504.01", video = true }]
+
+[[journey.step]]
+do = "Open Corners"
+click = { name = "Corners", pt = "Cantos", role = "combobox" }
+until = [{ shows = { name = "Round", pt = "Redondos", role = "text" } }]
+evidence = [{ check = "Q504.01", look = true }]
+
+[[journey.step]]
+do = "Pick Round"
+click = { name = "Round", pt = "Redondos", role = "text" }
+not_in = ["narrow"]
+until = [{ hides = { name = "Round", pt = "Redondos", role = "text" } }]
+evidence = [{ check = "Q504.01", look = true }, { check = "Q504.01", video = true }]
+
+[[journey.step]]
+do = "Go down one"
+only_the_picture = "the row under the keyboard changes"
+press = "down"
+only_in = ["narrow"]
+
+[[journey.step]]
+do = "Go down one"
+only_the_picture = "the row under the keyboard changes"
+press = "down"
+only_in = ["narrow"]
+
+[[journey.step]]
+do = "Pick Round by the keyboard"
+press = "enter"
+only_in = ["narrow"]
+until = [{ hides = { name = "Round", pt = "Redondos", role = "text" } }]
+evidence = [{ check = "Q504.01", look = true }, { check = "Q504.01", video = true }]
+
+[[journey.step]]
+do = "Open Line weight"
+click = { name = "Line weight", pt = "Espessura das linhas", role = "combobox" }
+until = [{ shows = { name = "Bold", pt = "Grossa", role = "text" } }]
+evidence = [{ check = "Q504.01", look = true }]
+
+[[journey.step]]
+do = "Pick Bold"
+click = { name = "Bold", pt = "Grossa", role = "text" }
+not_in = ["narrow"]
+until = [{ hides = { name = "Bold", pt = "Grossa", role = "text" } }]
+evidence = [{ check = "Q504.01", look = true }, { check = "Q504.01", video = true }]
+
+[[journey.step]]
+do = "Go down one"
+only_the_picture = "the row under the keyboard changes"
+press = "down"
+only_in = ["narrow"]
+
+[[journey.step]]
+do = "Pick Bold by the keyboard"
+press = "enter"
+only_in = ["narrow"]
+until = [{ hides = { name = "Bold", pt = "Grossa", role = "text" } }]
+evidence = [{ check = "Q504.01", look = true }, { check = "Q504.01", video = true }]
+
+[[journey.step]]
+do = "Roll to the colours"
+only_the_picture = "the form rolls"
+not_in = ["narrow"]
+wheel = { over = { name = "Start from", pt = "Começar de", role = "combobox" }, notches = -3 }
+
+[[journey.step]]
+do = "Type #1f7a4d in Accent"
+only_the_picture = "the sample is a picture"
+fill = { field = { name = "Accent", pt = "Destaque", role = "edit" }, text = "#1f7a4d" }
+evidence = [{ check = "Q504.01", look = true }, { check = "Q504.08", look = true }, { check = "Q504.01", video = true }]
+
+[[journey.step]]
+do = "Go back to the sample"
+only_the_picture = "it comes into view"
+hover = { name = "Start from", pt = "Começar de", role = "combobox" }
+only_in = ["narrow"]
+
+[[journey.step]]
+do = "Roll up to the sample with all that changed"
+only_the_picture = "the sample stands over its fields"
+wheel = { over = { name = "Start from", pt = "Começar de", role = "combobox" }, notches = 5 }
+only_in = ["narrow"]
+evidence = [{ check = "Q504.01", look = true }, { check = "Q504.08", look = true }]
+
+[[journey.step]]
+do = "Open Content language"
+click = { name = "Content language", pt = "Idioma do conteúdo", role = "combobox" }
+until = [{ shows = { name = "Portuguese", pt = "Português", role = "text" } }]
+evidence = [{ check = "Q504.01", look = true }]
+
+[[journey.step]]
+do = "Pick Portuguese"
+click = { name = "Portuguese", pt = "Português", role = "text" }
+not_in = ["narrow"]
+until = [{ hides = { name = "Portuguese", pt = "Português", role = "text" } }]
+
+[[journey.step]]
+do = "Go down one"
+only_the_picture = "the row under the keyboard changes"
+press = "down"
+only_in = ["narrow"]
+
+[[journey.step]]
+do = "Pick Portuguese by the keyboard"
+press = "enter"
+only_in = ["narrow"]
+until = [{ hides = { name = "Portuguese", pt = "Português", role = "text" } }]
+
+[[journey.step]]
+do = "Look at the sample in the other language"
+only_the_picture = "it comes into view"
+hover = { name = "Background", pt = "Fundo", role = "edit" }
+evidence = [{ check = "Q504.01", look = true }]
+
+[[journey.step]]
+do = "Roll up to the sample in the other language"
+only_the_picture = "the sample stands over its fields"
+wheel = { over = { name = "Start from", pt = "Começar de", role = "combobox" }, notches = 5 }
+only_in = ["narrow"]
+evidence = [{ check = "Q504.01", look = true }, { check = "Q504.08", look = true }]
+
+[[journey.step]]
+do = "Open Video format"
+click = { name = "Video format", pt = "Formato do vídeo", role = "combobox" }
+until = [{ shows = { name = "Long (16:9, 8 to 10 min)", pt = "Longo (16:9, 8 a 10 min)", role = "text" } }]
+
+[[journey.step]]
+do = "Pick Long (16:9, 8 to 10 min)"
+click = { name = "Long (16:9, 8 to 10 min)", pt = "Longo (16:9, 8 a 10 min)", role = "text" }
+not_in = ["narrow"]
+until = [{ hides = { name = "Long (16:9, 8 to 10 min)", pt = "Longo (16:9, 8 a 10 min)", role = "text" } }]
+
+[[journey.step]]
+do = "Go down one"
+only_the_picture = "the row under the keyboard changes"
+press = "down"
+only_in = ["narrow"]
+
+[[journey.step]]
+do = "Pick Long (16:9, 8 to 10 min) by the keyboard"
+press = "enter"
+only_in = ["narrow"]
+until = [{ hides = { name = "Long (16:9, 8 to 10 min)", pt = "Longo (16:9, 8 a 10 min)", role = "text" } }]
+
+[[journey.step]]
+do = "Look at the sample in the other shape"
+only_the_picture = "it comes into view"
+hover = { name = "Background", pt = "Fundo", role = "edit" }
+evidence = [{ check = "Q504.01", look = true }]
+
+[[journey.step]]
+do = "Roll up to the sample in the other shape"
+only_the_picture = "the sample stands over its fields"
+wheel = { over = { name = "Start from", pt = "Começar de", role = "combobox" }, notches = 5 }
+only_in = ["narrow"]
+evidence = [{ check = "Q504.01", look = true }, { check = "Q504.08", look = true }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save changes", role = "button" }
+until = [{ off = { name = "Save changes", role = "button" } }]
+evidence = [
+    { check = "Q504.01", look = true, expect = [{ query = "SELECT graphics FROM channel WHERE name = 'Space Archives'", holds = "\"technical\"" }, { query = "SELECT graphics FROM channel WHERE name = 'Space Archives'", holds = "\"round\"" }, { query = "SELECT graphics FROM channel WHERE name = 'Space Archives'", holds = "\"bold\"" }, { query = "SELECT graphics FROM channel WHERE name = 'Space Archives'", holds = "#1f7a4d" }] },
+]
+
+[[journey]]
+id = "graphics-contrast"
+about = "Colours that read poorly, and one that is none"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “channels and”"
+type = "channels and"
+not_in = ["pt-BR"]
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "channels and" },
+    { shows = { name = "Channels and accounts", role = "text" } },
+]
+
+[[journey.step]]
+do = "Look for “canais e”"
+type = "canais e"
+only_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "canais e" }, { shows = { name = "Channels and accounts", role = "text" } }]
+
+[[journey.step]]
+do = "Open Channels and accounts"
+click = { name = "Channels and accounts", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { name = "New channel", role = "button" } }]
+
+[[journey.step]]
+do = "Type #777777 in Text"
+only_the_picture = "the sample is a picture"
+fill = { field = { name = "Text", pt = "Texto", role = "edit" }, text = "#777777" }
+
+[[journey.step]]
+do = "Type #888888 in Background"
+only_the_picture = "the sample is a picture"
+fill = { field = { name = "Background", pt = "Fundo", role = "edit" }, text = "#888888" }
+evidence = [{ check = "Q504.02", look = true }]
+
+[[journey.step]]
+do = "Type #8a8a8a in Secondary text"
+only_the_picture = "the sample is a picture"
+fill = { field = { name = "Secondary text", pt = "Texto secundário", role = "edit" }, text = "#8a8a8a" }
+
+[[journey.step]]
+do = "Type #8f8f8f in Accent"
+only_the_picture = "the sample is a picture"
+fill = { field = { name = "Accent", pt = "Destaque", role = "edit" }, text = "#8f8f8f" }
+evidence = [{ check = "Q504.02", look = true }, { check = "Q504.08", look = true }]
+
+[[journey.step]]
+do = "Save them all the same"
+click = { name = "Save changes", role = "button" }
+until = [{ off = { name = "Save changes", role = "button" } }]
+evidence = [
+    { check = "Q504.02", look = true, expect = [{ query = "SELECT graphics FROM channel WHERE name = 'Space Archives'", holds = "#888888" }, { query = "SELECT graphics FROM channel WHERE name = 'Space Archives'", holds = "#777777" }] },
+]
+
+[[journey.step]]
+do = "Type gold in Accent"
+only_the_picture = "the sample is a picture"
+fill = { field = { name = "Accent", pt = "Destaque", role = "edit" }, text = "gold" }
+
+[[journey.step]]
+do = "Save it"
+only_the_picture = "the field to fix comes into view"
+click = { name = "Save changes", role = "button" }
+evidence = [{ check = "Q504.02", look = true, expect = [{ query = "SELECT graphics FROM channel WHERE name = 'Space Archives'", holds = "#8f8f8f" }] }]
+
+[[journey.step]]
+do = "Type #ffe08a in Accent"
+only_the_picture = "the sample is a picture"
+fill = { field = { name = "Accent", pt = "Destaque", role = "edit" }, text = "#ffe08a" }
+
+[[journey.step]]
+do = "Save it now"
+click = { name = "Save changes", role = "button" }
+until = [{ off = { name = "Save changes", role = "button" } }]
+evidence = [{ check = "Q504.02", look = true, expect = [{ query = "SELECT graphics FROM channel WHERE name = 'Space Archives'", holds = "#ffe08a" }] }]
+
+[[journey]]
+id = "graphics-loose"
+about = "The same group in the settings of a loose video"
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Close the project"
+click = { name = "No project", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “videos”"
+type = "videos"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "videos" }, { shows = { name = "Videos", role = "text", nth = 1 } }]
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "text", nth = 1 }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { name = "New loose video", role = "button" } }]
+
+[[journey.step]]
+do = "Open the loose video"
+click = { name = "Why the Moon drifts away", role = "button" }
+until = [{ shows = { name = "All videos", role = "button" } }]
+
+[[journey.step]]
+do = "Open its settings"
+click = { name = "Edit", pt = "Editar", role = "button", nth = 1 }
+until = [{ shows = { name = "Start from", pt = "Começar de", role = "combobox" } }]
+
+[[journey.step]]
+do = "Look at Start from"
+only_the_picture = "it comes into view"
+hover = { name = "Start from", pt = "Começar de", role = "combobox" }
+evidence = [{ check = "Q504.08", look = true }]
+
+[[journey.step]]
+do = "Look at the line weight"
+only_the_picture = "it comes into view"
+hover = { name = "Line weight", pt = "Espessura das linhas", role = "combobox" }
+evidence = [{ check = "Q504.08", look = true }]
+
+[[journey.step]]
+do = "Look at the background"
+only_the_picture = "it comes into view"
+hover = { name = "Background", pt = "Fundo", role = "edit" }
+evidence = [{ check = "Q504.08", look = true }]
+
+[[journey.step]]
+do = "Look at the secondary text"
+only_the_picture = "it comes into view"
+hover = { name = "Secondary text", pt = "Texto secundário", role = "edit" }
+evidence = [{ check = "Q504.08", look = true }]
+
+[[journey.step]]
+do = "Look at what the planner may propose"
+only_the_picture = "it comes into view"
+hover = { name = "Propose custom scenes", pt = "Propor cenas livres", role = "checkbox" }
+evidence = [{ check = "Q504.08", look = true }]
+
+[[journey.step]]
+do = "Type #1f7a4d in Accent"
+only_the_picture = "the sample is a picture"
+fill = { field = { name = "Accent", pt = "Destaque", role = "edit" }, text = "#1f7a4d" }
+evidence = [{ check = "Q504.01", look = true }, { check = "Q504.08", look = true }]
+
+[[journey.step]]
+do = "Open Type"
+click = { name = "Type", pt = "Fontes", role = "combobox" }
+until = [{ shows = { name = "Technical: monospace", pt = "Técnica: monoespaçada", role = "text" } }]
+
+[[journey.step]]
+do = "Pick Technical: monospace"
+click = { name = "Technical: monospace", pt = "Técnica: monoespaçada", role = "text" }
+not_in = ["narrow"]
+until = [{ hides = { name = "Technical: monospace", pt = "Técnica: monoespaçada", role = "text" } }]
+evidence = [{ check = "Q504.01", look = true }]
+
+[[journey.step]]
+do = "Go down one"
+only_the_picture = "the row under the keyboard changes"
+press = "down"
+only_in = ["narrow"]
+
+[[journey.step]]
+do = "Go down one"
+only_the_picture = "the row under the keyboard changes"
+press = "down"
+only_in = ["narrow"]
+
+[[journey.step]]
+do = "Go down one"
+only_the_picture = "the row under the keyboard changes"
+press = "down"
+only_in = ["narrow"]
+
+[[journey.step]]
+do = "Pick Technical: monospace by the keyboard"
+press = "enter"
+only_in = ["narrow"]
+until = [{ hides = { name = "Technical: monospace", pt = "Técnica: monoespaçada", role = "text" } }]
+evidence = [{ check = "Q504.01", look = true }]

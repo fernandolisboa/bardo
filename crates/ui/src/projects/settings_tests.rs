@@ -1,11 +1,11 @@
 //! The *Video settings* dialog, which no place draws (issue #947).
 
 use bardo_app::bardo_domain::ScenesForm;
-use bardo_app::{GuidePlace, ShowcasePlace};
+use bardo_app::{GuidePlace, ShowcasePlace, Text};
 use gpui_kit::{TestAppContext, size};
 
-use super::Stage;
 use super::publish_tests::{STYLES, render_ready};
+use super::{Stage, followed};
 use crate::attention_tests::shell_over;
 use crate::form_tests::MEASURES;
 use crate::{kit, layout};
@@ -54,4 +54,23 @@ fn a_frame_of_the_video_settings_measures_each_part_a_few_times(cx: &mut TestApp
         }
     }
     assert!(slow.is_empty(), "{}: {slow:#?}", kit::gauge::ADVICE);
+}
+
+#[test]
+fn a_loose_video_names_no_channel_in_what_it_follows() {
+    let bardo = crate::headless::bardo();
+    for (channel, key) in [
+        (Text::ProjectNarratorChannel, "name"),
+        (Text::ProjectFormatChannel, "format"),
+    ] {
+        let says = |loose| followed(&bardo, loose, channel, key, "Archivist");
+        assert!(says(false).contains("hannel"), "{}", says(false));
+        assert_eq!(says(true), "Default: Archivist");
+    }
+    for text in [
+        Text::ProjectLooseDefaultNotes,
+        Text::ProjectLooseDefaultNone,
+    ] {
+        assert!(!bardo.text(text).contains("hannel"), "{}", bardo.text(text));
+    }
 }

@@ -16,6 +16,9 @@ use crate::plants::Plants;
 /// not hold a round long after the others, and long enough that its own start
 /// (the install and the downloads, about a minute) is a small part of it.
 const SHARD_SECONDS: u32 = 12 * 60;
+/// What a job's share may grow to, when the journeys are too many for
+/// [`SHARDS_AT_MOST`] jobs of the usual one: it still ends within its hour.
+const SHARD_SECONDS_AT_MOST: u32 = 24 * 60;
 /// The most one run may say it takes, so that its job ends within the hour.
 pub const RUN_MINUTES: u32 = 40;
 /// GitHub's limit on a matrix.
@@ -64,6 +67,10 @@ pub struct Run {
     /// Played in every round, whatever the ones before showed.
     #[serde(skip)]
     pub always: bool,
+    /// The seconds it took in an earlier round, or a look like it did
+    /// ([`super::rounds::times`]).
+    #[serde(skip)]
+    pub took: Option<u32>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -365,41 +372,63 @@ fn run(file: &File, mut look: Look, names: &Names, kept: Kept) -> anyhow::Result
         journeys,
         inputs: None,
         always: file.always || file.plants.is_some(),
+        took: None,
     })
 }
 
-/// How long a run is likely to take, as the first rounds of 900 runs on
+/// How long a run is likely to take: what it took before, when a round was
+/// there to tell. A few take twenty times what their steps say, and four of
+/// those in one job do not end within its hour. Otherwise as the first rounds of 900 runs on
 /// Windows had it: 1.4 s a step, 5 s a journey and 25 s to set it up. A file
 /// that asks for more `minutes` names the most; most took a tenth of that.
 fn seconds(run: &Run) -> u32 {
+    if let Some(took) = run.took {
+        return took;
+    }
     let steps: usize = run.journeys.iter().map(|journey| journey.step.len()).sum();
     let likely = 25 + 5 * run.journeys.len() + steps * 7 / 5;
     (likely as u32).max(run.minutes * 60 / 8)
 }
 
+/// How many of `runs`, in order, each job takes at `share` seconds a job.
+fn packed(runs: &[Run], share: u32) -> Vec<usize> {
+    let (mut jobs, mut full) = (Vec::new(), u32::MAX);
+    for run in runs {
+        full = full.saturating_add(seconds(run));
+        if full > share {
+            full = seconds(run);
+            jobs.push(0);
+        }
+        if let Some(size) = jobs.last_mut() {
+            *size += 1;
+        }
+    }
+    jobs
+}
+
 impl Plan {
     /// Shares `runs` among jobs, in order, so a file's looks stay together.
+    /// Each job takes more when they would be too many for one workflow.
     pub fn share(&mut self, runs: Vec<Run>) -> anyhow::Result<()> {
-        self.shards.clear();
-        let mut full = u32::MAX;
-        for run in runs {
-            full = full.saturating_add(seconds(&run));
-            if full > SHARD_SECONDS {
-                full = seconds(&run);
-                self.shards.push(Shard {
-                    name: format!("{:02}", self.shards.len() + 1),
-                    runs: Vec::new(),
-                });
-            }
-            if let Some(shard) = self.shards.last_mut() {
-                shard.runs.push(run);
-            }
+        let mut share = SHARD_SECONDS;
+        let mut jobs = packed(&runs, share);
+        while jobs.len() > SHARDS_AT_MOST && share < SHARD_SECONDS_AT_MOST {
+            share += 60;
+            jobs = packed(&runs, share);
         }
-        let jobs = self.shards.len();
         ensure!(
-            jobs <= SHARDS_AT_MOST,
-            "{jobs} jobs, and a workflow takes {SHARDS_AT_MOST}"
+            jobs.len() <= SHARDS_AT_MOST,
+            "{} jobs, and a workflow takes {SHARDS_AT_MOST}",
+            jobs.len()
         );
+        let mut runs = runs.into_iter();
+        self.shards = (1..)
+            .zip(jobs)
+            .map(|(n, size)| Shard {
+                name: format!("{n:02}"),
+                runs: runs.by_ref().take(size).collect(),
+            })
+            .collect();
         Ok(())
     }
 

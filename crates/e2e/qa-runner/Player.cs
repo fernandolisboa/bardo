@@ -302,25 +302,30 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
             if (spot == was) break;
         }
         var inside = new Rectangle(Point.Empty, Win.Client(window).Size);
-        var (top, bottom) = ((int)(230 * scale), inside.Height - (int)(120 * scale));
+        // Bardo's own interface size makes its bars higher too.
+        var drawn = scale * Math.Max(100, int.Parse(run.Look.Interface)) / 100;
+        var (top, bottom) = ((int)(230 * drawn), inside.Height - (int)(120 * drawn));
         // A panel that rolls under another control: as far as that one.
-        int? edge = target.Above is { } above ? One(above).Y - (int)(12 * scale) : null;
+        int? edge = target.Above is { } above ? One(above).Y - (int)(12 * drawn) : null;
         // No stage's bars stand over it, only the panel's own head.
-        if (edge is { } foot) (top, bottom) = ((int)(120 * scale), foot);
+        if (edge is { } foot) (top, bottom) = ((int)(120 * drawn), foot);
         bool Clear() => spot.Y >= top && spot.Y < bottom;
-        bool Covered() => edge is { } end && spot.Y >= end + (int)(12 * scale);
+        bool Covered() => edge is { } end && spot.Y >= end + (int)(12 * drawn);
         // The title bar never rolls, and a menu closes when it is left. What
         // rolled out of sight under the bar stands across its edges.
         // No check box belongs to it, and one scrolled there may fit whole.
-        var bar = new Rectangle(0, 0, inside.Width, (int)Math.Ceiling(32 * scale));
+        var bar = new Rectangle(0, 0, inside.Width, (int)Math.Ceiling(32 * drawn));
         // A list that hangs from the title bar closes with a wheel beside it, and
         // has its buttons under what rolls in it.
         var pane = spot.Y < 50 * drawn ? null : Seen().All().FirstOrDefault(other =>
             other.Type == "Pane" && other.Y >= 30 * drawn && other.Y < 50 * drawn && spot.X >= other.Box.Left && spot.X < other.Box.Right);
         var hangs = pane is not null && spot.Y < Math.Min(top, pane.Box.Bottom);
-        var under = pane is not null && pane.Box.Width < inside.Width / 2 && node.Type != "Button" && spot.Y >= pane.Box.Bottom - (int)(95 * scale);
-        if (under) (top, bottom) = ((int)(50 * scale), pane!.Box.Bottom - (int)(95 * scale));
+        var under = pane is not null && pane.Box.Width < inside.Width / 2 && node.Type != "Button" && spot.Y >= pane.Box.Bottom - (int)(95 * drawn);
+        if (under) (top, bottom) = ((int)(50 * drawn), pane!.Box.Bottom - (int)(95 * drawn));
         else if (Clear() || hangs || node.Type == "MenuItem" || (node.Type != "CheckBox" && bar.Contains(node.Box))) return Inside();
+        // Tried before, and no wheel moved it from there: a player's buttons.
+        if (pinned.TryGetValue($"{target}", out var pin) && pin == spot) return Inside();
+        var first = spot;
         // Lower down and at the window's right edge next: a box that rolls by
         // itself keeps the wheel over it, and the page around it goes on beyond.
         // Never for a small one in sight: it may be in a list that closes when
@@ -378,6 +383,7 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
         Still(atMost: 1000);
         spot = Spot(One(target), target);
         if (!under && Covered()) throw new Stop($"{target} is at {spot.X}, {spot.Y}, under {target.Above}, and the wheel does not bring it");
+        if (spot == first) pinned[$"{target}"] = spot;
         return Inside();
 
         // By the clock: while a video plays, one look at the tree takes most of a

@@ -1,0 +1,317 @@
+about = "The models of a channel: picked, kept, and followed by a new video"
+seed = "showcase"
+window = { width = 1600, height = 900 }
+prepare = [["save-keys"], ["put", "no-caps"]]
+every_look = false
+
+[[journey]]
+id = "models-picture"
+about = "The picture model beside the video model, picked and found again"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “channels and”"
+type = "channels and"
+not_in = ["pt-BR"]
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "channels and" },
+    { shows = { name = "Channels and accounts", role = "text" } },
+]
+
+[[journey.step]]
+do = "Look for “canais e”"
+type = "canais e"
+only_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "canais e" }, { shows = { name = "Channels and accounts", role = "text" } }]
+
+[[journey.step]]
+do = "Open Channels and accounts"
+click = { name = "Channels and accounts", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { name = "New channel", role = "button" } }]
+
+[[journey.step]]
+do = "Look at both models"
+only_the_picture = "it comes into view"
+hover = { name = "Video model: Kling", pt = "Modelo de vídeo: Kling", role = "button" }
+evidence = [{ check = "S12.904" }]
+
+[[journey.step]]
+do = "Open Picture model"
+click = { starts = "Picture model", pt = "Modelo de imagem", role = "button" }
+until = [{ shows = { starts = "GPT Image 2.6 Flare Standard", pt = "GPT Image 2.6 Flare Standard", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Pick GPT Image 2.6 Flare Standard"
+click = { starts = "GPT Image 2.6 Flare Standard", pt = "GPT Image 2.6 Flare Standard", role = "menuitem" }
+until = [{ hides = { starts = "GPT Image 2.6 Flare Standard", pt = "GPT Image 2.6 Flare Standard", role = "menuitem" } }]
+evidence = [{ check = "S12.904" }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save changes", role = "button" }
+until = [{ off = { name = "Save changes", role = "button" } }]
+evidence = [{ check = "S12.904", expect = [{ query = "SELECT picture_provider FROM channel WHERE name = 'Space Archives'", is = "openai" }] }]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Open Bardo again"
+bardo = "open"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “channels and”"
+type = "channels and"
+not_in = ["pt-BR"]
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "channels and" },
+    { shows = { name = "Channels and accounts", role = "text" } },
+]
+
+[[journey.step]]
+do = "Look for “canais e”"
+type = "canais e"
+only_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "canais e" }, { shows = { name = "Channels and accounts", role = "text" } }]
+
+[[journey.step]]
+do = "Open Channels and accounts"
+click = { name = "Channels and accounts", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { name = "New channel", role = "button" } }]
+
+[[journey.step]]
+do = "Look at both models again"
+only_the_picture = "it comes into view"
+hover = { name = "Video model: Kling", pt = "Modelo de vídeo: Kling", role = "button" }
+evidence = [{ check = "S12.904", expect = [{ query = "SELECT picture_provider FROM channel WHERE name = 'Space Archives'", is = "openai" }] }]
+
+[[journey]]
+id = "models-followed"
+about = "Three models on the channel, a new video, and one of its own"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “channels and”"
+type = "channels and"
+not_in = ["pt-BR"]
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "channels and" },
+    { shows = { name = "Channels and accounts", role = "text" } },
+]
+
+[[journey.step]]
+do = "Look for “canais e”"
+type = "canais e"
+only_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "canais e" }, { shows = { name = "Channels and accounts", role = "text" } }]
+
+[[journey.step]]
+do = "Open Channels and accounts"
+click = { name = "Channels and accounts", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { name = "New channel", role = "button" } }]
+
+[[journey.step]]
+do = "Open Production mode"
+click = { name = "Production mode", pt = "Modo de produção", role = "combobox" }
+until = [{ shows = { name = "All animated, channel's model", pt = "Tudo animado, modelo do canal", role = "text" } }]
+
+[[journey.step]]
+do = "Pick All animated, channel's model"
+click = { name = "All animated, channel's model", pt = "Tudo animado, modelo do canal", role = "text" }
+not_in = ["narrow"]
+until = [{ hides = { name = "All animated, channel's model", pt = "Tudo animado, modelo do canal", role = "text" } }]
+
+[[journey.step]]
+do = "Go down one"
+only_the_picture = "the row under the keyboard changes"
+press = "down"
+only_in = ["narrow"]
+
+[[journey.step]]
+do = "Go down one"
+only_the_picture = "the row under the keyboard changes"
+press = "down"
+only_in = ["narrow"]
+
+[[journey.step]]
+do = "Go down one"
+only_the_picture = "the row under the keyboard changes"
+press = "down"
+only_in = ["narrow"]
+
+[[journey.step]]
+do = "Pick All animated, channel's model by the keyboard"
+press = "enter"
+only_in = ["narrow"]
+until = [{ hides = { name = "All animated, channel's model", pt = "Tudo animado, modelo do canal", role = "text" } }]
+
+[[journey.step]]
+do = "Open Text model"
+click = { starts = "Text model", pt = "Modelo de texto", role = "button" }
+until = [{ shows = { starts = "GPT-6.3 Astra · OpenAI", pt = "GPT-6.3 Astra · OpenAI", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Pick GPT-6.3 Astra · OpenAI"
+click = { starts = "GPT-6.3 Astra · OpenAI", pt = "GPT-6.3 Astra · OpenAI", role = "menuitem" }
+until = [{ hides = { starts = "GPT-6.3 Astra · OpenAI", pt = "GPT-6.3 Astra · OpenAI", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Open Video model: Higgsfield"
+click = { starts = "Video model: Higgsfield", pt = "Modelo de vídeo: Higgsfield", role = "button" }
+until = [{ shows = { name = "Kling", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Pick Kling"
+click = { name = "Kling", role = "menuitem" }
+until = [{ hides = { name = "Kling", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Look at the three"
+only_the_picture = "it comes into view"
+hover = { starts = "Picture model", pt = "Modelo de imagem", role = "button" }
+evidence = [{ check = "Q607.04" }]
+
+[[journey.step]]
+do = "Save them"
+click = { name = "Save changes", role = "button" }
+until = [{ off = { name = "Save changes", role = "button" } }]
+evidence = [
+    { check = "Q607.04", expect = [{ query = "SELECT text_provider FROM channel WHERE name = 'Space Archives'", is = "openai" }, { query = "SELECT picture_provider FROM channel WHERE name = 'Space Archives'", is = "openai" }, { query = "SELECT clip_provider FROM channel WHERE name = 'Space Archives'", is = "kling" }] },
+]
+
+[[journey.step]]
+do = "Open Ideas"
+click = { name = "Ideas", role = "tabitem", nth = 1 }
+until = [{ shows = { starts = "Suggest ideas", pt = "Suggest ideas", role = "button" } }]
+
+[[journey.step]]
+do = "Approve an idea"
+click = { name = "Approve", role = "button", nth = 1 }
+until = [{ query = "SELECT COUNT(*) FROM video_project WHERE title = 'The satellite that fell on Canada' AND 1", is = "1" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the satellite that fell on canada"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the satellite that fell on canada" },
+    { shows = { name = "The satellite that fell on Canada", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Read the facts folded beside the name, all of the channel"
+hover = { contains = "Visual style: ", pt = "Estilo visual: ", role = "button" }
+until = [{ shows = { role = "tooltip" } }]
+evidence = [{ check = "Q607.04" }]
+
+[[journey.step]]
+do = "Open its settings"
+click = { name = "Edit", pt = "Editar", role = "button", nth = 1 }
+until = [{ shows = { starts = "Text: ", pt = "Text: ", role = "button" } }]
+
+[[journey.step]]
+do = "Look at its models"
+only_the_picture = "it comes into view"
+hover = { name = "Cap", pt = "Teto", role = "edit" }
+evidence = [{ check = "Q607.04" }]
+
+[[journey.step]]
+do = "Look at the picture model"
+only_the_picture = "it comes into view"
+hover = { starts = "Pictures: ", pt = "Imagens: ", role = "button" }
+evidence = [{ check = "Q607.04" }]
+
+[[journey.step]]
+do = "Look at them from above"
+only_the_picture = "it comes into view"
+hover = { starts = "Text: ", pt = "Text: ", role = "button" }
+evidence = [{ check = "Q607.04" }]
+
+[[journey.step]]
+do = "Open Text: "
+click = { starts = "Text: ", pt = "Text: ", role = "button" }
+until = [{ shows = { starts = "Claude Opus 5.6 · Claude —", pt = "Claude Opus 5.6 · Claude —", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Pick Claude Opus 5.6 · Claude —"
+click = { starts = "Claude Opus 5.6 · Claude —", pt = "Claude Opus 5.6 · Claude —", role = "menuitem" }
+until = [{ hides = { starts = "Claude Opus 5.6 · Claude —", pt = "Claude Opus 5.6 · Claude —", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Close the settings"
+click = { name = "Close", pt = "Fechar", role = "button" }
+until = [
+    { hides = { name = "Format", pt = "Formato", role = "combobox" } },
+    { query = "SELECT COUNT(*) FROM video_project WHERE own_text_provider IS NOT NULL", is = "1" },
+]
+evidence = [{ check = "Q607.04", expect = [{ query = "SELECT COUNT(*) FROM video_project WHERE own_text_provider IS NOT NULL", is = "1" }] }]
+
+[[journey.step]]
+do = "Rest the pointer where nothing is said"
+only_the_picture = "the row lights up"
+hover = { name = "Performance", pt = "Desempenho", role = "tabitem" }
+
+[[journey.step]]
+do = "Read the facts folded beside the name, one of its own"
+hover = { contains = "Visual style: ", pt = "Estilo visual: ", role = "button" }
+until = [{ shows = { role = "tooltip" } }]
+evidence = [{ check = "Q607.04" }]
+
+[[journey.step]]
+do = "Open them again"
+click = { name = "Edit", pt = "Editar", role = "button", nth = 1 }
+until = [{ shows = { starts = "Text: ", pt = "Text: ", role = "button" } }]
+
+[[journey.step]]
+do = "Open Text: "
+click = { starts = "Text: ", pt = "Text: ", role = "button" }
+until = [{ shows = { starts = "GPT-6.3 Astra · OpenAI (default)", pt = "GPT-6.3 Astra · OpenAI (default)", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Pick GPT-6.3 Astra · OpenAI (default)"
+click = { starts = "GPT-6.3 Astra · OpenAI (default)", pt = "GPT-6.3 Astra · OpenAI (default)", role = "menuitem" }
+until = [{ hides = { starts = "GPT-6.3 Astra · OpenAI (default)", pt = "GPT-6.3 Astra · OpenAI (default)", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Close them"
+click = { name = "Close", pt = "Fechar", role = "button" }
+until = [
+    { hides = { name = "Format", pt = "Formato", role = "combobox" } },
+    { query = "SELECT COUNT(*) FROM video_project WHERE own_text_provider IS NOT NULL", is = "0" },
+]
+evidence = [{ check = "Q607.04", expect = [{ query = "SELECT COUNT(*) FROM video_project WHERE own_text_provider IS NOT NULL", is = "0" }] }]
+
+[[journey.step]]
+do = "Rest the pointer where nothing is said"
+only_the_picture = "the row lights up"
+hover = { name = "Performance", pt = "Desempenho", role = "tabitem" }
+
+[[journey.step]]
+do = "Read the facts folded beside the name, back to the default"
+hover = { contains = "Visual style: ", pt = "Estilo visual: ", role = "button" }
+until = [{ shows = { role = "tooltip" } }]
+evidence = [{ check = "Q607.04" }]
