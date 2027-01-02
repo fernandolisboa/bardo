@@ -14,6 +14,8 @@ use bardo_domain::{
     VIDEOS_DIR, WORLD_DIR,
 };
 
+use crate::steady::SteadyFile;
+
 /// How much is copied between two progress reports (and checks for stop).
 const CHUNK: usize = 1024 * 1024;
 
@@ -87,7 +89,7 @@ fn copy_file(
     progress: &mut dyn FnMut(u64, u64) -> bool,
 ) -> io::Result<bool> {
     let mut source = File::open(from)?;
-    let mut copy = File::create(to)?;
+    let mut copy = SteadyFile::create(to)?;
     let mut buffer = vec![0; CHUNK];
     loop {
         let read = source.read(&mut buffer)?;
@@ -295,7 +297,7 @@ impl ProjectFolders for LocalProjectFolders {
             }
             let partial = with_suffix(&target, COPYING);
             let mut entry = zip.by_index(*index).map_err(zip_failure)?;
-            let mut out = File::create(&partial)?;
+            let mut out = SteadyFile::create(&partial)?;
             // Reading an entry to its end checks its CRC.
             let copied = copy_reader(&mut entry, &mut out, &mut done, total, progress);
             match copied {
@@ -382,7 +384,7 @@ fn write_archive(
     progress: &mut dyn FnMut(u64, u64) -> bool,
 ) -> Result<(), FolderMoveError> {
     use zip::write::SimpleFileOptions;
-    let mut zip = zip::ZipWriter::new(io::BufWriter::new(File::create(path)?));
+    let mut zip = zip::ZipWriter::new(io::BufWriter::new(SteadyFile::create(path)?));
     let stored = SimpleFileOptions::default().compression_method(zip::CompressionMethod::Stored);
     for (entry, file, size) in files {
         // Zip64 for anything near the 4 GB a plain entry holds.

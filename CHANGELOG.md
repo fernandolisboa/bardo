@@ -772,6 +772,12 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
 
 ### Jobs
 
+- **The window no longer freezes while a large file is written** (#1082):
+  during the export of a project with gigabytes of media, anything Bardo
+  saved, a click on **Cancel** included, could wait for half a minute with
+  the window stopped. Packages, backups, moved folders, exports and copied
+  videos now go to the disk a little at a time, and a save waits only
+  moments.
 - **A job's progress bar says which job it is** (#1039): a screen reader
   read a percentage with no name.
 - **A job that failed for good no longer says it is retrying** (#798): when

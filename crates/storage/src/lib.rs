@@ -73,6 +73,7 @@ mod shown_picture;
 mod soundtrack;
 mod source_video;
 mod staging;
+mod steady;
 mod template;
 mod theme;
 mod thumbnail;
@@ -126,6 +127,7 @@ pub use setup_choices::{
     SETUP_CHOICES_FILE, SetupChoices, SetupChoicesError, default_setup_choices_path,
     take_setup_choices,
 };
+pub use steady::SteadyFile;
 pub use trash::{MemoryTrash, SystemTrash};
 pub use voice_samples::{LocalVoiceSamples, MemoryVoiceSamples, default_voice_samples_dir};
 pub use world::{LocalWorldFiles, MemoryWorldFiles};
