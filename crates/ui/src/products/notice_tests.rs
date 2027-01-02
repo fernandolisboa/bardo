@@ -109,7 +109,7 @@ fn what_an_action_said_goes_with_the_next_one(cx: &mut TestAppContext) {
 fn tent_over_words(
     screen: &Entity<ProductsScreen>,
     cx: &mut VisualTestContext,
-) -> Rc<dyn Fn(&mut ProductsScreen, &mut Window, &mut Context<ProductsScreen>)> {
+) -> crate::leaving::Go<ProductsScreen> {
     screen.update_in(cx, |screen, window, cx| {
         (screen.audience).update(cx, |audience, cx| audience.focus(window, cx));
     });
