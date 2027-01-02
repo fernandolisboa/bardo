@@ -1,0 +1,60 @@
+about = "What Publish says of an export that is out of date"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+prepare = [["save-keys"], ["put", "no-caps"], ["render", "youtube,instagram_reels"], ["export", "youtube,instagram_reels"]]
+every_look = false
+
+[[journey]]
+id = "help-publish-export"
+about = "Changes the text of a post after its export"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" }
+until = [{ chosen = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Write another title"
+fill = { field = { name = "Title", role = "edit" }, text = "The probe that answered" }
+until = [{ shows = { name = "Save", role = "button" } }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save", role = "button" }
+until = [{ hides = { name = "Save", role = "button" } }]
+
+[[journey.step]]
+do = "Look at the export"
+only_the_picture = "the line under its chip comes into view"
+hover = { name = "More in the guide", pt = "Mais no guia", role = "hyperlink" }
+evidence = [{ check = "S12.793", expect = [{ shows = { name = "More in the guide", pt = "Mais no guia", role = "hyperlink" } }] }]
+
+[[journey.step]]
+do = "Read more of it in the Guide"
+click = { name = "More in the guide", pt = "Mais no guia", role = "hyperlink" }
+until = [{ shows = { name = "Search or ask", role = "edit" } }]
+
+[[journey.step]]
+do = "Look at where it opened"
+only_the_picture = "it comes into view"
+hover = { name = "Appearance", pt = "Aparência", role = "button" }
+evidence = [{ check = "S12.793" }]

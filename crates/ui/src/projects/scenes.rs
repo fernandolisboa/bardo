@@ -3041,14 +3041,17 @@ impl ProjectsScreen {
                         h_flex()
                             .gap_1()
                             .items_center()
-                            .child(field_label(tr(
-                                bardo,
-                                if concept {
-                                    Text::ConceptCheckTitle
-                                } else {
-                                    Text::ProductCheckTitle
-                                },
-                            )))
+                            .child(
+                                field_label(tr(
+                                    bardo,
+                                    if concept {
+                                        Text::ConceptCheckTitle
+                                    } else {
+                                        Text::ProductCheckTitle
+                                    },
+                                ))
+                                .min_w_0(),
+                            )
                             .child(guide::info(
                                 bardo,
                                 ("product-check-info", index),
@@ -3177,27 +3180,38 @@ impl ProjectsScreen {
         // Its picture waits to be composed (the video changed shape, or
         // composing failed): made here, for free.
         if waits && !busy {
-            media = media
-                .body(
-                    h_flex().child(
-                        kit::button(
-                            ("compose-scene", index),
-                            tr(bardo, Text::ComposeScene),
-                            kit::Rank::Secondary,
-                        )
-                        .on_click(cx.listener(
-                            move |this, _: &ClickEvent, window, cx| {
-                                this.run_scene(
-                                    SceneAction::Redraw(index),
-                                    BudgetConsent::Ask,
-                                    window,
-                                    cx,
-                                );
-                            },
-                        )),
-                    ),
-                )
-                .body(muted(cx, tr(bardo, Text::SceneNotComposed)));
+            media = media.body(
+                h_flex().child(
+                    kit::button(
+                        ("compose-scene", index),
+                        tr(bardo, Text::ComposeScene),
+                        kit::Rank::Secondary,
+                    )
+                    .on_click(cx.listener(
+                        move |this, _: &ClickEvent, window, cx| {
+                            this.run_scene(
+                                SceneAction::Redraw(index),
+                                BudgetConsent::Ask,
+                                window,
+                                cx,
+                            );
+                        },
+                    )),
+                ),
+            );
+            // A picture of before is no picture missing, and the end card's
+            // own section says when it is one.
+            let card = (self.scenes.as_ref())
+                .and_then(|view| view.plan.as_ref())
+                .and_then(|plan| plan.end_card());
+            let says = match scene.picture() {
+                None => Some(Text::SceneNotComposed),
+                Some(_) if card == Some(index) => None,
+                Some(_) => Some(Text::EndCardOutOfDate),
+            };
+            if let Some(says) = says {
+                media = media.body(muted(cx, tr(bardo, says)));
+            }
         }
         let note = muted(cx, tr(bardo, Text::SceneComposed));
         let look = self.render_shot_look(index, scene, busy, cx);
@@ -5526,7 +5540,9 @@ impl ProjectsScreen {
                             h_flex()
                                 .gap_1()
                                 .items_center()
-                                .child(field_label(tr(bardo, Text::ClipProductCheckTitle)))
+                                .child(
+                                    field_label(tr(bardo, Text::ClipProductCheckTitle)).min_w_0(),
+                                )
                                 .child(guide::info(
                                     bardo,
                                     ("clip-product-check-info", index),
@@ -5599,8 +5615,10 @@ impl ProjectsScreen {
                             .child(model_menu),
                         scroll,
                     ))
+                    // A draft's plan is long: it wraps inside the panel.
                     .children(plan_note.map(|note| {
                         kit::anchor_in(TourAnchor::Control(Control::ClipCost), note, scroll)
+                            .min_w_0()
                             .max_w_full()
                     })),
             )

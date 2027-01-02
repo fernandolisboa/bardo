@@ -1,0 +1,177 @@
+about = "A clip on Seedance 2.5 Flash, sent with the person and the object of the scene"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+prepare = [["save-keys"], ["put", "no-caps", "scenes-table"]]
+cassettes = ["scenes-plan", "scenes-picture-tall", "byteplus-clip-references-tall"]
+every_look = false
+minutes = 20
+
+[[journey]]
+id = "flash"
+about = "Makes a clip from a scene drawn with a person in it"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Plan again"
+click = { starts = "Plan again", pt = "Plan again", role = "button" }
+until = [{ shows = { starts = "Plan again and discard the files", pt = "Plan again and discard the files", role = "button" } }]
+
+[[journey.step]]
+do = "Say yes"
+within = 20
+click = { starts = "Plan again and discard the files", pt = "Plan again and discard the files", role = "button" }
+until = [
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+    { shows = { starts = "Generate 7 images", pt = "Generate 7 images", role = "button" } },
+]
+
+[[journey.step]]
+do = "Draw the images"
+within = 40
+click = { starts = "Generate 7 images", pt = "Generate 7 images", role = "button" }
+until = [
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+    { hides = { starts = "Generate 7 images", pt = "Generate 7 images", role = "button" } },
+    { shows = { name = "Generation details", role = "button" } },
+]
+
+[[journey.step]]
+do = "Pick scene 4"
+click = { starts = "4 · Engineers", pt = "4 · Engineers", role = "listitem" }
+until = [{ chosen = { starts = "4 · Engineers", pt = "4 · Engineers", role = "listitem" } }]
+
+[[journey.step]]
+do = "Look at the person in it"
+only_the_picture = "it comes into view"
+hover = { starts = "Draw portrait again", pt = "Draw portrait again", role = "button" }
+evidence = [{ check = "S7.398" }]
+
+[[journey.step]]
+do = "Open Clips"
+click = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" }
+until = [{ chosen = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the providers of the clip"
+click = { name = "Default (Kling)", role = "button" }
+until = [{ shows = { starts = "BytePlus ModelArk", pt = "BytePlus ModelArk", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Pick BytePlus ModelArk"
+click = { starts = "BytePlus ModelArk", pt = "BytePlus ModelArk", role = "menuitem" }
+until = [{ shows = { starts = "BytePlus ModelArk", pt = "BytePlus ModelArk", role = "button" } }]
+
+[[journey.step]]
+do = "Open what 2.6 Flash can be changed for"
+click = { name = "2.6 Flash", role = "button" }
+until = [{ shows = { name = "2.5 Flash", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Pick 2.5 Flash"
+click = { name = "2.5 Flash", role = "menuitem" }
+until = [{ shows = { name = "2.5 Flash", role = "button" } }]
+evidence = [{ check = "S7.398" }]
+
+[[journey.step]]
+do = "Animate it"
+within = 40
+click = { starts = "Animate · about", pt = "Animate · about", role = "button" }
+until = [
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+    { shows = { name = "References", role = "button" } },
+    { shows = { name = "Use new clip", role = "button" } },
+]
+evidence = [
+    { check = "S7.398", files = ["{projects}/**/clip-*.mp4"], expect = [{ query = "SELECT COUNT(*) FROM cost_record WHERE model LIKE 'seedance-2-5-flash/720p'", is = "1" }, { asked = "byteplus-clip-references-tall", times = 1 }] },
+]
+
+[[journey.step]]
+do = "Look at what was sent with it"
+only_the_picture = "the list is a text"
+click = { name = "References", role = "button" }
+evidence = [
+    { check = "S7.398" },
+    { check = "S7.401", expect = [{ query = "SELECT COUNT(*) FROM generation WHERE provider = 'byteplus' AND prompt LIKE '%pictures are given in this order%Reference 1, the scene_s picture%Reference 2, the engineer: who this person is%Reference 3, the blue mug: this object%'", is = "1" }] },
+    { check = "S12.954" },
+]
+
+[[journey.step]]
+do = "Put the list away"
+only_the_picture = "the list goes"
+press = "escape"
+
+[[journey.step]]
+do = "Use the clip"
+click = { name = "Use new clip", role = "button" }
+until = [{ hides = { name = "Use new clip", role = "button" } }]
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", role = "tabitem", nth = 1 }
+until = [{ chosen = { name = "Settings", role = "tabitem", nth = 1 } }]
+
+[[journey.step]]
+do = "Open Language and help"
+click = { name = "Language and help", role = "listitem" }
+until = [{ chosen = { name = "Language and help", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick Português (Brasil)"
+click = { name = "Português (Brasil)", role = "button" }
+until = [{ shows = { name = "Vídeos", pt = "Vídeos", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Go back to the video"
+click = { name = "Vídeos", pt = "Vídeos", role = "tabitem" }
+until = [{ shows = { name = "Referências", pt = "Referências", role = "button" } }]
+
+[[journey.step]]
+do = "Look at the same list in Portuguese"
+only_the_picture = "the list is a text"
+click = { name = "Referências", pt = "Referências", role = "button" }
+evidence = [{ check = "S12.954" }]
+
+[[journey.step]]
+do = "Put the list away"
+only_the_picture = "the list goes"
+press = "escape"
+
+[[journey.step]]
+do = "Open the edit"
+click = { starts = "Edição · ", pt = "Edição · ", role = "tabitem" }
+until = [{ shows = { name = "Revisar e renderizar", pt = "Revisar e renderizar", role = "button" } }]
+
+[[journey.step]]
+do = "Pick the scene with the clip"
+click = { starts = "Cena 4", pt = "Cena 4", role = "listitem" }
+until = [{ chosen = { starts = "Cena 4", pt = "Cena 4", role = "listitem" } }]
+evidence = [{ check = "S7.398" }]
+
+[[journey.step]]
+do = "Play it"
+click = { name = "Reproduzir", pt = "Reproduzir", role = "button" }
+until = [{ shows = { name = "Pausar", pt = "Pausar", role = "button" } }]
+evidence = [{ check = "S7.398", video = true }]

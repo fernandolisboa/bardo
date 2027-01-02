@@ -37,6 +37,9 @@ pub enum CustomSceneError {
     /// The model *Scene writing* names is no longer offered.
     #[error("the model of {0} picked for scene writing is no longer offered")]
     WriterGone(TextProvider),
+    /// The model that writes scenes has no key: not the one that draws them.
+    #[error("no key saved for {0}, which writes the scenes")]
+    NoWriterKey(TextProvider),
     #[error(transparent)]
     Scene(#[from] SceneError),
 }
@@ -228,7 +231,9 @@ impl Bardo {
             return Err(CustomSceneError::WriterGone(model.provider()));
         }
         if self.key_state_for(payer, Provider::Claude) == KeyState::NotSet {
-            return Err(SceneError::MissingKey(self.claude_route.choice.text().provider()).into());
+            return Err(CustomSceneError::NoWriterKey(
+                self.claude_route.choice.text(),
+            ));
         }
         self.checks_ready(payer, calls)
             .map_err(SceneError::from)

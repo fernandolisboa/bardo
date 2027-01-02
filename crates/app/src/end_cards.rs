@@ -76,8 +76,8 @@ pub struct EndCardView {
     pub has_logo: bool,
     /// The card scene, when the plan's last scene is one.
     pub scene: Option<usize>,
-    /// The card's picture shows another design than this one, or there
-    /// is none yet: it is composed again before the video is rendered.
+    /// The card's picture shows another design than this one: it is
+    /// composed again before the video is rendered.
     pub out_of_date: bool,
 }
 
@@ -387,7 +387,9 @@ impl Bardo {
         let scene = plan.as_ref().and_then(|plan| plan.end_card());
         let out_of_date = match (plan.as_ref(), scene) {
             (Some(plan), Some(index)) => {
-                self.missing_shots(&project, plan, aspect)?.contains(&index)
+                plan.scene(index)
+                    .is_ok_and(|scene| scene.picture().is_some())
+                    && self.missing_shots(&project, plan, aspect)?.contains(&index)
             }
             _ => false,
         };

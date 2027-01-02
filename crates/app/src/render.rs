@@ -2301,7 +2301,7 @@ pub(crate) mod tests {
         let app = h.start();
         assert_eq!(
             app.gate_text(&Gate::LoudnessFar { gain: 6.34 }),
-            "The mix is +6.3 dB from this network's target; the render changes it that much."
+            "The render changes the mix by +6.3 dB to reach this network's target."
         );
         assert_eq!(
             app.loudness_text(&MeasuredLoudness {

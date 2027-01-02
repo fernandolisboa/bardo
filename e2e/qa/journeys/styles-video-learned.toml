@@ -1,0 +1,145 @@
+about = "The learned look of a video: what it asks of the plan, and the images it finds in another look"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+prepare = [["save-keys"], ["put", "no-caps", "scenes-table"]]
+cassettes = ["scenes-plan:1"]
+every_look = false
+
+[[journey]]
+id = "learned-look"
+about = "Draws a video in its learned look, and takes the look away"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the settings of the video"
+click = { name = "Edit", role = "button", nth = 1 }
+until = [{ shows = { name = "Change", role = "button" } }]
+
+[[journey.step]]
+do = "Open the style of this video"
+click = { name = "Change", role = "button" }
+until = [{ shows = { name = "Visual", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Tick Visual"
+click = { name = "Visual", role = "checkbox" }
+until = [{ chosen = { name = "Visual", role = "checkbox" } }]
+evidence = [{ check = "S12.479", expect = [{ chosen = { name = "Visual", role = "checkbox" } }] }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save", role = "button", nth = 1 }
+until = [{ off = { name = "Save", role = "button", nth = 1 } }]
+
+[[journey.step]]
+do = "Close the settings"
+press = "escape"
+until = [{ hides = { name = "Visual", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Read the notices"
+click = { name = "See all", role = "button" }
+until = [{ shows = { starts = "Draw them again", pt = "Draw them again", role = "button" } }]
+evidence = [{ check = "S12.479", expect = [{ shows = { starts = "Draw them again", pt = "Draw them again", role = "button" } }] }]
+
+[[journey.step]]
+do = "Open the settings of the video"
+click = { name = "Edit", role = "button", nth = 1 }
+until = [{ shows = { name = "Change", role = "button" } }]
+
+[[journey.step]]
+do = "Open the style of this video"
+click = { name = "Change", role = "button" }
+until = [{ shows = { name = "Visual", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Untick Visual"
+only_the_picture = "the box empties"
+click = { name = "Visual", role = "checkbox" }
+evidence = [{ check = "S12.479" }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save", role = "button", nth = 1 }
+until = [{ off = { name = "Save", role = "button", nth = 1 } }]
+
+[[journey.step]]
+do = "Close the settings"
+press = "escape"
+until = [{ hides = { name = "Visual", role = "checkbox" } }]
+evidence = [
+    { check = "S12.479", expect = [{ hides = { starts = "Draw them again", pt = "Draw them again", role = "button" } }, { query = "SELECT COUNT(*) FROM generation WHERE model = 'gemini-nano-banana-3'", is = "0" }, { query = "SELECT COUNT(*) FROM job WHERE kind = 'scene_images' AND state = 'queued'", is = "0" }] },
+]
+
+[[journey.step]]
+do = "Open the settings of the video"
+click = { name = "Edit", role = "button", nth = 1 }
+until = [{ shows = { name = "Change", role = "button" } }]
+
+[[journey.step]]
+do = "Open the style of this video"
+click = { name = "Change", role = "button" }
+until = [{ shows = { name = "Visual", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Tick Visual again"
+click = { name = "Visual", role = "checkbox" }
+until = [{ chosen = { name = "Visual", role = "checkbox" } }]
+evidence = [{ check = "S7.242" }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save", role = "button", nth = 1 }
+until = [{ off = { name = "Save", role = "button", nth = 1 } }]
+
+[[journey.step]]
+do = "Close the settings"
+press = "escape"
+until = [{ hides = { name = "Visual", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Plan again"
+click = { starts = "Plan again", pt = "Plan again", role = "button" }
+until = [{ shows = { starts = "Plan again and discard the files", pt = "Plan again and discard the files", role = "button" } }]
+
+[[journey.step]]
+do = "Say yes"
+within = 20
+click = { starts = "Plan again and discard the files", pt = "Plan again and discard the files", role = "button" }
+until = [
+    { hides = { starts = "Plan again and discard the files", pt = "Plan again and discard the files", role = "button" } },
+    { asked = "scenes-plan", times = 1 },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+evidence = [
+    { check = "S7.242", expect = [{ query = "SELECT prompt FROM generation WHERE model LIKE 'claude-opus%' ORDER BY rowid DESC LIMIT 1", holds = "in these words: Painterly digital illustration" }, { query = "SELECT prompt FROM generation WHERE model LIKE 'claude-opus%' ORDER BY rowid DESC LIMIT 1", holds = "How this video's shots are framed" }] },
+]
+
+[[journey.step]]
+do = "Show what was sent"
+click = { name = "Show prompt", role = "button" }
+until = [{ shows = { name = "Hide prompt", role = "button" } }]
+evidence = [{ check = "S7.242" }]

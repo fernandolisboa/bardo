@@ -1,0 +1,53 @@
+about = "A scene plan asked of the ChatGPT plan, which takes no answer by schema"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+prepare = [["save-keys"], ["put", "no-caps", "pace-narrated"], ["machine", "sign-in", "chatgpt-plan", "240"], ["set", "UPDATE user_profile SET openai_route = 'chatgpt-plan', text_provider = 'openai'"]]
+cassettes = ["scenes-chatgpt-plan-models:9", "scenes-plan-chatgpt-plan:1", "scenes-plan-composed-openai"]
+every_look = false
+
+[[journey]]
+id = "chatgpt-plan"
+about = "Plans the scenes on the plan, reads why it could not, and runs the job on the key"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the cosmonaut"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the cosmonaut" },
+    { shows = { name = "The cosmonaut who was erased", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Plan the scenes"
+within = 20
+click = { starts = "Plan scenes", pt = "Plan scenes", role = "button" }
+until = [
+    { query = "SELECT state || ' ' || coalesce(failure_kind, '') FROM job WHERE kind = 'scene_plan' ORDER BY rowid DESC LIMIT 1", is = "failed chatgpt_plan_cannot_take" },
+]
+
+[[journey.step]]
+do = "Open Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ shows = { name = "Use the API key for this job", role = "button" } }]
+evidence = [{ check = "S7.410" }]
+
+[[journey.step]]
+do = "Run it on the key"
+within = 30
+click = { name = "Use the API key for this job", role = "button" }
+until = [
+    { query = "SELECT COUNT(*) FROM job WHERE kind = 'scene_plan' AND state = 'done'", is = "1" },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+evidence = [{ check = "S7.410", expect = [{ asked = "scenes-plan-composed-openai", times = 1 }] }]

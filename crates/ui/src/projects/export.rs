@@ -414,6 +414,8 @@ impl ProjectsScreen {
             // What is typed for the one left waits with it (#953).
             self.put_away(|field| matches!(field, TypedText::Post(..)), cx);
             self.selected_network = Some(network);
+            // Another post shows from its top, where what it is ready for is.
+            self.publish_scroll.set_offset(point(px(0.), px(0.)));
             self.metadata_loaded = None;
             // What was asked of the network left goes with it.
             self.confirm_metadata.take_if(|of| *of != Rewrite::All);

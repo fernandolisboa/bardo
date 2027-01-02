@@ -1,0 +1,177 @@
+about = "Where the scene chat shows: the setting, its help, and a settings file taken to another profile"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+prepare = [["save-keys"]]
+cassettes = []
+every_look = false
+
+[[journey]]
+id = "chat-setting"
+about = "Goes through the three places of the scene chat and reads their help"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", role = "tabitem", nth = 1 }
+until = [{ chosen = { name = "Settings", role = "tabitem", nth = 1 } }]
+
+[[journey.step]]
+do = "Open Appearance"
+click = { name = "Appearance", role = "listitem" }
+until = [{ chosen = { name = "Appearance", role = "listitem" } }]
+
+[[journey.step]]
+do = "Look at where the chat shows"
+only_the_picture = "it comes into view"
+hover = { name = "Floating", role = "button" }
+evidence = [{ check = "S12.352", expect = [{ chosen = { name = "Beside the scene", role = "button" } }] }]
+
+[[journey.step]]
+do = "Pick At the bottom"
+click = { name = "At the bottom", role = "button" }
+until = [{ query = "SELECT chat_placement FROM user_profile", is = "bottom" }]
+evidence = [{ check = "S12.352" }]
+
+[[journey.step]]
+do = "Pick Floating"
+click = { name = "Floating", role = "button" }
+until = [{ query = "SELECT chat_placement FROM user_profile", is = "floating" }]
+evidence = [{ check = "S12.352" }]
+
+[[journey.step]]
+do = "Read more of it in the Guide"
+click = { name = "More in the guide", role = "hyperlink", nth = 4 }
+until = [{ chosen = { name = "Guide", role = "tabitem", nth = 1 } }]
+
+[[journey.step]]
+do = "Go to the part on the scene chat"
+only_the_picture = "the page rolls to it"
+click = { name = "Scene chat", role = "button" }
+evidence = [{ check = "S12.352" }]
+
+[[journey]]
+id = "chat-setting-taken"
+about = "Exports the settings, starts over as another user and brings them in"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", role = "tabitem", nth = 1 }
+until = [{ chosen = { name = "Settings", role = "tabitem", nth = 1 } }]
+
+[[journey.step]]
+do = "Open Appearance"
+click = { name = "Appearance", role = "listitem" }
+until = [{ chosen = { name = "Appearance", role = "listitem" } }]
+
+[[journey.step]]
+do = "Look at what is picked"
+only_the_picture = "it comes into view"
+hover = { name = "Floating", role = "button" }
+evidence = [{ check = "S12.363", expect = [{ query = "SELECT chat_placement FROM user_profile", is = "floating" }] }]
+
+[[journey.step]]
+do = "Open Backup"
+click = { name = "Backup", role = "listitem" }
+until = [{ chosen = { name = "Backup", role = "listitem" } }]
+
+[[journey.step]]
+do = "Ask for a settings file"
+click = { name = "Export settings…", role = "button" }
+until = [{ shows = { name = "Password again", role = "edit" } }]
+
+[[journey.step]]
+do = "Write a password"
+only_the_picture = "it is hidden by dots"
+fill = { field = { name = "Password", role = "edit" }, text = "tide pools at dawn" }
+
+[[journey.step]]
+do = "Write it again"
+only_the_picture = "it is hidden by dots"
+fill = { field = { name = "Password again", role = "edit" }, text = "tide pools at dawn" }
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save file…", role = "button" }
+until = [{ window = "file" }]
+
+[[journey.step]]
+do = "Say where"
+within = 30
+choose_file = "{work}/mine.bardo-settings"
+until = [{ hides = { name = "Password again", role = "edit" } }, { file = "{work}/mine.bardo-settings" }]
+evidence = [{ check = "S12.363", files = ["{work}/mine.bardo-settings"] }]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Start over, as another user of Windows"
+harness = ["start-over"]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", role = "tabitem", nth = 1 }
+until = [{ chosen = { name = "Settings", role = "tabitem", nth = 1 } }]
+
+[[journey.step]]
+do = "Open Appearance"
+click = { name = "Appearance", role = "listitem" }
+until = [{ chosen = { name = "Appearance", role = "listitem" } }]
+
+[[journey.step]]
+do = "Look at what is picked on it"
+only_the_picture = "it comes into view"
+hover = { name = "Floating", role = "button" }
+evidence = [
+    { check = "S12.352", expect = [{ chosen = { name = "Beside the scene", role = "button" } }] },
+    { check = "S12.363", expect = [{ query = "SELECT chat_placement FROM user_profile", is = "beside" }] },
+]
+
+[[journey.step]]
+do = "Open Backup"
+click = { name = "Backup", role = "listitem" }
+until = [{ chosen = { name = "Backup", role = "listitem" } }]
+
+[[journey.step]]
+do = "Ask for a settings file to bring in"
+click = { name = "Import settings…", role = "button" }
+until = [{ window = "file" }]
+
+[[journey.step]]
+do = "Pick it"
+choose_file = "{work}/mine.bardo-settings"
+until = [{ shows = { name = "Open", role = "button" } }]
+
+[[journey.step]]
+do = "Write its password"
+only_the_picture = "it is hidden by dots"
+fill = { field = { name = "Password", role = "edit" }, text = "tide pools at dawn" }
+
+[[journey.step]]
+do = "Open it"
+within = 30
+click = { name = "Open", role = "button" }
+until = [{ shows = { name = "Import", role = "button" } }]
+evidence = [{ check = "S12.363" }]
+
+[[journey.step]]
+do = "Bring it in"
+within = 30
+click = { name = "Import", role = "button" }
+until = [{ hides = { name = "Import", role = "button" } }, { query = "SELECT chat_placement FROM user_profile", is = "floating" }]
+evidence = [{ check = "S12.363" }]
+
+[[journey.step]]
+do = "Open Appearance"
+click = { name = "Appearance", role = "listitem" }
+until = [{ chosen = { name = "Appearance", role = "listitem" } }]
+
+[[journey.step]]
+do = "Look at what is picked now"
+only_the_picture = "it comes into view"
+hover = { name = "Floating", role = "button" }
+evidence = [{ check = "S12.363", expect = [{ query = "SELECT chat_placement FROM user_profile", is = "floating" }] }]

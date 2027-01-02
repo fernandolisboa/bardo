@@ -53,6 +53,22 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
 - **Every reference left out of a clip keeps its reason** (#1036): **References**
   lost the reason of a clip that starts or ends on an exact frame, and the
   names after it.
+- **A recurring object goes with a clip as an object** (#1049): the
+  picture of a recurring object was sent to the clip's model as the
+  reference of a person, under **References** too. It now goes as what
+  it is, in scenes already drawn too.
+- **A clip waiting for your review says when it is a draft** (#1049):
+  only the clip in use had the **Draft** mark. The line with a draft's
+  prices no longer runs past the panel, and neither does the question of
+  the product's check on a clip, which took its ⓘ out of reach.
+- **Three texts that said something else** (#1049): a mix below a network's
+  target was said to be above it, and now the review says how much the
+  render changes it. A button no longer reads "up to under $0.01". An end
+  card with no picture yet no longer says its picture shows an older
+  design, and a picture out of date is no longer "not composed yet".
+- **A missing key names the model it is for** (#1049): without an OpenAI key,
+  **Generate images** on a model of OpenAI's said the key was for the model
+  that writes scenes; it now says it is for the picture model.
 
 ### Highlights
 
@@ -510,6 +526,9 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
 - **Esc closes the project list after an import** (#1048): once an import
   started from the list, the keyboard was nowhere and Esc did nothing. The
   list's search now takes it.
+- **Another network's post opens from its top in Publish** (#1049): it
+  opened as far down as the last one was left, with **Review upload** out
+  of sight.
 - **Text you did not save is kept on every stage** (#953): a scene's
   prompts, a take's prompt, an ad's brief, end card and texts for the ad
   manager, each network's post, the thumbnail's text and prompt and a
@@ -846,6 +865,11 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   bridges between cuts. They always make sound, at no extra cost, and the
   cut and the render leave it out. The Kling key you saved works as it is, and every model
   you already chose stays.
+- **Claude plan through `claude.cmd`** (#1049): a scene plan, or any
+  other job that needs a structured answer, failed saying the key was
+  rejected. It now says to choose `claude.exe`, and offers to run on
+  your API key. With **When the plan's limit is reached, use the API
+  key** on, it goes to the key by itself, after the usual budget check.
 
 ### Appearance
 
@@ -1141,6 +1165,10 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   or Ask Bardo while something else answers.
 - **Ctrl+K** over the open project switcher or Appearance panel closes it,
   instead of leaving it behind the list (#870).
+- **The keyboard no longer loses its place in the help menu** (#1049): on
+  a stage that explains much, going down the sentences could leave the
+  chosen *More in the guide* just under the edge, and Tab did not move
+  the sentences at all. What is chosen now always shows.
 - **A click in Search or go to always runs the row clicked** (#533): a
   click that came right after the last letter typed could run the first
   row of the list instead.

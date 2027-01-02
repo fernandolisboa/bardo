@@ -202,6 +202,37 @@ fn references_the_clip_was_not_sent_with_make_it_another_clip() {
     assert_eq!(sent(&h), 2);
 }
 
+/// A clip sent while a recurring object still went as a person, and ahead
+/// of the product for it, is the clip the scene asks for now.
+#[test]
+fn a_clip_sent_with_an_object_as_a_person_is_still_paid_for() {
+    let run: ClipRun = serde_json::from_value(serde_json::json!({
+        "scene": 0, "submission": 1, "prompt": "a", "seconds": 5,
+        "source_image": "i", "image_file": "i.png", "staged": null,
+        "request": "req-1", "quote_micros": null,
+        "references": [
+            { "job": "person", "name": "the cup", "file": "cup.png", "staged": "a" },
+            { "job": "product", "name": "the lamp", "file": "lamp.png", "staged": "b" },
+        ],
+    }))
+    .unwrap();
+    let now = |job, name: &str, file: &str| bardo_domain::DrawnReference {
+        job,
+        name: name.to_owned(),
+        file: file.to_owned(),
+    };
+    let lamp = now(ClipReferenceJob::Product, "the lamp", "lamp.png");
+    let cup = now(ClipReferenceJob::Object, "the cup", "cup.png");
+    let same = crate::clips::paid::same_references;
+    assert!(same(&run, &[lamp.clone(), cup]));
+    // Another picture, or another job, is another clip.
+    let redrawn = now(ClipReferenceJob::Object, "the cup", "cup-2.png");
+    assert!(!same(&run, &[lamp.clone(), redrawn]));
+    let place = now(ClipReferenceJob::Place, "the cup", "cup.png");
+    assert!(!same(&run, &[lamp.clone(), place]));
+    assert!(!same(&run, &[lamp]));
+}
+
 #[test]
 fn a_draft_paid_for_is_fetched_as_a_draft_and_never_as_a_full_clip() {
     let h = Harness::new();

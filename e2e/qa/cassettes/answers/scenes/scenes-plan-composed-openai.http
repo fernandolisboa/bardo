@@ -1,0 +1,141 @@
+HTTP/2 200
+content-type: text/event-stream; charset=utf-8
+
+event: response.created
+data: {"type":"response.created","response":{"id":"resp_scenesplancomposedopenai","object":"response","created_at":1765600000,"status":"in_progress","error":null,"incomplete_details":null,"model":"gpt-6.2-sol-2026-11-20","output":[],"store":false,"usage":null},"sequence_number":0}
+
+event: response.output_item.added
+data: {"type":"response.output_item.added","output_index":0,"item":{"id":"msg_scenesplancomposedopenai","type":"message","status":"in_progress","role":"assistant","content":[]},"sequence_number":1}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_scenesplancomposedopenai","output_index":0,"content_index":0,"delta":"{\"story\": \"Figures tell where the probe is, and a quotation ","logprobs":[],"sequence_number":2}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_scenesplancomposedopenai","output_index":0,"content_index":0,"delta":"tells why it mattered.\", \"cast\": [], \"places\": [], \"props\": ","logprobs":[],"sequence_number":3}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_scenesplancomposedopenai","output_index":0,"content_index":0,"delta":"[], \"scenes\": [{\"first_sentence\": 0, \"place\": -1, \"prompt\": ","logprobs":[],"sequence_number":4}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_scenesplancomposedopenai","output_index":0,"content_index":0,"delta":"\"A small probe on a launch pad at night, wide\", \"cast\": [], ","logprobs":[],"sequence_number":5}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_scenesplancomposedopenai","output_index":0,"content_index":0,"delta":"\"motion\": \"Slow push in\", \"objects\": [], \"props\": [], \"conti","logprobs":[],"sequence_number":6}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_scenesplancomposedopenai","output_index":0,"content_index":0,"delta":"nues\": false, \"camera\": {\"position\": \"\", \"lens\": \"\", \"move\":","logprobs":[],"sequence_number":7}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_scenesplancomposedopenai","output_index":0,"content_index":0,"delta":" \"\", \"learns\": \"\"}, \"composed\": {\"design\": \"key_number\", \"ti","logprobs":[],"sequence_number":8}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_scenesplancomposedopenai","output_index":0,"content_index":0,"delta":"tle\": \"The launch\", \"title_cue_words\": \"\", \"prefix\": \"\", \"va","logprobs":[],"sequence_number":9}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_scenesplancomposedopenai","output_index":0,"content_index":0,"delta":"lue\": \"1977\", \"unit\": \"\", \"grouping\": false, \"count\": false,","logprobs":[],"sequence_number":10}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_scenesplancomposedopenai","output_index":0,"content_index":0,"delta":" \"cue_words\": \"in 1977\", \"entry\": 0, \"caption\": \"\", \"footnot","logprobs":[],"sequence_number":11}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_scenesplancomposedopenai","output_index":0,"content_index":0,"delta":"e\": \"\"}}, {\"first_sentence\": 1, \"place\": -1, \"prompt\": \"The ","logprobs":[],"sequence_number":12}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_scenesplancomposedopenai","output_index":0,"content_index":0,"delta":"probe far past the last planet, a thin line behind it\", \"cas","logprobs":[],"sequence_number":13}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_scenesplancomposedopenai","output_index":0,"content_index":0,"delta":"t\": [], \"motion\": \"Slow push in\", \"objects\": [], \"props\": []","logprobs":[],"sequence_number":14}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_scenesplancomposedopenai","output_index":0,"content_index":0,"delta":", \"continues\": false, \"camera\": {\"position\": \"\", \"lens\": \"\",","logprobs":[],"sequence_number":15}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_scenesplancomposedopenai","output_index":0,"content_index":0,"delta":" \"move\": \"\", \"learns\": \"\"}, \"composed\": {\"design\": \"comparis","logprobs":[],"sequence_number":16}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_scenesplancomposedopenai","output_index":0,"content_index":0,"delta":"on\", \"title\": \"How far they are\", \"title_cue_words\": \"\", \"un","logprobs":[],"sequence_number":17}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_scenesplancomposedopenai","output_index":0,"content_index":0,"delta":"it\": \"billion km\", \"grouping\": true, \"items\": [{\"label\": \"Th","logprobs":[],"sequence_number":18}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_scenesplancomposedopenai","output_index":0,"content_index":0,"delta":"e first\", \"value\": \"24.9\", \"cue_words\": \"24.9 billion\", \"ent","logprobs":[],"sequence_number":19}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_scenesplancomposedopenai","output_index":0,"content_index":0,"delta":"ry\": 0}, {\"label\": \"The second\", \"value\": \"20.8\", \"cue_words","logprobs":[],"sequence_number":20}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_scenesplancomposedopenai","output_index":0,"content_index":0,"delta":"\": \"the second\", \"entry\": 0}], \"footnote\": \"\"}}, {\"first_sen","logprobs":[],"sequence_number":21}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_scenesplancomposedopenai","output_index":0,"content_index":0,"delta":"tence\": 3, \"place\": -1, \"prompt\": \"A man in a turtleneck bef","logprobs":[],"sequence_number":22}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_scenesplancomposedopenai","output_index":0,"content_index":0,"delta":"ore a wall of stars, seen from behind\", \"cast\": [], \"motion\"","logprobs":[],"sequence_number":23}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_scenesplancomposedopenai","output_index":0,"content_index":0,"delta":": \"Slow push in\", \"objects\": [], \"props\": [], \"continues\": f","logprobs":[],"sequence_number":24}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_scenesplancomposedopenai","output_index":0,"content_index":0,"delta":"alse, \"camera\": {\"position\": \"\", \"lens\": \"\", \"move\": \"\", \"le","logprobs":[],"sequence_number":25}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_scenesplancomposedopenai","output_index":0,"content_index":0,"delta":"arns\": \"\"}, \"composed\": {\"design\": \"quote\", \"text\": \"We are ","logprobs":[],"sequence_number":26}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_scenesplancomposedopenai","output_index":0,"content_index":0,"delta":"made of star stuff\", \"cue_words\": \"we are made\", \"by\": \"Carl","logprobs":[],"sequence_number":27}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_scenesplancomposedopenai","output_index":0,"content_index":0,"delta":" Sagan\", \"role\": \"\", \"by_cue_words\": \"Sagan\", \"entry\": 0, \"f","logprobs":[],"sequence_number":28}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_scenesplancomposedopenai","output_index":0,"content_index":0,"delta":"ootnote\": \"\"}}, {\"first_sentence\": 4, \"place\": -1, \"prompt\":","logprobs":[],"sequence_number":29}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_scenesplancomposedopenai","output_index":0,"content_index":0,"delta":" \"A dish turning under the stars\", \"cast\": [], \"motion\": \"Sl","logprobs":[],"sequence_number":30}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_scenesplancomposedopenai","output_index":0,"content_index":0,"delta":"ow push in\", \"objects\": [], \"props\": [], \"continues\": false,","logprobs":[],"sequence_number":31}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_scenesplancomposedopenai","output_index":0,"content_index":0,"delta":" \"camera\": {\"position\": \"\", \"lens\": \"\", \"move\": \"\", \"learns\"","logprobs":[],"sequence_number":32}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_scenesplancomposedopenai","output_index":0,"content_index":0,"delta":": \"\"}, \"composed\": {\"design\": \"key_number\", \"title\": \"\", \"ti","logprobs":[],"sequence_number":33}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_scenesplancomposedopenai","output_index":0,"content_index":0,"delta":"tle_cue_words\": \"\", \"prefix\": \"\", \"value\": \"160\", \"unit\": \"b","logprobs":[],"sequence_number":34}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_scenesplancomposedopenai","output_index":0,"content_index":0,"delta":"its per second\", \"grouping\": true, \"count\": true, \"cue_words","logprobs":[],"sequence_number":35}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_scenesplancomposedopenai","output_index":0,"content_index":0,"delta":"\": \"\", \"entry\": 0, \"caption\": \"\", \"footnote\": \"\"}}, {\"first_","logprobs":[],"sequence_number":36}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_scenesplancomposedopenai","output_index":0,"content_index":0,"delta":"sentence\": 5, \"place\": -1, \"prompt\": \"An antenna field at su","logprobs":[],"sequence_number":37}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_scenesplancomposedopenai","output_index":0,"content_index":0,"delta":"nrise\", \"cast\": [], \"motion\": \"Slow push in\", \"objects\": [],","logprobs":[],"sequence_number":38}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_scenesplancomposedopenai","output_index":0,"content_index":0,"delta":" \"props\": [], \"continues\": false, \"camera\": {\"position\": \"\",","logprobs":[],"sequence_number":39}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_scenesplancomposedopenai","output_index":0,"content_index":0,"delta":" \"lens\": \"\", \"move\": \"\", \"learns\": \"\"}, \"composed\": {\"design","logprobs":[],"sequence_number":40}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_scenesplancomposedopenai","output_index":0,"content_index":0,"delta":"\": \"pie_chart\", \"title\": \"Listening\", \"title_cue_words\": \"\",","logprobs":[],"sequence_number":41}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_scenesplancomposedopenai","output_index":0,"content_index":0,"delta":" \"subtitle\": \"\", \"subtitle_cue_words\": \"\", \"footnote\": \"\"}}]","logprobs":[],"sequence_number":42}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_scenesplancomposedopenai","output_index":0,"content_index":0,"delta":"}","logprobs":[],"sequence_number":43}
+
+event: response.output_text.done
+data: {"type":"response.output_text.done","item_id":"msg_scenesplancomposedopenai","output_index":0,"content_index":0,"text":"{\"story\": \"Figures tell where the probe is, and a quotation tells why it mattered.\", \"cast\": [], \"places\": [], \"props\": [], \"scenes\": [{\"first_sentence\": 0, \"place\": -1, \"prompt\": \"A small probe on a launch pad at night, wide\", \"cast\": [], \"motion\": \"Slow push in\", \"objects\": [], \"props\": [], \"continues\": false, \"camera\": {\"position\": \"\", \"lens\": \"\", \"move\": \"\", \"learns\": \"\"}, \"composed\": {\"design\": \"key_number\", \"title\": \"The launch\", \"title_cue_words\": \"\", \"prefix\": \"\", \"value\": \"1977\", \"unit\": \"\", \"grouping\": false, \"count\": false, \"cue_words\": \"in 1977\", \"entry\": 0, \"caption\": \"\", \"footnote\": \"\"}}, {\"first_sentence\": 1, \"place\": -1, \"prompt\": \"The probe far past the last planet, a thin line behind it\", \"cast\": [], \"motion\": \"Slow push in\", \"objects\": [], \"props\": [], \"continues\": false, \"camera\": {\"position\": \"\", \"lens\": \"\", \"move\": \"\", \"learns\": \"\"}, \"composed\": {\"design\": \"comparison\", \"title\": \"How far they are\", \"title_cue_words\": \"\", \"unit\": \"billion km\", \"grouping\": true, \"items\": [{\"label\": \"The first\", \"value\": \"24.9\", \"cue_words\": \"24.9 billion\", \"entry\": 0}, {\"label\": \"The second\", \"value\": \"20.8\", \"cue_words\": \"the second\", \"entry\": 0}], \"footnote\": \"\"}}, {\"first_sentence\": 3, \"place\": -1, \"prompt\": \"A man in a turtleneck before a wall of stars, seen from behind\", \"cast\": [], \"motion\": \"Slow push in\", \"objects\": [], \"props\": [], \"continues\": false, \"camera\": {\"position\": \"\", \"lens\": \"\", \"move\": \"\", \"learns\": \"\"}, \"composed\": {\"design\": \"quote\", \"text\": \"We are made of star stuff\", \"cue_words\": \"we are made\", \"by\": \"Carl Sagan\", \"role\": \"\", \"by_cue_words\": \"Sagan\", \"entry\": 0, \"footnote\": \"\"}}, {\"first_sentence\": 4, \"place\": -1, \"prompt\": \"A dish turning under the stars\", \"cast\": [], \"motion\": \"Slow push in\", \"objects\": [], \"props\": [], \"continues\": false, \"camera\": {\"position\": \"\", \"lens\": \"\", \"move\": \"\", \"learns\": \"\"}, \"composed\": {\"design\": \"key_number\", \"title\": \"\", \"title_cue_words\": \"\", \"prefix\": \"\", \"value\": \"160\", \"unit\": \"bits per second\", \"grouping\": true, \"count\": true, \"cue_words\": \"\", \"entry\": 0, \"caption\": \"\", \"footnote\": \"\"}}, {\"first_sentence\": 5, \"place\": -1, \"prompt\": \"An antenna field at sunrise\", \"cast\": [], \"motion\": \"Slow push in\", \"objects\": [], \"props\": [], \"continues\": false, \"camera\": {\"position\": \"\", \"lens\": \"\", \"move\": \"\", \"learns\": \"\"}, \"composed\": {\"design\": \"pie_chart\", \"title\": \"Listening\", \"title_cue_words\": \"\", \"subtitle\": \"\", \"subtitle_cue_words\": \"\", \"footnote\": \"\"}}]}","logprobs":[],"sequence_number":44}
+
+event: response.completed
+data: {"type":"response.completed","response":{"id":"resp_scenesplancomposedopenai","object":"response","created_at":1765600000,"status":"completed","error":null,"incomplete_details":null,"model":"gpt-6.2-sol-2026-11-20","output":[{"id":"msg_scenesplancomposedopenai","type":"message","status":"completed","role":"assistant","content":[{"type":"output_text","text":"{\"story\": \"Figures tell where the probe is, and a quotation tells why it mattered.\", \"cast\": [], \"places\": [], \"props\": [], \"scenes\": [{\"first_sentence\": 0, \"place\": -1, \"prompt\": \"A small probe on a launch pad at night, wide\", \"cast\": [], \"motion\": \"Slow push in\", \"objects\": [], \"props\": [], \"continues\": false, \"camera\": {\"position\": \"\", \"lens\": \"\", \"move\": \"\", \"learns\": \"\"}, \"composed\": {\"design\": \"key_number\", \"title\": \"The launch\", \"title_cue_words\": \"\", \"prefix\": \"\", \"value\": \"1977\", \"unit\": \"\", \"grouping\": false, \"count\": false, \"cue_words\": \"in 1977\", \"entry\": 0, \"caption\": \"\", \"footnote\": \"\"}}, {\"first_sentence\": 1, \"place\": -1, \"prompt\": \"The probe far past the last planet, a thin line behind it\", \"cast\": [], \"motion\": \"Slow push in\", \"objects\": [], \"props\": [], \"continues\": false, \"camera\": {\"position\": \"\", \"lens\": \"\", \"move\": \"\", \"learns\": \"\"}, \"composed\": {\"design\": \"comparison\", \"title\": \"How far they are\", \"title_cue_words\": \"\", \"unit\": \"billion km\", \"grouping\": true, \"items\": [{\"label\": \"The first\", \"value\": \"24.9\", \"cue_words\": \"24.9 billion\", \"entry\": 0}, {\"label\": \"The second\", \"value\": \"20.8\", \"cue_words\": \"the second\", \"entry\": 0}], \"footnote\": \"\"}}, {\"first_sentence\": 3, \"place\": -1, \"prompt\": \"A man in a turtleneck before a wall of stars, seen from behind\", \"cast\": [], \"motion\": \"Slow push in\", \"objects\": [], \"props\": [], \"continues\": false, \"camera\": {\"position\": \"\", \"lens\": \"\", \"move\": \"\", \"learns\": \"\"}, \"composed\": {\"design\": \"quote\", \"text\": \"We are made of star stuff\", \"cue_words\": \"we are made\", \"by\": \"Carl Sagan\", \"role\": \"\", \"by_cue_words\": \"Sagan\", \"entry\": 0, \"footnote\": \"\"}}, {\"first_sentence\": 4, \"place\": -1, \"prompt\": \"A dish turning under the stars\", \"cast\": [], \"motion\": \"Slow push in\", \"objects\": [], \"props\": [], \"continues\": false, \"camera\": {\"position\": \"\", \"lens\": \"\", \"move\": \"\", \"learns\": \"\"}, \"composed\": {\"design\": \"key_number\", \"title\": \"\", \"title_cue_words\": \"\", \"prefix\": \"\", \"value\": \"160\", \"unit\": \"bits per second\", \"grouping\": true, \"count\": true, \"cue_words\": \"\", \"entry\": 0, \"caption\": \"\", \"footnote\": \"\"}}, {\"first_sentence\": 5, \"place\": -1, \"prompt\": \"An antenna field at sunrise\", \"cast\": [], \"motion\": \"Slow push in\", \"objects\": [], \"props\": [], \"continues\": false, \"camera\": {\"position\": \"\", \"lens\": \"\", \"move\": \"\", \"learns\": \"\"}, \"composed\": {\"design\": \"pie_chart\", \"title\": \"Listening\", \"title_cue_words\": \"\", \"subtitle\": \"\", \"subtitle_cue_words\": \"\", \"footnote\": \"\"}}]}","annotations":[],"logprobs":[]}]}],"store":false,"usage":{"input_tokens":1380,"input_tokens_details":{"cached_tokens":0,"cache_write_tokens":0},"output_tokens":895,"output_tokens_details":{"reasoning_tokens":280},"total_tokens":2275}},"sequence_number":45}
+

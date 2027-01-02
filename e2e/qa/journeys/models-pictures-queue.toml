@@ -1,0 +1,174 @@
+about = "The default picture model changed under a running job, and a model whose key is gone"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+prepare = [["save-keys"], ["put", "no-caps", "plan-ten", "ship-planned"]]
+cassettes = ["scenes-picture-slow:1", "gemini-pictures-nano-banana-3", "openai-pictures"]
+every_look = false
+
+[[journey]]
+id = "default-changed"
+about = "Changes the default picture model while images are being drawn"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the cosmonaut"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the cosmonaut" },
+    { shows = { name = "The cosmonaut who was erased", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Draw its images"
+click = { starts = "Generate 8 images", pt = "Generate 8 images", role = "button" }
+until = [{ shows = { name = "1 job in progress", role = "button" } }]
+
+[[journey.step]]
+do = "Open the jobs"
+click = { name = "1 job in progress", role = "button" }
+until = [{ shows = { name = "Tour this panel", role = "button" } }]
+evidence = [{ check = "S7.323" }]
+
+[[journey.step]]
+do = "Put the jobs away"
+click = { name = "1 job in progress", role = "button" }
+until = [{ hides = { name = "Tour this panel", role = "button" } }]
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", role = "tabitem", nth = 1 }
+until = [{ chosen = { name = "Settings", role = "tabitem", nth = 1 } }]
+
+[[journey.step]]
+do = "Open Who does the work"
+click = { name = "Who does the work", role = "listitem" }
+until = [{ chosen = { name = "Who does the work", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open the picture models"
+click = { starts = "Picture model", pt = "Picture model", role = "button" }
+until = [{ shows = { starts = "GPT Image 2.6 Sunburst Standard", pt = "GPT Image 2.6 Sunburst Standard", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Pick GPT Image 2.6 Sunburst Standard"
+click = { starts = "GPT Image 2.6 Sunburst Standard", pt = "GPT Image 2.6 Sunburst Standard", role = "menuitem" }
+until = [
+    { shows = { starts = "Picture model: GPT Image 2.6 Sunburst Standard", pt = "Picture model: GPT Image 2.6 Sunburst Standard", role = "button" } },
+]
+evidence = [
+    { check = "S7.323", expect = [{ query = "SELECT COUNT(*) FROM job WHERE kind = 'scene_images' AND state IN ('queued', 'running')", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Go back to the video"
+within = 60
+click = { name = "Videos", role = "tabitem" }
+until = [
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+    { query = "SELECT COUNT(*) FROM generation WHERE model LIKE 'gemini-nano-banana-3'", is = "8" },
+    { shows = { name = "Generation details", role = "button" } },
+]
+evidence = [
+    { check = "S7.323", expect = [{ query = "SELECT COUNT(*) FROM generation WHERE model LIKE 'gemini-nano-banana-3'", is = "8" }, { query = "SELECT COUNT(*) FROM generation WHERE model LIKE 'gpt-image%'", is = "0" }] },
+]
+
+[[journey.step]]
+do = "Look at how it was made"
+only_the_picture = "the details are a text"
+click = { name = "Generation details", role = "button" }
+evidence = [{ check = "S7.323" }]
+
+[[journey.step]]
+do = "Put the details away"
+only_the_picture = "the details go"
+press = "escape"
+
+[[journey]]
+id = "key-gone"
+about = "Draws on a model of OpenAI once its key is gone"
+
+[[journey.step]]
+do = "Open the channels"
+click = { name = "Channels and accounts", role = "tabitem" }
+until = [{ chosen = { name = "Channels and accounts", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Pick Vozes do Mar"
+click = { name = "Vozes do Mar", role = "listitem" }
+until = [{ chosen = { name = "Vozes do Mar", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open its picture models"
+click = { starts = "Picture model", pt = "Picture model", role = "button" }
+until = [{ shows = { starts = "GPT Image 2.6 Flare Standard", pt = "GPT Image 2.6 Flare Standard", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Pick GPT Image 2.6 Flare Standard"
+click = { starts = "GPT Image 2.6 Flare Standard", pt = "GPT Image 2.6 Flare Standard", role = "menuitem" }
+until = [
+    { shows = { starts = "Picture model: GPT Image 2.6 Flare Standard", pt = "Picture model: GPT Image 2.6 Flare Standard", role = "button" } },
+]
+
+[[journey.step]]
+do = "Save the channel"
+click = { name = "Save changes", role = "button" }
+until = [{ off = { name = "Save changes", role = "button" } }]
+evidence = [{ check = "S12.905" }]
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", role = "tabitem", nth = 1 }
+until = [{ shows = { name = "Change: OpenAI", role = "button" } }]
+
+[[journey.step]]
+do = "Open the key of OpenAI"
+click = { name = "Change: OpenAI", role = "button" }
+until = [{ shows = { name = "Remove", role = "button" } }]
+
+[[journey.step]]
+do = "Remove it"
+click = { name = "Remove", role = "button" }
+until = [{ hides = { name = "Remove", role = "button" } }]
+evidence = [{ check = "S12.905" }]
+
+[[journey.step]]
+do = "Go back to the videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ chosen = { name = "Videos", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "o navio"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "o navio" },
+    { shows = { name = "O navio que sumiu duas vezes", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Draw its images"
+only_the_picture = "why it does not draw is a text"
+click = { starts = "Generate 2 images", pt = "Generate 2 images", role = "button" }
+evidence = [
+    { check = "S12.905", expect = [{ query = "SELECT COUNT(*) FROM generation WHERE model LIKE 'gpt-image%'", is = "0" }, { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" }, { asked = "openai-pictures", times = 0 }] },
+]

@@ -38,14 +38,14 @@ A escolha fica guardada quando o Bardo reinicia, e a chave continua salva nos do
 - em [Custos](bardo:go/costs), as execuções no plano não custam nada em dólares; abaixo do total do mês, uma linha diz quantas rodaram e quanto o mesmo texto custaria na API;
 - o Bardo só troca de rota sozinho onde você ligou uma [troca](#switches); sem isso, uma tarefa parada pelo limite do plano avisa e oferece a sua chave para aquela tarefa.
 
-No plano, o formato de uma resposta em JSON vai na linha de comando do Claude Code (o programa só o aceita assim), então o Bardo usa o `claude.exe` para elas: com o `claude.cmd` elas falham e pedem o `claude.exe` (**Escolher arquivo…**).
+No plano, o formato de uma resposta em JSON vai na linha de comando do Claude Code (o programa só o aceita assim), então o Bardo usa o `claude.exe` para elas: com o `claude.cmd` elas falham, pedem o `claude.exe` (**Escolher arquivo…**) e oferecem a sua chave para aquela tarefa. Com a [troca](#switches) do plano ligada, elas vão sozinhas para a sua chave, pagas em dólares.
 
 <a id="switches"></a>
 ## Quando uma rota não puder pagar
 
 Abaixo da **Rota do Claude**, **Quando uma rota não puder pagar** tem duas trocas, uma para cada direção. As duas ficam desligadas até você ligar, e uma não depende da outra:
 
-- **Quando o limite do plano for atingido, usar a chave de API**: um pedido que o seu plano recusa vai para a sua chave do Claude, pago em dólares. Antes o Bardo faz a estimativa de preço e a checagem de orçamento de sempre; se o orçamento não cobrir, a tarefa para e diz o motivo.
+- **Quando o limite do plano for atingido, usar a chave de API**: um pedido que o seu plano recusa (o limite de uso, ou uma resposta em JSON pedida pelo `claude.cmd`) vai para a sua chave do Claude, pago em dólares. Antes o Bardo faz a estimativa de preço e a checagem de orçamento de sempre; se o orçamento não cobrir, a tarefa para e diz o motivo.
 - **Quando os créditos da API acabarem, usar o plano Claude**: um pedido que a API recusa porque o saldo de créditos da sua chave acabou é escrito no seu plano, sem cobrança em dólares. O plano precisa ter passado em um **Conferir**.
 
 Uma troca só move um pedido que foi **recusado**: sem texto escrito e sem cobrança. Uma resposta que se perdeu no caminho nunca é pedida de novo na outra rota, porque pode ter sido cobrada. A troca vale para aquele pedido e para o resto da tarefa dele; a próxima tarefa começa de novo na primeira rota. Um **limite de requisições** da API (pedidos demais em pouco tempo) nunca troca de rota: ele passa sozinho.

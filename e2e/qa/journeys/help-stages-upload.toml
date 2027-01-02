@@ -1,0 +1,119 @@
+about = "What the review of an upload explains on YouTube, Instagram and X"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+prepare = [["save-keys"], ["save-app-credentials"], ["put", "no-caps", "accounts-connected", "probe-long"], ["render", "youtube,instagram_reels,x"]]
+every_look = false
+
+[[journey]]
+id = "help-upload"
+about = "Opens the review of an upload to each network"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" }
+until = [{ chosen = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Take a scene as its background"
+click = { name = "Scene image 1", role = "radiobutton" }
+until = [{ chosen = { name = "Scene image 1", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Save a thumbnail"
+click = { name = "Save thumbnail", role = "button" }
+until = [
+    { query = "SELECT COUNT(*) FROM thumbnail t JOIN video_project v ON v.id = t.project_id WHERE v.title LIKE 'The probe%' AND t.file IS NOT NULL AND t.background_source LIKE '%scene%'", is = "1" },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+
+[[journey.step]]
+do = "Open the review of YouTube"
+click = { name = "Review upload", role = "button" }
+until = [{ shows = { name = "Back", role = "button" } }]
+evidence = [{ check = "S12.794" }]
+
+[[journey.step]]
+do = "Look at its thumbnail"
+only_the_picture = "it comes into view"
+hover = { name = "About: Thumbnail", role = "button", nth = 1 }
+evidence = [{ check = "S12.794" }]
+
+[[journey.step]]
+do = "Look at what it declares"
+only_the_picture = "it comes into view"
+hover = { name = "About: Synthetic content", role = "button" }
+evidence = [{ check = "S12.794" }]
+
+[[journey.step]]
+do = "Go back"
+click = { name = "Back", role = "button" }
+until = [{ hides = { name = "Back", role = "button" } }]
+
+[[journey.step]]
+do = "Pick Instagram Reels"
+click = { starts = "Instagram Reels", pt = "Instagram Reels", role = "listitem" }
+until = [{ chosen = { starts = "Instagram Reels", pt = "Instagram Reels", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open the review of Instagram Reels"
+click = { name = "Review upload", role = "button" }
+until = [{ shows = { name = "Back", role = "button" } }]
+evidence = [{ check = "S12.794" }]
+
+[[journey.step]]
+do = "Click into Cover"
+only_the_picture = "its hint comes under the field"
+click = { name = "Cover", role = "edit" }
+evidence = [{ check = "S12.794" }]
+
+[[journey.step]]
+do = "Write a cover past the end"
+fill = { field = { name = "Cover", role = "edit" }, text = "9:99" }
+until = [{ field = { name = "Cover", role = "edit" }, is = "9:99" }]
+
+[[journey.step]]
+do = "Ask for the upload"
+only_the_picture = "the error comes under the field, and nothing is sent"
+click = { starts = "Upload and publish", pt = "Upload and publish", role = "button" }
+evidence = [{ check = "S12.794", expect = [{ shows = { name = "Cover", role = "edit" } }] }]
+
+[[journey.step]]
+do = "Go back"
+click = { name = "Back", role = "button" }
+until = [{ hides = { name = "Back", role = "button" } }]
+
+[[journey.step]]
+do = "Pick X"
+click = { starts = "X", pt = "X", role = "listitem" }
+until = [{ chosen = { starts = "X", pt = "X", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open the review of X"
+click = { name = "Review upload", role = "button" }
+until = [{ shows = { name = "Back", role = "button" } }]
+evidence = [{ check = "S12.794" }]
+
+[[journey.step]]
+do = "Look at the cost of the post"
+only_the_picture = "it comes into view"
+hover = { name = "About: The post on the Costs screen", role = "button" }
+evidence = [{ check = "S12.794" }]

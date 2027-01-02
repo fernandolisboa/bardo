@@ -1,0 +1,243 @@
+about = "A clip made as a draft, its final, and the final in the edit and in the render"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+prepare = [["save-keys"], ["put", "no-caps", "scenes-table"]]
+cassettes = ["scenes-plan", "scenes-picture-tall", "byteplus-clip-draft-tall", "byteplus-clip-final-tall"]
+every_look = false
+minutes = 25
+
+[[journey]]
+id = "draft"
+about = "Drafts a clip at 480p, makes the final, plays it in the edit and renders it"
+
+[[journey.step]]
+do = "Open the channels"
+click = { name = "Channels and accounts", role = "tabitem" }
+until = [{ chosen = { name = "Channels and accounts", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open what clips start as"
+click = { name = "Scene clips", role = "combobox" }
+until = [{ shows = { starts = "A 480p draft first", pt = "A 480p draft first", role = "text" } }]
+
+[[journey.step]]
+do = "Pick a draft first"
+click = { starts = "A 480p draft first", pt = "A 480p draft first", role = "text" }
+until = [{ hides = { starts = "Final clips straight", pt = "Final clips straight", role = "text" } }]
+
+[[journey.step]]
+do = "Save the channel"
+click = { name = "Save changes", role = "button" }
+until = [{ off = { name = "Save changes", role = "button" } }]
+evidence = [{ check = "S7.400" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Plan again"
+click = { starts = "Plan again", pt = "Plan again", role = "button" }
+until = [{ shows = { starts = "Plan again and discard the files", pt = "Plan again and discard the files", role = "button" } }]
+
+[[journey.step]]
+do = "Say yes"
+within = 20
+click = { starts = "Plan again and discard the files", pt = "Plan again and discard the files", role = "button" }
+until = [
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+    { shows = { starts = "Generate 7 images", pt = "Generate 7 images", role = "button" } },
+]
+
+[[journey.step]]
+do = "Draw the images"
+within = 40
+click = { starts = "Generate 7 images", pt = "Generate 7 images", role = "button" }
+until = [
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+    { hides = { starts = "Generate 7 images", pt = "Generate 7 images", role = "button" } },
+    { shows = { name = "Generation details", role = "button" } },
+]
+
+[[journey.step]]
+do = "Open Clips"
+click = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" }
+until = [{ chosen = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Pick scene 4"
+click = { starts = "4 · Engineers", pt = "4 · Engineers", role = "listitem" }
+until = [{ chosen = { starts = "4 · Engineers", pt = "4 · Engineers", role = "listitem" } }]
+
+[[journey.step]]
+do = "Look at what Kling offers"
+only_the_picture = "it comes into view"
+hover = { starts = "Animate · about", pt = "Animate · about", role = "button" }
+evidence = [
+    { check = "S12.944", expect = [{ hides = { starts = "Animate as a draft", pt = "Animate as a draft", role = "button" } }, { hides = { starts = "Full resolution instead", pt = "Full resolution instead", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Open the providers of the clip"
+click = { name = "Default (Kling)", role = "button" }
+until = [{ shows = { starts = "BytePlus ModelArk", pt = "BytePlus ModelArk", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Pick BytePlus ModelArk"
+click = { starts = "BytePlus ModelArk", pt = "BytePlus ModelArk", role = "menuitem" }
+until = [{ shows = { starts = "BytePlus ModelArk", pt = "BytePlus ModelArk", role = "button" } }]
+
+[[journey.step]]
+do = "Open what 2.6 Flash can be changed for"
+click = { name = "2.6 Flash", role = "button" }
+until = [{ shows = { name = "2.5", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Pick 2.5"
+click = { name = "2.5", role = "menuitem" }
+until = [{ shows = { name = "2.5", role = "button" } }]
+
+[[journey.step]]
+do = "Look at the draft and the full price"
+only_the_picture = "it comes into view"
+hover = { name = "About: Drafts and finals", role = "button" }
+evidence = [
+    { check = "S12.944", expect = [{ shows = { starts = "Animate as a draft", pt = "Animate as a draft", role = "button" } }, { shows = { starts = "Full resolution instead", pt = "Full resolution instead", role = "button" } }] },
+    { check = "S7.400" },
+]
+
+[[journey.step]]
+do = "Make the draft"
+within = 40
+click = { starts = "Animate as a draft", pt = "Animate as a draft", role = "button" }
+until = [
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+    { shows = { name = "Use new clip", role = "button" } },
+]
+evidence = [
+    { check = "S7.400", files = ["{projects}/**/clip-*.mp4"], expect = [{ query = "SELECT COUNT(*) FROM cost_record WHERE model LIKE 'seedance-2-5/480p'", is = "1" }, { query = "SELECT COUNT(*) FROM cost_record WHERE model LIKE 'seedance-2-5/1080p'", is = "0" }] },
+]
+
+[[journey.step]]
+do = "Use the draft"
+click = { name = "Use new clip", role = "button" }
+until = [{ shows = { starts = "Make the final", pt = "Make the final", role = "button" } }]
+
+[[journey.step]]
+do = "Look at the draft in use"
+only_the_picture = "it comes into view"
+hover = { starts = "Make the final", pt = "Make the final", role = "button" }
+evidence = [{ check = "S7.400" }]
+
+[[journey.step]]
+do = "Make the final"
+within = 40
+click = { starts = "Make the final", pt = "Make the final", role = "button" }
+until = [
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+    { shows = { name = "Use new clip", role = "button" } },
+]
+evidence = [
+    { check = "S7.400", files = ["{projects}/**/clip-*.mp4"], expect = [{ query = "SELECT COUNT(*) FROM cost_record WHERE model LIKE 'seedance-2-5/1080p'", is = "1" }, { asked = "byteplus-clip-final-tall", times = 1 }, { asked = "byteplus-clip-draft-tall", times = 1 }] },
+]
+
+[[journey.step]]
+do = "Look at the final beside the draft"
+only_the_picture = "it comes into view"
+hover = { name = "Use new clip", role = "button" }
+evidence = [{ check = "S7.400" }]
+
+[[journey.step]]
+do = "Use the final"
+click = { name = "Use new clip", role = "button" }
+until = [{ hides = { name = "Use new clip", role = "button" } }]
+evidence = [{ check = "S7.400" }]
+
+[[journey.step]]
+do = "Open the edit"
+click = { starts = "Edit · ", pt = "Edit · ", role = "tabitem" }
+until = [{ shows = { name = "Review & render", role = "button" } }]
+
+[[journey.step]]
+do = "Pick the scene with the final"
+click = { starts = "Scene 4", pt = "Scene 4", role = "listitem" }
+until = [{ chosen = { starts = "Scene 4", pt = "Scene 4", role = "listitem" } }]
+evidence = [{ check = "S7.400" }]
+
+[[journey.step]]
+do = "Play it"
+click = { name = "Play", role = "button" }
+until = [{ shows = { name = "Pause", role = "button" } }]
+evidence = [{ check = "S7.400", video = true }]
+
+[[journey.step]]
+do = "Go to the render"
+within = 60
+click = { name = "Review & render", role = "button" }
+until = [{ shows = { starts = "Render (", pt = "Render (", role = "button" } }]
+
+[[journey.step]]
+do = "Leave TikTok out"
+click = { starts = "TikTok · ", pt = "TikTok · ", role = "checkbox" }
+until = [{ shows = { name = "Render (3)", role = "button" } }]
+
+[[journey.step]]
+do = "Leave Instagram Reels out"
+click = { starts = "Instagram Reels · ", pt = "Instagram Reels · ", role = "checkbox" }
+until = [{ shows = { name = "Render (2)", role = "button" } }]
+
+[[journey.step]]
+do = "Leave X out"
+click = { starts = "X · ", pt = "X · ", role = "checkbox" }
+until = [{ shows = { name = "Render (1)", role = "button" } }]
+
+[[journey.step]]
+do = "Render"
+click = { name = "Render (1)", role = "button" }
+until = [{ shows = { name = "Render now", role = "button" } }]
+
+[[journey.step]]
+do = "Say yes"
+within = 200
+click = { name = "Render now", role = "button" }
+until = [
+    { query = "SELECT COUNT(*) FROM job WHERE kind = 'render' AND state = 'done'", is = "1" },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+
+[[journey.step]]
+do = "Open the file of YouTube"
+click = { starts = "YouTube", pt = "YouTube", role = "listitem" }
+until = [{ shows = { name = "The rendered file", role = "slider" } }]
+evidence = [{ check = "S7.400", files = ["{projects}/**/render-*.mp4"] }]
+
+[[journey.step]]
+do = "Go to where scene 4 plays"
+only_the_picture = "the picture is another moment"
+click = { name = "The rendered file", role = "slider", at = [0.62, 0.5] }
+
+[[journey.step]]
+do = "Play it there"
+click = { name = "Play", role = "button" }
+until = [{ shows = { name = "Pause", role = "button" } }]
+evidence = [{ check = "S7.400", video = true }]

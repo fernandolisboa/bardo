@@ -1,0 +1,140 @@
+about = "A project deleted to the Recycle Bin, restored and opened from its folder"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+prepare = [["save-keys"], ["put", "no-caps", "scenes-table"]]
+cassettes = ["commons-thumbnail", "commons-picture-file", "pixabay-thumbnail", "nasa-picture-file", "footage-thumbnail"]
+every_look = false
+
+[[journey]]
+id = "recycled"
+about = "Deletes a project, takes it out of the Recycle Bin and opens it again"
+
+[[journey.step]]
+do = "Open the projects"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "More actions", role = "button" } }]
+
+[[journey.step]]
+do = "Open what the project has"
+click = { name = "More actions", role = "button" }
+until = [{ shows = { name = "Delete project…", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Ask to delete it"
+click = { name = "Delete project…", role = "menuitem" }
+until = [{ shows = { starts = "Type Archives", pt = "Type Archives", role = "edit" } }]
+evidence = [{ check = "S12.243" }]
+
+[[journey.step]]
+do = "Type its name"
+only_the_picture = "Delete wakes up"
+fill = { field = { starts = "Type Archives", pt = "Type Archives", role = "edit" }, text = "Archives" }
+
+[[journey.step]]
+do = "Delete it"
+within = 60
+click = { name = "Delete", role = "button" }
+until = [
+    { hides = { starts = "Type Archives", pt = "Type Archives", role = "edit" } },
+    { query = "SELECT COUNT(*) FROM project WHERE name = 'Archives'", is = "0" },
+]
+evidence = [{ check = "S12.243" }]
+
+[[journey.step]]
+do = "Look in the Recycle Bin"
+harness = ["machine", "recycled", "{work}/in-the-bin.txt", "{projects}/Archives"]
+until = [{ file = "{work}/in-the-bin.txt", holds = "bardo-project.db" }]
+evidence = [{ check = "S12.243", files = ["{work}/in-the-bin.txt"] }]
+
+[[journey.step]]
+do = "Restore it"
+harness = ["machine", "bin-restore", "Archives"]
+until = [{ file = "{projects}/Archives/bardo-project.db" }]
+evidence = [{ check = "S12.243", files = ["{projects}/Archives/bardo-project.db"] }]
+
+[[journey.step]]
+do = "Open the projects"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "Open or import…", role = "button" } }]
+
+[[journey.step]]
+do = "Open what can be brought in"
+click = { name = "Open or import…", role = "button" }
+until = [{ shows = { name = "Open a project from a folder…", role = "menuitem" } }]
+evidence = [{ check = "S12.243" }]
+
+[[journey.step]]
+do = "Ask for a folder"
+click = { name = "Open a project from a folder…", role = "menuitem" }
+until = [{ window = "file" }]
+evidence = [{ check = "S12.243" }]
+
+[[journey.step]]
+do = "Pick it"
+within = 60
+choose_file = "{projects}/Archives"
+until = [{ shows = { name = "Archives", role = "radiobutton" } }, { query = "SELECT COUNT(*) FROM project WHERE name = 'Archives'", is = "1" }]
+evidence = [{ check = "S12.243" }]
+
+[[journey.step]]
+do = "Put the projects away"
+press = "escape"
+until = [{ hides = { name = "Archives", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Narration"
+click = { starts = "Narration · ", pt = "Narração · ", role = "tabitem" }
+until = [{ chosen = { starts = "Narration · ", pt = "Narração · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Look at the wave of the narration"
+only_the_picture = "it comes into view"
+hover = { name = "Play", role = "button" }
+evidence = [{ check = "S12.243" }]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+evidence = [{ check = "S12.243" }]
+
+[[journey.step]]
+do = "Pick scene 1"
+click = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" }
+until = [{ chosen = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" } }]
+evidence = [{ check = "S12.243" }]
+
+[[journey.step]]
+do = "Open the edit"
+click = { starts = "Edit · ", pt = "Edit · ", role = "tabitem" }
+until = [{ shows = { name = "Review & render", role = "button" } }]
+
+[[journey.step]]
+do = "Pick a scene of it"
+click = { starts = "Scene 2", pt = "Scene 2", role = "listitem" }
+until = [{ chosen = { starts = "Scene 2", pt = "Scene 2", role = "listitem" } }]
+
+[[journey.step]]
+do = "Play it, narration and scenes"
+click = { name = "Play", role = "button" }
+until = [{ shows = { name = "Pause", role = "button" } }]
+evidence = [{ check = "S12.243", video = true }]
