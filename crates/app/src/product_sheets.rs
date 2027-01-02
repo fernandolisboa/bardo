@@ -602,7 +602,7 @@ impl JobHandler for ProductSheetHandler {
         if cx.should_stop() {
             return Ok(());
         }
-        let now = crate::publications::whole_millis(SystemTime::now());
+        let now = crate::publications::whole_millis(bardo_domain::now());
         // The sheet as it is now. Taking the answer in adds to it and
         // changes nothing it holds, so an attempt that saved and stopped
         // before the queue knew can run again.
@@ -1001,7 +1001,7 @@ impl Bardo {
         if self.sheet_is_busy(id) {
             return Err(SheetError::Busy);
         }
-        let now = crate::publications::whole_millis(SystemTime::now());
+        let now = crate::publications::whole_millis(bardo_domain::now());
         Ok(match self.products.sheet(id)? {
             Some(sheet) => sheet,
             None => {
@@ -1037,7 +1037,7 @@ impl Bardo {
         text: SheetText,
     ) -> Result<ProductSheet, SheetError> {
         let mut sheet = self.sheet_to_change(id)?;
-        let now = crate::publications::whole_millis(SystemTime::now());
+        let now = crate::publications::whole_millis(bardo_domain::now());
         sheet.set_text(text, now).map_err(SheetError::Invalid)?;
         self.products.save_sheet(&sheet)?;
         Ok(sheet)
@@ -1051,7 +1051,7 @@ impl Bardo {
         kind: ClaimKind,
     ) -> Result<ProductSheet, SheetError> {
         let mut sheet = self.sheet_to_change(id)?;
-        let now = crate::publications::whole_millis(SystemTime::now());
+        let now = crate::publications::whole_millis(bardo_domain::now());
         sheet.add_claim(text, kind, now)?;
         self.products.save_sheet(&sheet)?;
         Ok(sheet)
@@ -1071,7 +1071,7 @@ impl Bardo {
             return Err(SheetError::Busy);
         }
         let mut sheet = self.products.sheet(id)?.ok_or(SheetError::NoSheet)?;
-        let now = crate::publications::whole_millis(SystemTime::now());
+        let now = crate::publications::whole_millis(bardo_domain::now());
         sheet.change_claim(claim, now, |claim| change(claim, now))?;
         self.products.save_sheet(&sheet)?;
         // The videos that copied the claim keep their copies; each Brief
@@ -1224,7 +1224,7 @@ impl Bardo {
             let Some(mut sheet) = sheet else {
                 return Ok(());
             };
-            let now = crate::publications::whole_millis(SystemTime::now());
+            let now = crate::publications::whole_millis(bardo_domain::now());
             if sheet.take_facts(product.brief.facts(), now) > 0 {
                 self.products.save_sheet(&sheet)?;
             }

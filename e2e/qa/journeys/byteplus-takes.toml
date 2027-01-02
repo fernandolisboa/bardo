@@ -169,6 +169,31 @@ until = [
 evidence = [{ check = "S14.68" }]
 
 [[journey.step]]
+do = "Use it in the video"
+click = { name = "Use", role = "button", within = { name = "Take 1", role = "group" } }
+within = 20
+until = [{ shows = { name = "Open the edit", role = "button", within = { name = "Take 1", role = "group" } } }]
+
+[[journey.step]]
+do = "See what stands under a take in use"
+only_the_picture = "the picture tells"
+hover = { name = "Open the edit", role = "button", within = { name = "Take 1", role = "group" } }
+evidence = [{ check = "Q879.34" }]
+
+[[journey.step]]
+do = "Open the edit from it"
+click = { name = "Open the edit", role = "button", within = { name = "Take 1", role = "group" } }
+within = 30
+until = [{ hides = { name = "Take 1", role = "group" } }]
+evidence = [{ check = "Q879.34" }]
+
+[[journey.step]]
+do = "Leave the editor"
+click = { name = "Videos", role = "button" }
+within = 20
+until = [{ shows = { name = "Play final", role = "button", within = { name = "Take 1", role = "group" } } }]
+
+[[journey.step]]
 do = "Open Costs"
 click = { name = "Costs", role = "tabitem" }
 until = [{ chosen = { name = "Costs", role = "tabitem" } }]

@@ -238,6 +238,15 @@ The first ticket was a **spike** that settled this on `windows-latest`. Real inp
 - What a `real-account` check asks of Bardo itself is a journey as well: a post linked by hand, a channel outside the Partner Program, the curve over the cut. What only the network's own page can say stays with a person.
 - `harness = ["start-over"]` takes Bardo's data away, as on a computer it was never on, so that a package or a settings file is brought into an empty Bardo.
 
+**As built (#537).**
+
+- The QA build has a clock of its own, which a journey moves ahead (`["clock", "+3d2h"]`): every place that asks for the time asks `bardo_domain::now`, and the background agent reads the same one. Only a time that SQLite itself writes (`created_at`, `updated_at`) is the computer's, so after the clock moves ahead its age on screen is larger than the journey took. Scheduled and missed posts, a renewal of a token and a month that turns take seconds.
+- A sign-in to a network opens no browser there. A journey answers the page (`["consent", "allow"]`), by the address Bardo would have opened.
+- `bardo-e2e connect` leaves the accounts connected, and `render` leaves files for each network, so that a journey starts where a post is ready.
+- What only the request tells (the post checks read no credits, the thumbnail got the script) is proved by what the recording asks for: a recording that holds the text must be used, and one that holds what should not be sent must not. Where the reviewer has to read the request itself, `bardo-e2e list-requests` lists what was asked and answered, in order.
+- The agent writes in its log when a post is up and when the connections are renewed, which is how a journey tells that it was the agent, and not the window, that did it.
+- What the networks themselves do with a post stays with `real-account` checks.
+
 **As built (#539), the capture journeys.**
 
 - `e2e/qa/recordings` holds what a journey puts in front of the analysis: real people, cut from films NASA publishes. Its README says where each comes from, and `make.py` makes them again with the ElevenLabs answers that fit them.
@@ -565,6 +574,6 @@ In order; each is one pull request unless it says otherwise.
 15. **The pass:** run, review, file bugs, write the verdict table, close the regression issues.
 16. **The manual regression's kit:** `bardo-hardware-kit.zip` and its workflow (`e2e/kit/`), and #226 printed again from `manual.toml` just before the pass.
 17. *(Optional, after the pass)* **Exploratory agent** on the runner.
-18. **Journeys: clips and Highlights** (#1036), **19. styles, products and the brief** (#1037), **20. world, narrators, script and narration** (#1038), **21. settings, Jobs, Costs and the shared places** (#1039), **22. characters, objects, sheets and motion guides in Scenes** (#1048), **23. styles, models and help across a video's stages** (#1049), **24. what is left of Capture** (#1073), **25. 3D scenes** (#1072), **26. what the last fixes added** (#1079).
+18. **Journeys: clips and Highlights** (#1036), **19. styles, products and the brief** (#1037), **20. world, narrators, script and narration** (#1038), **21. settings, Jobs, Costs and the shared places** (#1039), **22. characters, objects, sheets and motion guides in Scenes** (#1048), **23. styles, models and help across a video's stages** (#1049), **24. what is left of Capture** (#1073), **25. 3D scenes** (#1072), **26. what the last fixes added** (#1079), **27. channels** (#1053), **28. run ahead to the post, a batch of highlights and the loose ad** (#1054).
 
-Items 6 and 8 had two thirds of the checks between them, over every screen. Item 6 keeps what its line names; the rest went by place to the journey items above and to items 18 to 24, so that two groups never write journeys for the same screen. The dossier went to item 7, item 8 keeps the scenes. The `ticket` of each check in the catalog is what counts.
+Items 6 and 8 had two thirds of the checks between them, over every screen. Item 6 keeps what its line names; the rest went by place to the journey items above and to items 18 to 24, so that two groups never write journeys for the same screen. The dossier went to item 7, item 8 keeps the scenes. Items 27 and 28 came out of item 10 the same way. The `ticket` of each check in the catalog is what counts.

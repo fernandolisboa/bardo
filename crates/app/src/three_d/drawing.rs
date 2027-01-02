@@ -4,7 +4,7 @@
 
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::time::{Duration, Instant, SystemTime};
+use std::time::{Duration, Instant};
 
 use bardo_domain::{
     DrawFinish, DrawnPlate, Job, JobFailure, JobFailureKind, JobKind, Make, NotDrawnWhy, PlateAsk,
@@ -114,7 +114,7 @@ impl JobHandler for DrawingHandler {
         let project: VideoProjectId = crate::scenes::id(&payload.project)?;
         let plan: ScenePlanId = crate::scenes::id(&payload.plan)?;
         let Ok(_blender) = self.stage.blender.try_lock() else {
-            cx.defer(SystemTime::now() + TURN);
+            cx.defer(bardo_domain::now() + TURN);
             return Ok(());
         };
         let total = payload.scenes.len();
@@ -129,7 +129,7 @@ impl JobHandler for DrawingHandler {
                 total,
             };
             let index = payload.scenes[done];
-            let made = WritingMade::new(cx.id(), SystemTime::now());
+            let made = WritingMade::new(cx.id(), bardo_domain::now());
             match self.draw(project, plan, index, payload.finish(), made, monitor)? {
                 Went::Over => {}
                 Went::Stopped => return Ok(()),

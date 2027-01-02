@@ -1,0 +1,85 @@
+about = "What each paid step of a long video's post says with no key saved, in every look"
+seed = "showcase"
+window = { width = 640, height = 880 }
+prepare = [["render", "all"], ["slow-speech", "{projects}/Archives/Videos/**/narration-1.mp3"], ["write", "UPDATE narration SET duration_ms = 2 * duration_ms WHERE id = (SELECT narration_id FROM timeline WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back'))"], ["write", "UPDATE narration_word SET start_ms = 2 * start_ms, end_ms = 2 * end_ms WHERE narration_id = (SELECT narration_id FROM timeline WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back'))"], ["write", "UPDATE scene SET start_ms = 2 * start_ms, end_ms = 2 * end_ms WHERE plan_id = (SELECT scene_plan_id FROM timeline WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back'))"], ["write", "UPDATE timeline_caption SET start_ns = 2 * start_ns, end_ns = 2 * end_ns WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')"], ["write", "UPDATE timeline_item SET duration_ns = 2 * duration_ns WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back') AND (track = 'narration' OR track = 'video' AND scene IS NOT NULL)"], ["write", "UPDATE timeline_item SET duration_ns = duration_ns + 4000000000 WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back') AND track = 'video' AND position = 3"], ["write", "UPDATE timeline_item SET at_ns = (SELECT coalesce(sum(before.duration_ns), 0) FROM timeline_item before WHERE before.project_id = timeline_item.project_id AND before.track = 'video' AND before.position < timeline_item.position) WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back') AND track = 'video'"], ["write", "UPDATE video_project SET video_format = 'long', spend_cap_kind = 'off' WHERE id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')"], ["write", "DELETE FROM project_key"]]
+cassettes = []
+upkeep = ["find-preview-nasa", "find-preview-commons", "find-preview-commons-clip", "find-preview-pexels", "find-preview-pixabay", "youtube-account-read", "youtube-numbers", "instagram-numbers", "tiktok-numbers", "youtube-video-numbers"]
+
+[[journey]]
+id = "long-nokey"
+about = "Each of the three says why under its button, and what was typed stays"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for The probe that never came back"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open The probe that never came back"
+click = { name = "The probe that never came back", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish", pt = "Publicação", role = "tabitem" }
+until = [{ shows = { starts = "Write chapters", pt = "Escrever capítulos", role = "button" } }]
+
+[[journey.step]]
+do = "Press Write chapters"
+click = { starts = "Write chapters", pt = "Escrever capítulos", role = "button" }
+until = [{ shows = { name = "Open Keys and plans", role = "button" } }]
+
+[[journey.step]]
+do = "See why it did nothing"
+only_the_picture = "hovering changes nothing but the view"
+hover = { name = "Open Keys and plans", role = "button" }
+evidence = [{ check = "Q871.04", look = true }]
+
+[[journey.step]]
+do = "Type a text and do not apply it"
+only_the_picture = "the picture tells"
+fill = { field = { name = "Text", role = "edit" }, text = "THE SIGNAL CAME HOME" }
+
+[[journey.step]]
+do = "Press Write with Claude"
+only_the_picture = "the reason shows under it"
+click = { starts = "Write with Claude", pt = "Escrever com o Claude", role = "button" }
+
+[[journey.step]]
+do = "See why it did nothing"
+only_the_picture = "hovering changes nothing but the view"
+hover = { name = "Open Keys and plans", role = "button", nth = 2 }
+evidence = [{ check = "Q871.04", look = true }]
+
+[[journey.step]]
+do = "Type what to draw and do not apply it"
+only_the_picture = "the picture tells"
+fill = { field = { name = "Background prompt", role = "edit" }, text = "A small probe adrift in deep space" }
+
+[[journey.step]]
+do = "Press Draw a background"
+only_the_picture = "the reason shows under it"
+click = { starts = "Draw a background", pt = "Desenhar um fundo", role = "button" }
+
+[[journey.step]]
+do = "See why it did nothing"
+only_the_picture = "hovering changes nothing but the view"
+hover = { name = "Open Keys and plans", role = "button", nth = 2 }
+evidence = [
+    { check = "Q871.04", expect = [{ query = "SELECT prompt FROM thumbnail WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')", is = "A small probe adrift in deep space" }], look = true },
+]
+
+[[journey.step]]
+do = "See the text typed still there"
+only_the_picture = "hovering changes nothing but the view"
+hover = { starts = "Write with Claude", pt = "Escrever com o Claude", role = "button" }
+evidence = [{ check = "Q871.04", look = true }]

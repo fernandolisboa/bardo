@@ -1,0 +1,160 @@
+about = "Times of posts on both sides of a clock change, in New York and São Paulo, and the month of Costs"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+every_look = false
+prepare = [["save-keys"], ["save-app-credentials"], ["connect", "all"], ["render", "all"]]
+cassettes = []
+upkeep = ["find-preview-nasa", "find-preview-commons", "find-preview-commons-clip", "find-preview-pexels", "find-preview-pixabay", "youtube-account-read", "youtube-numbers", "instagram-numbers", "tiktok-numbers", "youtube-video-numbers"]
+
+[[journey]]
+id = "time-zones"
+about = "Schedules on both sides of a clock change in New York, then looks from São Paulo"
+
+[[journey.step]]
+do = "The computer moves to New York"
+beside = ["timezone", "America/New_York"]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+until = [{ closed = true }]
+
+[[journey.step]]
+do = "Open Bardo again"
+bardo = "open"
+until = [{ shows = { name = "Search or go to…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for The probe that never came back"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open The probe that never came back"
+click = { name = "The probe that never came back", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" }
+until = [{ shows = { starts = "Export (", pt = "Exportar (", role = "button" } }]
+
+[[journey.step]]
+do = "It is 9:10 of March 10, 2028"
+beside = ["clock", "2028-03-10T09:10"]
+
+[[journey.step]]
+do = "Pick X"
+click = { name = "X", role = "listitem" }
+until = [{ chosen = { name = "X", role = "listitem" } }]
+
+[[journey.step]]
+do = "Review the upload to X"
+click = { name = "Review upload", role = "button" }
+until = [{ shows = { starts = "Upload and post", pt = "Enviar e postar", role = "button" } }]
+
+[[journey.step]]
+do = "Pick a time for it"
+click = { name = "Schedule", role = "button" }
+until = [{ shows = { name = "Date", role = "edit" } }]
+
+[[journey.step]]
+do = "Give it the day before the clocks change"
+only_the_picture = "the picture tells"
+fill = { field = { name = "Date", role = "edit" }, text = "03/11/2028" }
+evidence = [{ check = "G12.01" }]
+
+[[journey.step]]
+do = "Give it the day after"
+only_the_picture = "the picture tells"
+fill = { field = { name = "Date", role = "edit" }, text = "03/13/2028" }
+evidence = [{ check = "G12.01" }]
+
+[[journey.step]]
+do = "Schedule it"
+click = { starts = "Schedule in Bardo", pt = "Agendar no Bardo", role = "button" }
+until = [{ shows = { name = "Continue anyway", role = "button" } }]
+
+[[journey.step]]
+do = "Go on over the cap"
+click = { name = "Continue anyway", role = "button" }
+until = [
+    { shows = { name = "Change time", role = "button" } },
+    { query = "SELECT strftime('%Y-%m-%d %H:%M', upload_publish_at / 1000, 'unixepoch') FROM publication WHERE network = 'x'", is = "2028-03-13 14:00" },
+]
+
+[[journey.step]]
+do = "See when it goes"
+only_the_picture = "the picture tells"
+hover = { name = "About: The upload review", role = "button" }
+evidence = [{ check = "G12.01" }]
+
+[[journey.step]]
+do = "The last evening of March comes"
+beside = ["clock", "2028-03-31T19:30"]
+within = 20
+until = [{ shows = { name = "Decide later", role = "button" } }]
+
+[[journey.step]]
+do = "Decide on the missed post later"
+click = { name = "Decide later", role = "button" }
+until = [{ hides = { name = "Decide later", role = "button" } }]
+
+[[journey.step]]
+do = "See Overview"
+click = { name = "Overview", role = "tabitem" }
+until = [{ shows = { name = "Open Ideas", role = "button" } }]
+
+[[journey.step]]
+do = "See March in Costs"
+click = { name = "Costs", role = "tabitem" }
+until = [{ shows = { name = "Rates", role = "tabitem" } }]
+evidence = [{ check = "G12.01" }]
+
+[[journey.step]]
+do = "It is April in UTC"
+beside = ["clock", "2028-03-31T20:30"]
+
+[[journey.step]]
+do = "See Overview"
+click = { name = "Overview", role = "tabitem" }
+until = [{ shows = { name = "Open Ideas", role = "button" } }]
+
+[[journey.step]]
+do = "See April in Costs"
+click = { name = "Costs", role = "tabitem" }
+until = [{ shows = { name = "Rates", role = "tabitem" } }]
+evidence = [{ check = "G12.01" }]
+
+[[journey.step]]
+do = "The computer moves to São Paulo"
+beside = ["timezone", "America/Sao_Paulo"]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+until = [{ closed = true }]
+
+[[journey.step]]
+do = "Open Bardo again"
+bardo = "open"
+until = [{ shows = { name = "Search or go to…", role = "button" } }]
+
+[[journey.step]]
+do = "See the missed time in São Paulo"
+only_the_picture = "the picture tells"
+hover = { name = "Decide later", role = "button" }
+evidence = [{ check = "G12.01" }]
+
+[[journey.step]]
+do = "The computer goes back"
+beside = ["timezone", "UTC"]

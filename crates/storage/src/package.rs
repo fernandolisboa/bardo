@@ -24,7 +24,6 @@ use std::fs::{self, File};
 use std::io::{self, BufReader, BufWriter, Read, Write};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
-use std::time::SystemTime;
 
 use bardo_domain::{
     FolderImport, Network, NetworkAccount, PACKAGE_FORMAT, PACKED_VIDEOS, PROJECT_MANIFEST,
@@ -711,7 +710,7 @@ fn records_manifest(path: &Path) -> Result<PackageManifest, PackageError> {
         format: PACKAGE_FORMAT,
         app_version: String::new(),
         schema: u32::try_from(schema).unwrap_or(0),
-        exported_at: SystemTime::now(),
+        exported_at: bardo_domain::now(),
         project: ProjectId::from(Uuid::parse_str(&id).map_err(|_| PackageError::NotAPackage)?),
         name,
         color: ProjectColor::from_code(&color),
@@ -967,7 +966,7 @@ fn prepare(live: &Database, path: &Path, bringing: &Bringing<'_>) -> Result<Plan
     let name = free_name(bringing.name.trim(), |candidate| {
         projects.contains(&candidate.to_lowercase())
     });
-    let now = to_unix_millis(SystemTime::now());
+    let now = to_unix_millis(bardo_domain::now());
     conn.execute(
         "UPDATE project SET name = ?1, folder = ?2, state = ?4, opened_at = NULL,
                             favorite_position = NULL, created_at = ?3",
@@ -1501,7 +1500,7 @@ impl LocalPackages {
         media.dedup_by(|a, b| a.entry == b.entry);
 
         manifest.app_version = request.app_version.clone();
-        manifest.exported_at = SystemTime::now();
+        manifest.exported_at = bardo_domain::now();
         manifest.schema = u32::try_from(SCHEMA_VERSION).unwrap_or(u32::MAX);
         manifest.contents.media_files = media.len() as u64;
         manifest.contents.media_bytes = media.iter().map(|file| file.bytes).sum();

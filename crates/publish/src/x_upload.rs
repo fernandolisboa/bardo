@@ -260,7 +260,7 @@ impl<T: Transport> XUploader<T> {
             .as_u64()
             .filter(|secs| *secs > 0)
             .map_or(DEFAULT_LIFETIME, Duration::from_secs);
-        let expires_at = (SystemTime::now() + lifetime)
+        let expires_at = (bardo_domain::now() + lifetime)
             .duration_since(SystemTime::UNIX_EPOCH)
             .unwrap_or_default()
             .as_secs();
@@ -348,7 +348,7 @@ impl<T: Transport> VideoUploader for XUploader<T> {
         }
         if size.div_ceil(self.chunk) > MAX_SEGMENTS {
             return Err(UploadError::new(
-                UploadErrorKind::Invalid,
+                UploadErrorKind::Local,
                 "the file has more chunks than X takes",
             ));
         }
@@ -369,7 +369,7 @@ impl<T: Transport> VideoUploader for XUploader<T> {
             }
             if session
                 .as_ref()
-                .is_some_and(|current| !current.is_fresh(SystemTime::now()))
+                .is_some_and(|current| !current.is_fresh(bardo_domain::now()))
             {
                 session = None;
             }

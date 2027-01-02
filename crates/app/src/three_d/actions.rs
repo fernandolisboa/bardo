@@ -1,8 +1,6 @@
 //! What the user does with 3D scenes. Everything is free; only drawing
 //! takes minutes, and nothing here starts one that was not asked for.
 
-use std::time::SystemTime;
-
 use bardo_domain::{
     DrawFinish, ImportedModel, Job, JobId, JobKind, Make, MapError, ModelError, ModelShot,
     NoSuchScene, ReliefMap, RepositoryError, ScenePlan, SeenHow, StoredThreeDScene, SubjectError,
@@ -97,7 +95,7 @@ impl Bardo {
             index,
             make,
             |scene| changed = change(scene, &wanted),
-            SystemTime::now(),
+            bardo_domain::now(),
         )?;
         changed?;
         if moved {
@@ -142,7 +140,7 @@ impl Bardo {
         let saving = locked(&self.three_d.saving);
         let mut plan = self.own_plan(project)?;
         let seen = plan.clone();
-        if plan.leave_three_d(index, SystemTime::now())? {
+        if plan.leave_three_d(index, bardo_domain::now())? {
             self.scene_plans.save_three_d_scene(&plan, index)?;
             drop(saving);
             self.saw_scene(&seen, index)?;

@@ -17,7 +17,7 @@
 //! the cut moves the narration. A new narration leaves them behind.
 
 use std::sync::Arc;
-use std::time::{Duration, SystemTime};
+use std::time::Duration;
 
 use bardo_domain::{
     ApiKey, ChunkLimits, Confidence, CostPurpose, CutCandidate, CutChunk, CutPlace, CutReasons,
@@ -535,7 +535,7 @@ impl JobHandler for CutSuggestionHandler {
                 narration: narration.id,
                 job: cx.id(),
                 model: checkpoint.model,
-                made_at: SystemTime::now(),
+                made_at: bardo_domain::now(),
                 suggestions,
             })
             .map_err(unexpected)
@@ -692,7 +692,7 @@ impl Bardo {
         let payload = CutPayload {
             project: project.to_string(),
             narration: narration.id.to_string(),
-            queued_at: unix_millis(SystemTime::now()),
+            queued_at: unix_millis(bardo_domain::now()),
             points: points.iter().map(Point::of).collect(),
             engine: engine.code().to_owned(),
         };

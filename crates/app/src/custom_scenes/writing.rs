@@ -2,7 +2,7 @@
 //! their scripts): the domain's writing with the models it asks and the place its record is kept.
 
 use std::sync::{Arc, MutexGuard};
-use std::time::{Duration, SystemTime};
+use std::time::Duration;
 
 use bardo_domain::{
     ApiKey, AspectRatio, Attempt, ChangeBase, ChangeNote, ChangeOf, CodeAnswer, CodeAuthor,
@@ -183,7 +183,7 @@ impl JobHandler for WritingHandler {
             CodeKind::Page => None,
             CodeKind::Script => {
                 let Ok(turn) = self.three_d.blender.try_lock() else {
-                    cx.defer(SystemTime::now() + TURN);
+                    cx.defer(bardo_domain::now() + TURN);
                     return Ok(());
                 };
                 Some(turn)
@@ -427,7 +427,7 @@ impl WritingHandler {
             Err(_) if record.gone => return Ok(Written::Stopped),
             Err(error) => return Err(unexpected(error)),
         };
-        let made = WritingMade::new(cx.id(), SystemTime::now());
+        let made = WritingMade::new(cx.id(), bardo_domain::now());
         match end {
             WritingEnd::Right { code, clip } => {
                 let version = maker.accepted(maker.version(&writing, &code), clip)?;
@@ -557,7 +557,7 @@ impl WritingHandler {
             return Ok(Written::Done);
         };
         if !change(&mut held) {
-            kind.leave(&mut plan, at.scene, SystemTime::now())
+            kind.leave(&mut plan, at.scene, bardo_domain::now())
                 .map_err(unexpected)?;
         }
         if let Err(error) = kind.save(&*self.stage.plans, &plan, at.scene) {

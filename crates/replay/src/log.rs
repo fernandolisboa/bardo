@@ -87,7 +87,7 @@ impl Entry {
 }
 
 /// The most characters of a text the log keeps.
-const KEPT: usize = 300;
+const KEPT: usize = 12_000;
 
 fn shown(name: &str, value: &str) -> String {
     if is_secret(name) {

@@ -12,13 +12,16 @@
 //! video run ahead has them too, and leaves depth out of a still whose
 //! depth cannot be made rather than fail.
 
+use std::collections::BTreeSet;
+use std::ffi::OsStr;
 use std::sync::{Arc, Mutex, PoisonError};
-use std::time::{Duration, SystemTime};
+use std::time::Duration;
 
 use bardo_domain::{
     DepthEstimator, JobFailure, JobFailureKind, Progress, ProjectFiles, StillDepth, VideoProjectId,
     VisionModels,
 };
+use bardo_media::ffmpeg::{ClipSource, RenderPlan};
 use bardo_media::{MediaEngine, depth_png};
 use serde::{Deserialize, Serialize};
 
@@ -64,6 +67,49 @@ pub(crate) struct LoadedDepth {
 }
 
 impl DepthMaker {
+    /// Makes the depths `plans` draw with that are not there yet (#480),
+    /// and leaves out those that cannot be made: how many stills then move
+    /// without theirs. `None` when it stops here, to go on later or not.
+    pub(crate) fn ready<'a>(
+        &self,
+        project: VideoProjectId,
+        plans: impl IntoIterator<Item = &'a mut RenderPlan>,
+        cx: &mut JobContext,
+    ) -> Option<usize> {
+        let mut loaded = LoadedDepth::default();
+        let mut left_out = BTreeSet::new();
+        for clip in plans.into_iter().flat_map(|plan| &mut plan.video) {
+            let ClipSource::Still(still) = &clip.source else {
+                continue;
+            };
+            let Some(still) = still.file_name().and_then(OsStr::to_str) else {
+                continue;
+            };
+            if clip.depth.is_none() || self.exists(project, still) {
+                continue;
+            }
+            if !left_out.contains(still) {
+                if cx.should_stop() {
+                    return None;
+                }
+                let Some(_analyzing) = self.local_models.analyze() else {
+                    cx.defer(bardo_domain::now() + CUT_WAIT);
+                    return None;
+                };
+                match self.make(project, still, &mut loaded) {
+                    Ok(()) => continue,
+                    Err(failure) => {
+                        let detail = failure.detail;
+                        tracing::warn!(still, detail, "a still is rendered without its depth");
+                        left_out.insert(still.to_owned());
+                    }
+                }
+            }
+            clip.depth = None;
+        }
+        Some(left_out.len())
+    }
+
     pub(crate) fn exists(&self, project: VideoProjectId, still: &str) -> bool {
         self.files.exists(project, &depth_name(still))
     }
@@ -164,7 +210,7 @@ impl JobHandler for StillDepthHandler {
             if !self.maker.exists(project, still) {
                 // Between stills a cut may take its turn.
                 let Some(_analyzing) = self.maker.local_models.analyze() else {
-                    cx.defer(SystemTime::now() + CUT_WAIT);
+                    cx.defer(bardo_domain::now() + CUT_WAIT);
                     return Ok(());
                 };
                 if let Err(DepthFailure { trouble, detail }) =

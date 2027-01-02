@@ -480,7 +480,7 @@ impl LocalBackups {
         progress: &mut ProgressReport<'_>,
     ) -> Result<BackupInfo, BackupError> {
         // Whole milliseconds, as the manifest keeps it.
-        let created_at = from_unix_millis(to_unix_millis(SystemTime::now()));
+        let created_at = from_unix_millis(to_unix_millis(bardo_domain::now()));
         let folders = if options.media {
             self.folders()?
         } else {
@@ -613,7 +613,7 @@ impl LocalBackups {
                 .map_err(|error| error.into_error())?
                 .sync_all()?;
         }
-        prepare_restored(&incoming.join(DATABASE_ENTRY), SystemTime::now())?;
+        prepare_restored(&incoming.join(DATABASE_ENTRY), bardo_domain::now())?;
         // A folder backed up by another copy of Bardo (a source build, the
         // installed one) is this copy's once restored here.
         if let Some(places) = &self.places {
@@ -1271,7 +1271,7 @@ pub(crate) fn apply_pending_restore_with(
         _ => None,
     };
     let _ = fs::remove_file(paths.ready_marker());
-    let now = from_unix_millis(to_unix_millis(SystemTime::now()));
+    let now = from_unix_millis(to_unix_millis(bardo_domain::now()));
     let outcome = RestoreOutcome {
         backup_created_at: manifest
             .as_ref()
@@ -1571,7 +1571,7 @@ impl BackupStore for MemoryBackups {
             MediaSize::default()
         };
         let info = BackupInfo {
-            created_at: from_unix_millis(to_unix_millis(SystemTime::now())),
+            created_at: from_unix_millis(to_unix_millis(bardo_domain::now())),
             bardo_version: env!("CARGO_PKG_VERSION").to_owned(),
             schema_version: SCHEMA_VERSION as u32,
             media: options.media,

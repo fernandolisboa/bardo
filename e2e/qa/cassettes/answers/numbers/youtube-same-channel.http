@@ -4,9 +4,9 @@ content-type: application/json; charset=utf-8
 {
  "items": [
   {
-   "id": "UCe2eArchives",
+   "id": "UCx9Fixture-Channel-Id01",
    "snippet": {
-    "title": "spacearchives"
+    "title": "Arquivos do Espaço"
    }
   }
  ]

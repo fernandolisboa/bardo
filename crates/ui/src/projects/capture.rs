@@ -337,7 +337,7 @@ impl ProjectsScreen {
                 let _ = this.update(cx, |this, cx| {
                     this.capture.choosing = None;
                     if failed {
-                        this.narration_error = Some(Text::FileDialogFailed);
+                        this.refuse_narration(Text::FileDialogFailed);
                     }
                     cx.notify();
                 });
@@ -366,7 +366,7 @@ impl ProjectsScreen {
                         this.capture.voice = voice;
                         this.capture.confirmed = false;
                     }
-                    Err(error) => this.narration_error = Some(error.message()),
+                    Err(error) => this.refuse_narration(error.message()),
                 }
                 cx.notify();
             });
@@ -382,7 +382,7 @@ impl ProjectsScreen {
         {
             match self.bardo.read(cx).capture_estimate(id, chosen, voice) {
                 Ok(new) => *estimate = new,
-                Err(error) => self.narration_error = Some(error.message()),
+                Err(error) => self.refuse_narration(error.message()),
             }
         }
         cx.notify();
@@ -422,7 +422,7 @@ impl ProjectsScreen {
             Err(CaptureError::OverBudget(estimate)) => {
                 self.capture.ask = Some(NarrationAsk::Budget(pictures, estimate));
             }
-            Err(error) => self.narration_error = Some(error.message()),
+            Err(error) => self.refuse_narration(error.message()),
         }
         self.load(window, cx);
         cx.notify();

@@ -4233,6 +4233,7 @@ quota = "A cota diária de envios do seu projeto do Google no YouTube acabou. El
 upload_limit = "O canal atingiu o limite de envios do YouTube por enquanto. Tente de novo mais tarde."
 reconnect = "A rede recusou o login. Reconecte a conta e tente de novo."
 rejected = "O {network} rejeitou o vídeo ({reason}). Corrija e envie de novo."
+refused = "O {network} recusou este envio: “{reason}”. Mude o que ele pede e envie de novo."
 processing = "O {network} não conseguiu processar o vídeo ({reason}). Renderize e envie de novo."
 removed = "O vídeo não está mais no {network}."
 account_changed = "A conta foi reconectada a outra conta do {network}, diferente da revisada. Revise o envio de novo."

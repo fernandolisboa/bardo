@@ -3,7 +3,6 @@
 //! or has Blender show how a 3D model looks.
 
 use std::collections::HashMap;
-use std::time::SystemTime;
 
 use bardo_domain::{
     BankError, Ground, GroundArea, JobFailure, JobFailureKind, ModelLook, Progress, ScenePlanId,
@@ -161,7 +160,7 @@ impl SetupHandler {
     ) -> Result<(), JobFailure> {
         let stage = &self.stage;
         let Ok(_blender) = stage.blender.try_lock() else {
-            cx.defer(SystemTime::now() + TURN);
+            cx.defer(bardo_domain::now() + TURN);
             return Ok(());
         };
         let Some(video) = stage.look(project).map_err(unexpected)? else {

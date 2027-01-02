@@ -1,0 +1,195 @@
+about = "The check that follows each new set of post texts, and what does not start it"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+every_look = false
+prepare = [["save-keys"], ["save-app-credentials"], ["connect", "all"], ["render", "all"], ["write", "DELETE FROM project_key"], ["slow-speech", "{projects}/Archives/Videos/**/narration-1.mp3"], ["write", "UPDATE narration SET duration_ms = 2 * duration_ms WHERE id = (SELECT narration_id FROM timeline WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back'))"], ["write", "UPDATE narration_word SET start_ms = 2 * start_ms, end_ms = 2 * end_ms WHERE narration_id = (SELECT narration_id FROM timeline WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back'))"], ["write", "UPDATE scene SET start_ms = 2 * start_ms, end_ms = 2 * end_ms WHERE plan_id = (SELECT scene_plan_id FROM timeline WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back'))"], ["write", "UPDATE timeline_caption SET start_ns = 2 * start_ns, end_ns = 2 * end_ns WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')"], ["write", "UPDATE timeline_item SET duration_ns = 2 * duration_ns WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back') AND (track = 'narration' OR track = 'video' AND scene IS NOT NULL)"], ["write", "UPDATE timeline_item SET duration_ns = duration_ns + 4000000000 WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back') AND track = 'video' AND position = 3"], ["write", "UPDATE timeline_item SET at_ns = (SELECT coalesce(sum(before.duration_ns), 0) FROM timeline_item before WHERE before.project_id = timeline_item.project_id AND before.track = 'video' AND before.position < timeline_item.position) WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back') AND track = 'video'"], ["write", "UPDATE video_project SET video_format = 'long', spend_cap_kind = 'off' WHERE id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')"], ["write", "DELETE FROM content_review WHERE kind = 'post_texts' AND video_project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')"], ["write", "UPDATE channel SET reviews = 'post_texts' WHERE id = (SELECT channel_id FROM video_project WHERE id = (SELECT id FROM video_project WHERE title = 'The probe that never came back'))"]]
+cassettes = ["claude-post-texts:1", "claude-post-texts-dear:1", "claude-post-notes:1", "claude-chapters:1", "claude-thumbnail-text:1", "jev-title"]
+upkeep = ["find-preview-nasa", "find-preview-commons", "find-preview-commons-clip", "find-preview-pexels", "find-preview-pixabay", "youtube-account-read", "youtube-numbers", "instagram-numbers", "tiktok-numbers", "youtube-video-numbers"]
+
+[[journey]]
+id = "post-follows-on"
+about = "With the switch on, the texts are written and then checked, for one price"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for The probe that never came back"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open The probe that never came back"
+click = { name = "The probe that never came back", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish", pt = "Publicação", role = "tabitem" }
+until = [
+    { shows = { starts = "Write all again · about ", pt = "Escrever todos de novo · cerca de ", role = "button" } },
+]
+
+[[journey.step]]
+do = "See the price of both"
+only_the_picture = "hovering changes nothing but the view"
+hover = { starts = "Write all again · about ", pt = "Escrever todos de novo · cerca de ", role = "button" }
+evidence = [{ check = "Q796.06" }]
+
+[[journey.step]]
+do = "Write them all"
+click = { starts = "Write all again · about ", pt = "Escrever todos de novo · cerca de ", role = "button" }
+within = 30
+until = [
+    { query = "SELECT count(*) FROM job WHERE kind = 'content_review' AND state = 'done'", is = "1" },
+    { shows = { starts = "Check again · about ", pt = "Verificar de novo · cerca de ", role = "button" } },
+]
+evidence = [{ check = "Q796.06" }]
+
+[[journey.step]]
+do = "See the notes"
+only_the_picture = "hovering changes nothing but the view"
+hover = { starts = "Check again · about ", pt = "Verificar de novo · cerca de ", role = "button" }
+evidence = [{ check = "Q796.06" }]
+
+[[journey.step]]
+do = "Write the chapters"
+click = { starts = "Write chapters · about ", pt = "Escrever capítulos · cerca de ", role = "button" }
+within = 20
+until = [
+    { shows = { starts = "Write the chapters again · about ", pt = "Escrever os capítulos de novo · cerca de ", role = "button" } },
+]
+
+[[journey.step]]
+do = "Write the thumbnail's text"
+click = { starts = "Write with Claude · about ", pt = "Escrever com o Claude · cerca de ", role = "button" }
+within = 20
+until = [
+    { shows = { starts = "Write the thumbnail again · about ", pt = "Escrever a miniatura de novo · cerca de ", role = "button" } },
+]
+
+[[journey.step]]
+do = "Change the title"
+fill = { field = { name = "Title", role = "edit" }, text = "A probe nobody waited for" }
+until = [{ shows = { name = "Revert", role = "button" } }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save", role = "button" }
+until = [{ hides = { name = "Revert", role = "button" } }]
+
+[[journey.step]]
+do = "See that nothing else was checked"
+only_the_picture = "hovering changes nothing but the view"
+hover = { starts = "Check again · about ", pt = "Verificar de novo · cerca de ", role = "button" }
+evidence = [
+    { check = "Q796.06", expect = [{ query = "SELECT count(*) FROM job WHERE kind = 'content_review'", is = "1" }] },
+]
+
+[[journey]]
+id = "follows-off"
+about = "With the switch off, the texts are written as before"
+
+[[journey.step]]
+do = "The channel no longer asks for it"
+harness = ["write", "UPDATE channel SET reviews = '' WHERE id = (SELECT channel_id FROM video_project WHERE id = (SELECT id FROM video_project WHERE title = 'The probe that never came back'))"]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for The probe that never came back"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open The probe that never came back"
+click = { name = "The probe that never came back", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish", pt = "Publicação", role = "tabitem" }
+until = [
+    { shows = { starts = "Write all again · about ", pt = "Escrever todos de novo · cerca de ", role = "button" } },
+]
+
+[[journey.step]]
+do = "See the price of the texts alone"
+only_the_picture = "hovering changes nothing but the view"
+hover = { starts = "Write all again · about ", pt = "Escrever todos de novo · cerca de ", role = "button" }
+evidence = [{ check = "Q796.06" }]
+
+[[journey]]
+id = "follows-held"
+about = "The month's budget is reached by the writing itself, so the check does not start"
+
+[[journey.step]]
+do = "The channel asks for it again"
+harness = ["write", "UPDATE channel SET reviews = 'post_texts' WHERE id = (SELECT channel_id FROM video_project WHERE id = (SELECT id FROM video_project WHERE title = 'The probe that never came back'))"]
+
+[[journey.step]]
+do = "The month has US$ 0.30 left for Claude"
+harness = ["write", "INSERT INTO budget (profile_id, provider, monthly_micros) SELECT id, 'claude', 300000 + (SELECT coalesce(sum(amount_micros), 0) FROM cost_record WHERE provider = 'claude' AND key_project_id IS NULL) FROM user_profile WHERE 1 ON CONFLICT (profile_id, provider) DO UPDATE SET monthly_micros = excluded.monthly_micros"]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for The probe that never came back"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open The probe that never came back"
+click = { name = "The probe that never came back", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish", pt = "Publicação", role = "tabitem" }
+until = [
+    { shows = { starts = "Write all again · about ", pt = "Escrever todos de novo · cerca de ", role = "button" } },
+]
+
+[[journey.step]]
+do = "Ask for them all"
+click = { starts = "Write all again · about ", pt = "Escrever todos de novo · cerca de ", role = "button" }
+until = [{ shows = { name = "Go back", role = "button" } }]
+
+[[journey.step]]
+do = "Write over the edits"
+click = { starts = "Write all again · about ", pt = "Escrever todos de novo · cerca de ", role = "button" }
+within = 20
+until = [{ asked = "claude-post-texts-dear" }, { hides = { name = "Go back", role = "button" } }]
+
+[[journey.step]]
+do = "See why no check followed"
+within = 20
+until = [{ query = "SELECT count(*) FROM content_review_due WHERE held IS NOT NULL", is = "1" }]
+
+[[journey.step]]
+do = "See what it says"
+only_the_picture = "hovering changes nothing but the view"
+hover = { starts = "Check again · about ", pt = "Verificar de novo · cerca de ", role = "button" }
+evidence = [
+    { check = "Q796.06", expect = [{ query = "SELECT count(*) FROM job WHERE kind = 'content_review'", is = "1" }] },
+]

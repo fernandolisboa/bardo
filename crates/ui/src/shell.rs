@@ -338,12 +338,7 @@ impl Shell {
             // A job that moved may have spent something.
             cx.observe(&jobs, |this, _, cx| {
                 if this.bardo.read(cx).jobs_revision() != this.spend_revision {
-                    this.refresh_spend(cx);
-                    // Overview on screen follows a job that started or
-                    // ended: its video's next step and the month's spend.
-                    if this.screen == Destination::Overview {
-                        this.overview.update(cx, |overview, cx| overview.reload(cx));
-                    }
+                    this.follow_jobs(cx);
                 }
                 // A job that moved may have missed its post's time.
                 this.missed.update(cx, |missed, cx| missed.jobs_moved(cx));
@@ -443,7 +438,7 @@ impl Shell {
             }),
             // Budgets change on the costs screen.
             cx.observe(&costs, |this, _, cx| {
-                this.refresh_spend(cx);
+                this.follow_jobs(cx);
                 cx.notify();
             }),
             // Themes are suggested, approved and discarded on Themes, and
@@ -777,6 +772,17 @@ impl Shell {
             .update(cx, |jobs, cx| jobs.project_switched(window, cx));
         self.refresh_spend(cx);
         cx.notify();
+    }
+
+    /// Reads the spend again. Overview on screen follows a job that started
+    /// or ended, whoever sees it first (Jobs or Costs): its video's next step
+    /// and the month's spend.
+    fn follow_jobs(&mut self, cx: &mut Context<Self>) {
+        let moved = self.bardo.read(cx).jobs_revision() != self.spend_revision;
+        self.refresh_spend(cx);
+        if moved && self.screen == Destination::Overview {
+            self.overview.update(cx, |overview, cx| overview.reload(cx));
+        }
     }
 
     fn refresh_spend(&mut self, cx: &mut Context<Self>) {
@@ -2960,6 +2966,20 @@ impl Shell {
     #[cfg(test)]
     pub(crate) fn appearance_open(&self, cx: &App) -> bool {
         self.appearance.read(cx).is_open()
+    }
+
+    /// A job moved, and Costs says so before Jobs does.
+    #[cfg(test)]
+    pub(crate) fn costs_follows_a_job_for_tests(&mut self, cx: &mut Context<Self>) {
+        self.spend_revision = self.bardo.read(cx).jobs_revision().wrapping_add(1);
+        self.overview
+            .update(cx, |overview, _| overview.forget_for_tests());
+        self.costs.update(cx, |_, cx| cx.notify());
+    }
+
+    #[cfg(test)]
+    pub(crate) fn overview_has_content_for_tests(&self, cx: &App) -> bool {
+        self.overview.read(cx).has_content()
     }
 
     #[cfg(test)]

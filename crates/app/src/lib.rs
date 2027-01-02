@@ -126,6 +126,7 @@ mod projects;
 mod provider_keys;
 mod proxies;
 mod publications;
+mod qa;
 mod readings;
 mod recordings;
 mod removal;
@@ -239,6 +240,7 @@ pub use backup::{
     backup_file_name, backup_folder, beside_another_window,
 };
 pub use bardo_domain;
+pub use bardo_domain::now;
 pub use bardo_media::blender::Device as DrawingDevice;
 /// How each caption style looks, for the editor's style swatches.
 pub use bardo_media::ffmpeg::{CaptionLook, VideoFrame, caption_look, highlight_colour};
@@ -436,7 +438,8 @@ pub use personas::{
 pub use pictures::{PictureCatalog, PictureModelError, PictureOption};
 pub use place_catalog::{CatalogPlace, PlaceAnchor, PlaceBlock, PlaceNeed, PlaceState};
 pub use placements::{
-    AD_FILE, PlacementClip, PlacementError, PlacementReview, PlacementShape, placement_job_shapes,
+    AD_FILE, PlacementClip, PlacementError, PlacementReview, PlacementShape,
+    placement_job_left_out, placement_job_shapes,
 };
 pub use plans::{
     CHATGPT_PLAN_ROUTE_ON, OpenAiRouteError, OpenAiRouteView, PlanCheck, PlanCheckResult,
@@ -471,6 +474,7 @@ pub use publications::{
     ChannelMetricsView, ChannelPost, MetricsError, MetricsStatus, OwnerAccess, PostOrder,
     PublicationError, PublishedPost,
 };
+pub use qa::{start_qa, takes_consent};
 pub use readings::{
     ReadingError, ReadingPlan, ReadingStatus, SourceReadingState, SourceTranscript, Untold,
     reading_failure, sound_name,
@@ -1603,7 +1607,7 @@ impl Bardo {
         // When this session opened: a due time before it passed while Bardo
         // was closed. The other process (the app or the agent) still up
         // counts as open since it started.
-        let now = SystemTime::now();
+        let now = bardo_domain::now();
         let others = jobs.runners(now.checked_sub(RUNNER_ALIVE).unwrap_or(now))?;
         let opened_at = running_since(now, &others);
         let mut catalog = Catalog::load(profile.ui_language);
@@ -2171,6 +2175,7 @@ impl Bardo {
             costs: cost_book.clone(),
         };
         let placement_handler = crate::placements::PlacementHandler {
+            depths: depth_maker.clone(),
             scenes: scene_handler.clone(),
             ad_exports: Arc::clone(&ad_exports),
             export_files: Arc::clone(&export_files),
@@ -2567,7 +2572,7 @@ impl Bardo {
             bardo.prune_installers();
             bardo.prune_models();
             if bardo.role == RunnerRole::App {
-                crate::style_learning::remove_left_copies(std::time::SystemTime::now());
+                crate::style_learning::remove_left_copies(bardo_domain::now());
                 bardo.queue_staging_cleanup();
                 bardo.world_book.sweep_shown();
             }
@@ -2932,7 +2937,7 @@ impl Bardo {
     /// How long ago `at` was, e.g. `3 h ago`, or its day when that is over
     /// a week. Where it is drawn, [`Bardo::exact_time`] is its tooltip.
     pub fn time_ago(&self, at: SystemTime) -> String {
-        self.catalog.age(at, SystemTime::now(), &self.zone)
+        self.catalog.age(at, bardo_domain::now(), &self.zone)
     }
 
     /// When `at` was, on this computer's clock: `Sun, October 4, 2026,

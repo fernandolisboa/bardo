@@ -45,6 +45,8 @@ pub struct Run {
     pub seed: Seed,
     pub prepare: Vec<Vec<String>>,
     pub cassettes: Vec<String>,
+    /// Those of `cassettes` nobody has to ask for.
+    pub upkeep: Vec<String>,
     pub leave_offers: bool,
     pub environment: BTreeMap<String, String>,
     /// The button that puts the tour's offer away, in the run's language.
@@ -61,10 +63,6 @@ pub struct Run {
     /// Played in every round, whatever the ones before showed.
     #[serde(skip)]
     pub always: bool,
-    /// The seconds it took in an earlier round, or a look like it did
-    /// ([`super::rounds::times`]).
-    #[serde(skip)]
-    pub took: Option<u32>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -318,6 +316,7 @@ fn run(file: &File, mut look: Look, names: &Names, kept: Kept) -> anyhow::Result
     }
     let steps: usize = journeys.iter().map(|journey| journey.step.len()).sum();
     let mut cassettes = file.cassettes.clone();
+    cassettes.extend(file.upkeep.clone());
     // An installed Bardo asks for a newer one when it opens.
     if !cassettes.iter().any(|id| id.starts_with("bardo-release")) {
         cassettes.push("bardo-release-none".to_owned());
@@ -335,6 +334,7 @@ fn run(file: &File, mut look: Look, names: &Names, kept: Kept) -> anyhow::Result
         seed: file.seed,
         prepare: file.prepare.clone(),
         cassettes,
+        upkeep: file.upkeep.clone(),
         leave_offers: file.leave_offers,
         environment: file.environment.clone(),
         not_now,
@@ -348,19 +348,13 @@ fn run(file: &File, mut look: Look, names: &Names, kept: Kept) -> anyhow::Result
         journeys,
         inputs: None,
         always: file.always || file.plants.is_some(),
-        took: None,
     })
 }
 
-/// How long a run is likely to take: what it took before, when a round was
-/// there to tell. A few take twenty times what their steps say, and four of
-/// those in one job do not end within its hour. Otherwise as the first rounds of 900 runs on
+/// How long a run is likely to take, as the first rounds of 900 runs on
 /// Windows had it: 1.4 s a step, 5 s a journey and 25 s to set it up. A file
 /// that asks for more `minutes` names the most; most took a tenth of that.
 fn seconds(run: &Run) -> u32 {
-    if let Some(took) = run.took {
-        return took;
-    }
     let steps: usize = run.journeys.iter().map(|journey| journey.step.len()).sum();
     let likely = 25 + 5 * run.journeys.len() + steps * 7 / 5;
     (likely as u32).max(run.minutes * 60 / 8)

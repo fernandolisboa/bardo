@@ -68,8 +68,12 @@ const USAGE: &str = "usage: bardo-e2e <state | save-keys [app | but <provider>..
                      | seed-library | start-over | seed-release <version> [sql]... | set <sql> \
                      | machine <forget-key | keys | rows | look-in | search | edge-debugging | recycle-bin | recycled | bin-list | bin-restore | sign-in | claude-launcher | drive | move | remove | copy | write> ... \
                      | review <deal <run> <out> | again <out> | tally <out> | score <out>> \
+                     | clock <+3d2h|time> | consent <allow|deny> \
+                     | timezone <zone> | hold-port <port> | free-port <port> | delete-files <pattern> \
+                     | rename-files <pattern> <suffix> | copy-file <pattern> <to> | grow-files <pattern> <megabytes> | hold-files <pattern> \
+                     | slow-start <pattern> | slow-speech <pattern> \
                      | look <theme> <style> <language> <size> | put <state>... | set-aside \
-                     | query <sql> | change <sql> | remove-keys <provider>... | held | source-file <name> \
+                     | query <sql> | change <sql> | write <sql> | remove-keys <provider>... | held | source-file <name> \
                      | add-source <name> <channel> <link> <author>>";
 
 /// The channel and account names `seed-channel` makes, which a diagnostic
@@ -79,6 +83,7 @@ const ACCOUNT_HANDLE: &str = "bardo_e2e_handle";
 
 fn main() -> anyhow::Result<()> {
     bardo_storage::use_data_home(bardo_app::this_data_home());
+    bardo_app::start_qa();
     let args: Vec<String> = std::env::args().skip(1).collect();
     let Some(command) = args.first() else {
         bail!("{USAGE}");
@@ -119,9 +124,18 @@ fn main() -> anyhow::Result<()> {
     if command == "review" {
         return review::run(&args[1..]);
     }
-    // Reads the database beside an open Bardo.
+    // What happens around an open Bardo in a journey.
+    if let Some(out) = beside::run(&args) {
+        println!("{}", serde_json::to_string_pretty(&out?)?);
+        return Ok(());
+    }
+    // Reads or writes the database beside an open Bardo.
     let read = match (command.as_str(), &args[1..]) {
         ("query", [sql]) => Some(look_at::query(
+            &bardo_storage::default_database_path()?,
+            sql,
+        )?),
+        ("change" | "write", [sql]) => Some(look_at::write(
             &bardo_storage::default_database_path()?,
             sql,
         )?),
@@ -186,13 +200,6 @@ fn main() -> anyhow::Result<()> {
         println!("{}", serde_json::to_string_pretty(&out)?);
         return Ok(());
     }
-    // The rows an older Bardo or a day long past would have left: no Bardo
-    // opens, which would put them right.
-    if let ("change", [sql]) = (command.as_str(), &args[1..]) {
-        let out = beside::change(&bardo_storage::default_database_path()?, sql)?;
-        println!("{}", serde_json::to_string_pretty(&out)?);
-        return Ok(());
-    }
     let mut bardo = start()?;
     let out = match (command.as_str(), &args[1..]) {
         ("state", []) => state(&bardo)?,
@@ -202,13 +209,10 @@ fn main() -> anyhow::Result<()> {
             save_keys(&mut bardo, true, left_out)?
         }
         ("save-app-credentials", []) => save_app_credentials(&mut bardo)?,
-        ("connect", [all]) if all == "all" => connected::connect(&mut bardo, all)?,
-        ("remove-keys", providers) if !providers.is_empty() => {
-            beside::remove_keys(&mut bardo, providers)?
-        }
         ("connect", networks) if !networks.is_empty() => {
-            beside::connect(&bardo, &bardo_storage::default_database_path()?, networks)?
+            connected::connect(&mut bardo, &networks.join(","))?
         }
+        ("remove-keys", providers) if !providers.is_empty() => remove_keys(&mut bardo, providers)?,
         ("seed-channel", []) => seed_channel(&bardo)?,
         ("export-settings", [file, password]) => export_settings(&bardo, file, password)?,
         ("import-settings", [file, password]) => import_settings(&mut bardo, file, password)?,
@@ -470,6 +474,17 @@ fn fixture_credentials(network: Network, profile: &str) -> (String, String) {
         _ => format!("e2e-client-{tail}"),
     };
     (id, format!("e2e-secret-{}-{tail}", network.code()))
+}
+
+/// Takes away the keys `save-keys` saved for `providers`.
+fn remove_keys(bardo: &mut Bardo, providers: &[String]) -> anyhow::Result<Value> {
+    for code in providers {
+        let provider: Provider = code.parse()?;
+        bardo
+            .remove_provider_key(provider)
+            .map_err(|error| anyhow!("removing the {code} key: {error:?}"))?;
+    }
+    Ok(json!({ "removed": providers }))
 }
 
 /// Saves app credentials for every network Bardo signs in to. Prints them.

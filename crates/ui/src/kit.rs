@@ -139,8 +139,8 @@ pub use reach::{
     ring_shows, show_answer, show_question, stepped,
 };
 pub use refusal::{
-    action_to, field_refusal, note_said, said, said_as, said_key, said_to, tip_words, way_action,
-    way_out, ways_out, ways_to, words,
+    action_to, field_answer, field_refusal, note_said, said, said_as, said_key, said_to, tip_words,
+    way_action, way_out, ways_out, ways_to, words,
 };
 pub use sections::{
     inspector_heading, inspector_section, notice_line, state, state_in_column, unseen_eye,

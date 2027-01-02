@@ -5023,6 +5023,8 @@ pub enum Text {
     UploadFailureUploadLimit,
     UploadFailureReconnect,
     UploadFailureRejected,
+    /// Placeholders: `{network}`, `{reason}` in the network's words.
+    UploadFailureRefused,
     UploadFailureProcessing,
     UploadFailureRemoved,
     UploadFailureAccountChanged,
@@ -14357,6 +14359,7 @@ impl Text {
             Text::UploadFailureUploadLimit => "upload.failure.upload_limit",
             Text::UploadFailureReconnect => "upload.failure.reconnect",
             Text::UploadFailureRejected => "upload.failure.rejected",
+            Text::UploadFailureRefused => "upload.failure.refused",
             Text::UploadFailureProcessing => "upload.failure.processing",
             Text::UploadFailureRemoved => "upload.failure.removed",
             Text::UploadFailureAccountChanged => "upload.failure.account_changed",
@@ -23335,6 +23338,7 @@ pub(crate) mod tests {
         texts.push(Text::UploadFailureUploadLimit);
         texts.push(Text::UploadFailureReconnect);
         texts.push(Text::UploadFailureRejected);
+        texts.push(Text::UploadFailureRefused);
         texts.push(Text::UploadFailureProcessing);
         texts.push(Text::UploadFailureRemoved);
         texts.push(Text::UploadFailureAccountChanged);

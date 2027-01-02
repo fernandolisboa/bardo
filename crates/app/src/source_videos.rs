@@ -12,7 +12,7 @@
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
-use std::time::{Duration, SystemTime};
+use std::time::Duration;
 
 use bardo_domain::{
     ChannelId, CreditField, CreditFound, CreditLookup, CreditOrigin, FINDING_WINDOW,
@@ -607,7 +607,7 @@ impl Bardo {
             .or_else(|| Some(SourceFile::awaited(&form.awaited_video()?)))
             .ok_or(SourceVideoError::NoFile)?;
         let range = form.range(&file)?;
-        let now = SystemTime::now();
+        let now = bardo_domain::now();
         let mut source = match form.id {
             Some(id) => self.own_source(id)?,
             None => SourceVideo {
@@ -689,7 +689,7 @@ impl Bardo {
         if source.credit == before {
             return Ok(false);
         }
-        source.updated_at = SystemTime::now();
+        source.updated_at = bardo_domain::now();
         self.source_videos.save_source_video(&source)?;
         Ok(true)
     }
@@ -720,7 +720,7 @@ impl Bardo {
         } else {
             return Err(SourceVideoError::AnotherFile);
         };
-        source.updated_at = SystemTime::now();
+        source.updated_at = bardo_domain::now();
         self.source_videos.save_source_video(&source)?;
         if source.file.fingerprint != before {
             self.stop_reading(id, &before);

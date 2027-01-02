@@ -1,5 +1,6 @@
 use std::sync::Mutex;
 use std::time::Duration;
+use std::time::SystemTime;
 
 use bardo_domain::{
     AspectRatio, CostRepository, JobState, MediaAssetRepository, Meter, VideoProject, bridge_prompt,

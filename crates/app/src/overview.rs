@@ -495,7 +495,7 @@ impl Bardo {
     /// video touched last. Best effort: a video that cannot be noted
     /// keeps its place.
     pub fn video_opened(&self, video: VideoProjectId) {
-        let now = crate::publications::whole_millis(SystemTime::now());
+        let now = crate::publications::whole_millis(bardo_domain::now());
         if let Err(error) = self.themes.project_opened(video, now) {
             tracing::warn!("a video's opening was not noted: {error}");
         }

@@ -240,7 +240,7 @@ impl<T: Transport> HttpKeyChecker<T> {
 impl<T: Transport> KeyChecker for HttpKeyChecker<T> {
     fn check(&self, provider: Provider, key: &ApiKey) -> KeyCheck {
         if provider == Provider::BytePlus {
-            return crate::byteplus::check_key(&self.transport, key, std::time::SystemTime::now());
+            return crate::byteplus::check_key(&self.transport, key, bardo_domain::now());
         }
         let Some(request) = check_request(provider, key) else {
             return KeyCheck::new(

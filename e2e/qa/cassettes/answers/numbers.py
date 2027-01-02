@@ -121,7 +121,7 @@ cassette("youtube-own-channel", "YouTube tells whose channel an account is", NET
 
 cassette("youtube-same-channel", "YouTube answers a check of the account: the channel that signed in", NETWORK, step(
     "GET", "www.googleapis.com", "/youtube/v3/channels",
-    answer("youtube-same-channel", {"items": [{"id": "UCe2eArchives", "snippet": {"title": "spacearchives"}}]}), query='{ mine = "true" }'))
+    answer("youtube-same-channel", {"items": [{"id": "UCx9Fixture-Channel-Id01", "snippet": {"title": "Arquivos do Espaço"}}]}), query='{ mine = "true" }'))
 
 cassette("youtube-money-refused", "YouTube Analytics refuses the money metrics: a channel outside the Partner Program", NETWORK, step(
     "GET", "youtubeanalytics.googleapis.com", "/v2/reports", f"{PUBLISH}/youtube-analytics/money-forbidden.http", query='{ metrics = { contains = "estimatedRevenue" } }'))

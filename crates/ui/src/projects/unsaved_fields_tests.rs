@@ -7,8 +7,8 @@ use std::time::SystemTime;
 
 use bardo_app::bardo_domain::{
     BriefWord, CameraField, CaptureRepository as _, CardLine, ControlVideo, Network, PlacementText,
-    PostText, ProductPictures, Said, SceneKind, ScenePlanRepository as _, SceneText, TakePrompt,
-    ThumbnailText, TypedText, VideoProjectId, control_fingerprint, needed_analyses,
+    PostPart, PostText, ProductPictures, Said, SceneKind, ScenePlanRepository as _, SceneText,
+    TakePrompt, ThumbnailText, TypedText, VideoProjectId, control_fingerprint, needed_analyses,
 };
 use bardo_app::{Destination, GuidePlace, ShowcasePlace, Stage};
 use bardo_storage::Database;
@@ -661,6 +661,31 @@ fn the_thumbnails_and_a_chapters_stay_with_their_video(cx: &mut TestAppContext) 
         "save-chapter-title-1",
         "cancel-chapter-title-1",
     ));
+    // Enter saves it, as its button does.
+    let chapter = e.chapters()[1];
+    e.screen.update_in(e.cx, |screen, window, cx| {
+        screen.edit_noted(PostPart::Chapters, Some(1), window, cx)
+    });
+    e.put(chapter, TYPED);
+    e.cx.simulate_keystrokes("enter");
+    e.cx.run_until_parked();
+    assert!(!e.shows("save-chapter-title-1"));
+    let chapter = e.chapters()[1];
+    e.edit(chapter);
+    assert!(e.holds(chapter).unwrap().starts_with(TYPED.trim_end()));
+    // A note's *Edit* brings the field it is about into view.
+    for part in [PostPart::Chapters, PostPart::Thumbnail] {
+        e.screen.update_in(e.cx, |screen, window, cx| {
+            screen.publish_scroll.scroll_to_bottom();
+            screen.edit_noted(part, Some(1), window, cx);
+        });
+        e.cx.run_until_parked();
+        let at = e.cx.debug_bounds("edited-field").expect("the field");
+        let view = e
+            .screen
+            .read_with(e.cx, |screen, _| screen.publish_scroll.bounds());
+        assert!(view.contains(&at.center()), "{part:?}: {at:?} in {view:?}");
+    }
 }
 
 #[gpui_kit::test]

@@ -478,6 +478,16 @@ fn what_may_be_on_the_network_is_never_sent_again_by_a_batch() {
             fake.will(Attempt::FailAfter(1, UploadErrorKind::Refused));
         });
         assert!(!offered, "{network:?} may have the file");
+        // A refused read or piece says nothing of what arrived before it.
+        let (_, offered) = stopped(network, true, |fake| {
+            let refused = Err(UploadErrorKind::Invalid);
+            fake.states.lock().unwrap().push_back(refused);
+        });
+        assert!(!offered, "{network:?} has the file all the same");
+        let (_, offered) = stopped(network, true, |fake| {
+            fake.will(Attempt::FailAfter(1, UploadErrorKind::Invalid));
+        });
+        assert!(!offered, "{network:?} has a part of it");
     }
     // The post was asked for, and no answer came.
     for network in [Network::InstagramReels, Network::X] {

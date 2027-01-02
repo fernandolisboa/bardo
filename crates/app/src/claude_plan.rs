@@ -417,14 +417,14 @@ impl Bardo {
     pub fn claude_plan_limit(&self) -> Option<bardo_domain::PlanLimit> {
         self.claude_code
             .plan_limit()
-            .filter(|limit| limit.still_holds(std::time::SystemTime::now()))
+            .filter(|limit| limit.still_holds(bardo_domain::now()))
     }
 
     /// A plan limit's reset time as the screens say it: the time of day
     /// when it is today on this computer, else the day and the time.
     pub fn claude_limit_resets(&self, at: std::time::SystemTime) -> String {
         let then = bardo_domain::local_time(at, &self.zone);
-        let now = bardo_domain::local_time(std::time::SystemTime::now(), &self.zone);
+        let now = bardo_domain::local_time(bardo_domain::now(), &self.zone);
         if (then.year, then.month, then.day) == (now.year, now.month, now.day) {
             self.catalog.time(&then)
         } else {

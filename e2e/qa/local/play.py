@@ -307,7 +307,7 @@ class Player:
         program = max((self.program / name).stat().st_mtime for name in ("bardo", "bardo-e2e"))
         empty(self.home)
         seed = kept / f"{self.options.home.name}-{key}.tar"
-        if not seed.exists() or seed.stat().st_mtime < max(program, states):
+        if not seed.exists() or (not self.options.keep_seeds and seed.stat().st_mtime < max(program, states)):
             kept.mkdir(parents=True, exist_ok=True)
             # Paths in the database are whole, so a seed is made where it is used.
             place, home = self.options.home, self.home
@@ -343,7 +343,7 @@ class Player:
                         BARDO_QA_RUN="1", BARDO_QA_CASSETTES=str(self.cassettes), BARDO_QA_SECRETS=str(home / "secrets.json"))
 
     def fill(self, text):
-        places = {"{exports}": self.home / "Videos/Bardo", "{data}": self.home / "data/Bardo Dev", "{local}": self.home / "data/Bardo Dev", "{projects}": self.home / "Documents/Bardo Dev", "{documents}": self.home / "Documents",
+        places = {"{exports}": self.home / "Videos/Bardo", "{data}": self.home / "data/Bardo Dev", "{local}": self.home / "data/Bardo Dev", "{logs}": self.home / "data/Bardo Dev/logs", "{projects}": self.home / "Documents/Bardo Dev", "{documents}": self.home / "Documents",
                   "{work}": self.home / "work", "{repository}": REPOSITORY}
         for name, place in places.items():
             text = str(text).replace(name, str(place))
@@ -416,7 +416,9 @@ class Player:
         if self.run["leave_offers"]:
             return
         for _ in range(2 if self.put_away else 12):
-            if offer := [node for node in self.nodes() if node.name == self.run["not_now"]]:
+            offer = [node for node in self.nodes() if node.name == self.run["not_now"]]
+            # The tree may still say where it stood before the window took its size.
+            if offer and offer[0].x < self.size[0] and offer[0].y < self.size[1]:
                 self.press_at(offer[0].middle())
                 self.put_away = True
                 time.sleep(1)
@@ -674,14 +676,21 @@ class Player:
         elif step.get("type"):
             self.write(step["type"])
         elif step.get("fill"):
-            self.press_at(self.reach(step["fill"]["field"]))
-            time.sleep(0.1)
-            self.keys("ctrl+a")
-            self.write(step["fill"]["text"]) if step["fill"]["text"] else self.keys("backspace")
+            # Under load the virtual screen may keep an old picture: once more.
+            for _ in range(2):
+                self.press_at(self.reach(step["fill"]["field"]))
+                self.settle(1)
+                stood = self.pixels()
+                self.keys("ctrl+a")
+                self.write(step["fill"]["text"]) if step["fill"]["text"] else self.keys("backspace")
+                if self.changed(stood):
+                    break
         elif step.get("resize"):
             self.resize(*step["resize"])
         elif step.get("harness"):
             self.command(*step["harness"])
+        elif step.get("beside"):
+            self.command(*step["beside"])
         elif step.get("bardo") == "open":
             self.open()
         elif step.get("bardo") == "again":
@@ -853,7 +862,7 @@ class Player:
         report = json.loads(check) if check.strip() else {"unmatched": [], "never_played": []}
         silent = {condition["asked"] for journey in self.run["journeys"] for step in journey["step"]
                   for condition in step["until"] + [one for evidence in step["evidence"] for one in evidence["expect"]]
-                  if condition.get("times") == 0 and condition.get("asked")}
+                  if condition.get("times") == 0 and condition.get("asked")} | set(self.run["upkeep"])
         # Played whole only: a journey left out leaves its recordings unasked.
         quiet = [] if self.options.only or bad else [one for one in report["never_played"]
                                                      if one not in silent and not one.startswith("bardo-release")]
@@ -879,6 +888,7 @@ def main():
     options.add_argument("--only", action="append", help="only this journey (the ones before it are not played)")
     options.add_argument("--tree", action="store_true", help="keep the tree each journey ends on")
     options.add_argument("--steps", action="store_true", help="keep the tree and a picture of every step")
+    options.add_argument("--keep-seeds", action="store_true", help="start from the seeds already made, though the program is newer")
     options.add_argument("--pass", dest="turn", default="0", help="the pass, which turns the looks over")
     options.add_argument("--work", type=Path, default=Path("/tmp/bardo-qa"))
     options.add_argument("--shots", type=Path)

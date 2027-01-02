@@ -1,4 +1,5 @@
 # JEV, YouTube's public data and Bardo's own releases.
+
 #
 # JEV's answer holds the options of the question it was asked: a journey that
 # needs another decision brings its own.
@@ -790,3 +791,16 @@ host = "cdn.higgsfield.example"
 path = "/output/d7e6c0f3-b.mp4"
 answer = "crates/ai/tests/fixtures/higgsfield/download-clip.http"
 media = { file = "e2e/qa/cassettes/media/clip-8s-wide.mp4" }
+
+[[cassette]]
+id = "jev-title"
+call = "JEV picks the second of three titles"
+origin = "written"
+capture = false
+why_not_captured = "the words are the journey's own, so a live answer would not fit it"
+
+[[cassette.step]]
+method = "POST"
+host = "api.typesafe.ai"
+path = "/v1/systemone"
+answer = "e2e/qa/cassettes/answers/jev-title.http"

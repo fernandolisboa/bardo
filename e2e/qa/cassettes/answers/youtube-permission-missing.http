@@ -1,0 +1,4 @@
+HTTP/2 403 
+content-type: application/json; charset=utf-8
+
+{"error": {"code": 403, "message": "Request had insufficient authentication scopes.", "errors": [{"message": "Insufficient Permission", "domain": "global", "reason": "insufficientPermissions"}], "status": "PERMISSION_DENIED"}}

@@ -4,8 +4,6 @@
 //! ([`link_scene`]), and whoever keeps a new picture of a sheet links the
 //! sheet's scenes again ([`link_sheet`]), so no path can forget to.
 
-use std::time::SystemTime;
-
 use bardo_domain::{
     ChannelId, Mouth, MouthPatch, PictureShown, PoseKey, PosePictureId, PoseSheetId, PoseStand,
     PosedCharacter, ProfileId, ProjectId, ReferencePictureId, RenderId, RepositoryError, SheetNow,
@@ -333,7 +331,7 @@ fn insert(tx: &Transaction<'_>, picture: &ShownPicture) -> rusqlite::Result<()> 
             ":y": patch.map(|patch| patch.y),
             ":width": patch.map(|patch| patch.width),
             ":height": patch.map(|patch| patch.height),
-            ":at": to_unix_millis(SystemTime::now()),
+            ":at": to_unix_millis(bardo_domain::now()),
         },
     )?;
     Ok(())

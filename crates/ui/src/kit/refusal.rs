@@ -105,6 +105,17 @@ pub fn said(tone: Tone, text: Text, bardo: &Bardo, cx: &App) -> Div {
     said_as(tone, text, words(text, bardo), bardo, cx)
 }
 
+/// What is wrong with the field over it, which a press far from the field
+/// brings into view ([`super::show_answer`]).
+#[track_caller]
+pub fn field_answer(text: Text, bardo: &Bardo, cx: &App) -> Div {
+    div()
+        .relative()
+        .debug_selector(|| "field-answer".into())
+        .child(said(Tone::Danger, text, bardo, cx))
+        .child(super::answer_mark(super::forms::FIELD_OVER_ERROR))
+}
+
 /// [`said`] with the names in the sentence filled in already.
 #[track_caller]
 pub fn said_as(

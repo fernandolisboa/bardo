@@ -216,3 +216,283 @@ host = "api.anthropic.com"
 path = "/v1/messages"
 body = { "/model" = "claude-opus-{version}", "/tools" = { contains = "web_search" }, "/messages/1/role" = "assistant" }
 answer = "crates/ai/tests/fixtures/claude/research-resumed.http"
+
+[[cassette]]
+id = "claude-post-texts"
+call = "Claude post texts of a video on five networks, with three titles for YouTube"
+origin = "written"
+capture = false
+why_not_captured = "the words are the journey's own, so a live answer would not fit it"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-opus-{version}", "/output_config/format/schema/properties/posts" = { present = true }, "/output_config/format/schema/properties/ad" = { present = false } }
+answer = "e2e/qa/cassettes/answers/claude-post-texts.http"
+
+[[cassette]]
+id = "claude-post-texts-dear"
+call = "Claude post texts that cost far more than their price said"
+origin = "written"
+capture = false
+why_not_captured = "the words are the journey's own, so a live answer would not fit it"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-opus-{version}", "/output_config/format/schema/properties/posts" = { present = true }, "/output_config/format/schema/properties/ad" = { present = false } }
+answer = "e2e/qa/cassettes/answers/claude-post-texts-dear.http"
+
+[[cassette]]
+id = "claude-post-texts-one"
+call = "Claude post text of one network written again"
+origin = "written"
+capture = false
+why_not_captured = "the words are the journey's own, so a live answer would not fit it"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-opus-{version}", "/output_config/format/schema/properties/posts" = { present = true }, "/output_config/format/schema/properties/ad" = { present = false } }
+answer = "e2e/qa/cassettes/answers/claude-post-texts-one.http"
+
+[[cassette]]
+id = "claude-ad-texts"
+call = "Claude post texts of an ad, with what an ad manager asks for"
+origin = "written"
+capture = false
+why_not_captured = "the words are the journey's own, so a live answer would not fit it"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-opus-{version}", "/output_config/format/schema/properties/posts" = { present = true }, "/output_config/format/schema/properties/ad" = { present = true } }
+answer = "e2e/qa/cassettes/answers/claude-ad-texts.http"
+
+[[cassette]]
+id = "claude-thumbnail-text"
+call = "Claude text of a thumbnail and the prompt of its background"
+origin = "written"
+capture = false
+why_not_captured = "the words are the journey's own, so a live answer would not fit it"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-opus-{version}", "/output_config/format/schema/properties/background_prompt" = { present = true } }
+answer = "e2e/qa/cassettes/answers/claude-thumbnail-text.http"
+
+[[cassette]]
+id = "claude-chapters"
+call = "Claude chapters of a video, each from a sentence"
+origin = "written"
+capture = false
+why_not_captured = "the words are the journey's own, so a live answer would not fit it"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-opus-{version}", "/output_config/format/schema/properties/chapters" = { present = true } }
+answer = "e2e/qa/cassettes/answers/claude-chapters.http"
+
+[[cassette]]
+id = "claude-ad-claims"
+call = "Claude check of an ad's texts against its claims: one sentence no claim backs"
+origin = "written"
+capture = false
+why_not_captured = "the words are the journey's own, so a live answer would not fit it"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-opus-{version}", "/output_config/format/schema/properties/statements" = { present = true } }
+answer = "e2e/qa/cassettes/answers/claude-ad-claims.http"
+
+[[cassette]]
+id = "claude-post-notes"
+call = "Claude check of the post texts: one serious note and one minor"
+origin = "written"
+capture = false
+why_not_captured = "the words are the journey's own, so a live answer would not fit it"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-opus-{version}", "/output_config/format/schema/properties/findings" = { present = true } }
+answer = "e2e/qa/cassettes/answers/claude-post-notes.http"
+
+[[cassette]]
+id = "claude-post-check"
+call = "Claude check of the post texts: nothing to say"
+origin = "written"
+capture = false
+why_not_captured = "the words are the journey's own, so a live answer would not fit it"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-opus-{version}", "/output_config/format/schema/properties/findings" = { present = true } }
+answer = "e2e/qa/cassettes/answers/claude-post-notes-none.http"
+
+[[cassette]]
+id = "claude-post-check-tiktok"
+call = "Claude check of post texts where TikTok alone has one: nothing to say"
+origin = "written"
+capture = false
+why_not_captured = "the words are the journey's own, so a live answer would not fit it"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-opus-{version}", "/output_config/format/schema/properties/findings" = { present = true }, "/messages" = { contains = "TikTok, in " } }
+answer = "e2e/qa/cassettes/answers/claude-post-notes-none.http"
+
+[[cassette]]
+id = "claude-post-check-youtube"
+call = "Claude check of post texts with YouTube's among them"
+origin = "written"
+capture = false
+why_not_captured = "the words are the journey's own, so a live answer would not fit it"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-opus-{version}", "/output_config/format/schema/properties/findings" = { present = true }, "/messages" = { contains = "YouTube, in " } }
+answer = "e2e/qa/cassettes/answers/claude-post-notes-none.http"
+
+[[cassette]]
+id = "claude-post-check-thumbnail"
+call = "Claude check of post texts with a thumbnail's among them"
+origin = "written"
+capture = false
+why_not_captured = "the words are the journey's own, so a live answer would not fit it"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-opus-{version}", "/output_config/format/schema/properties/findings" = { present = true }, "/messages" = { contains = "The thumbnail YouTube shows" } }
+answer = "e2e/qa/cassettes/answers/claude-post-notes-none.http"
+
+[[cassette]]
+id = "claude-post-check-chapters"
+call = "Claude check of post texts with chapters among them"
+origin = "written"
+capture = false
+why_not_captured = "the words are the journey's own, so a live answer would not fit it"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-opus-{version}", "/output_config/format/schema/properties/findings" = { present = true }, "/messages" = { contains = "The chapters in YouTube" } }
+answer = "e2e/qa/cassettes/answers/claude-post-notes-none.http"
+
+[[cassette]]
+id = "claude-post-check-footer"
+call = "Claude check of post texts with a channel's footer among them"
+origin = "written"
+capture = false
+why_not_captured = "the words are the journey's own, so a live answer would not fit it"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-opus-{version}", "/output_config/format/schema/properties/findings" = { present = true }, "/messages" = { contains = "Footer of the channel" } }
+answer = "e2e/qa/cassettes/answers/claude-post-notes-none.http"
+
+[[cassette]]
+id = "claude-post-check-disclosure"
+call = "Claude check of post texts with what discloses synthetic content among them"
+origin = "written"
+capture = false
+why_not_captured = "the words are the journey's own, so a live answer would not fit it"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-opus-{version}", "/output_config/format/schema/properties/findings" = { present = true }, "/messages" = { contains = "ltered or synthetic" } }
+answer = "e2e/qa/cassettes/answers/claude-post-notes-none.http"
+
+[[cassette]]
+id = "claude-thumbnail-scripted"
+call = "Claude text of a thumbnail, asked with the script between its tags and a < of it escaped"
+origin = "written"
+capture = false
+why_not_captured = "the words are the journey's own, so a live answer would not fit it"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-opus-{version}", "/output_config/format/schema/properties/background_prompt" = { present = true }, "/messages" = { contains = "<script>\nIn 1977 a small &lt;probe> left Earth" } }
+answer = "e2e/qa/cassettes/answers/claude-thumbnail-text.http"
+
+[[cassette]]
+id = "claude-thumbnail-ad"
+call = "Claude text of an ad's thumbnail, asked with its script and the rules of every ad"
+origin = "written"
+capture = false
+why_not_captured = "the words are the journey's own, so a live answer would not fit it"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-opus-{version}", "/output_config/format/schema/properties/background_prompt" = { present = true }, "/messages" = { contains = "<script>\nIn 1977 a small &lt;probe> left Earth" }, "/system" = { contains = "Rules for every ad." } }
+answer = "e2e/qa/cassettes/answers/claude-thumbnail-text.http"
+
+[[cassette]]
+id = "claude-thumbnail-no-script"
+call = "Claude text of a highlight's thumbnail, asked with no script"
+origin = "written"
+capture = false
+why_not_captured = "the words are the journey's own, so a live answer would not fit it"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-opus-{version}", "/output_config/format/schema/properties/background_prompt" = { present = true }, "/messages" = { contains = "<script>\nno script yet\n</script>" } }
+answer = "e2e/qa/cassettes/answers/claude-thumbnail-text.http"
+
+[[cassette]]
+id = "claude-ad-idea-texts"
+call = "Claude post texts of an ad for a product that is still an idea"
+origin = "written"
+capture = false
+why_not_captured = "the words are the journey's own, so a live answer would not fit it"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-opus-{version}", "/output_config/format/schema/properties/posts" = { present = true }, "/system" = { contains = "Never say or imply that it can be bought" } }
+answer = "e2e/qa/cassettes/answers/claude-ad-idea-texts.http"
+
+[[cassette]]
+id = "claude-ad-claims-none"
+call = "Claude check of an ad's texts against its claims: they state nothing"
+origin = "written"
+capture = false
+why_not_captured = "the words are the journey's own, so a live answer would not fit it"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-opus-{version}", "/output_config/format/schema/properties/statements" = { present = true } }
+answer = "e2e/qa/cassettes/answers/claude-ad-claims-none.http"

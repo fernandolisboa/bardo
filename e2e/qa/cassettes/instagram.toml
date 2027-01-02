@@ -76,6 +76,13 @@ path = "/v25.0/{container}"
 answer = "crates/publish/tests/fixtures/instagram-upload/status-finished.http"
 
 [[cassette.step]]
+method = "GET"
+host = "graph.facebook.com"
+path = "/v25.0/{user}/content_publishing_limit"
+answer = "crates/publish/tests/fixtures/instagram-upload/limit-room.http"
+many = true
+
+[[cassette.step]]
 method = "POST"
 host = "graph.facebook.com"
 path = "/v25.0/{user}/media_publish"
@@ -120,3 +127,745 @@ method = "GET"
 host = "graph.facebook.com"
 path = "/v25.0/{media}/insights"
 answer = "crates/publish/tests/fixtures/instagram-insights/reel-insights.http"
+
+[[cassette]]
+id = "instagram-connect-none-linked"
+call = "Instagram token of a user whose pages have no Instagram account"
+origin = "written"
+capture = false
+why_not_captured = "a network: the capture run signs in to nobody's account and posts nothing"
+
+[[cassette.step]]
+method = "GET"
+host = "graph.facebook.com"
+path = "/v25.0/oauth/access_token"
+answer = "crates/publish/tests/fixtures/meta-graph/token-exchange.http"
+
+[[cassette.step]]
+method = "GET"
+host = "graph.facebook.com"
+path = "/v25.0/me/permissions"
+answer = "crates/publish/tests/fixtures/meta-graph/permissions-all.http"
+
+[[cassette.step]]
+method = "GET"
+host = "graph.facebook.com"
+path = "/v25.0/me/accounts"
+answer = "crates/publish/tests/fixtures/meta-graph/accounts-no-instagram.http"
+
+[[cassette]]
+id = "instagram-connect-permission-declined"
+call = "Instagram token without the permission to publish"
+origin = "written"
+capture = false
+why_not_captured = "a network: the capture run signs in to nobody's account and posts nothing"
+
+[[cassette.step]]
+method = "GET"
+host = "graph.facebook.com"
+path = "/v25.0/oauth/access_token"
+answer = "crates/publish/tests/fixtures/meta-graph/token-exchange.http"
+
+[[cassette.step]]
+method = "GET"
+host = "graph.facebook.com"
+path = "/v25.0/me/permissions"
+answer = "crates/publish/tests/fixtures/meta-graph/permissions-declined.http"
+
+[[cassette]]
+id = "instagram-limit-full"
+call = "Instagram has no room left today"
+origin = "written"
+capture = false
+why_not_captured = "a refusal: nobody makes a network refuse on purpose"
+
+[[cassette.step]]
+method = "GET"
+host = "graph.facebook.com"
+path = "/v25.0/{user}/content_publishing_limit"
+answer = "crates/publish/tests/fixtures/instagram-upload/limit-full.http"
+
+[[cassette]]
+id = "instagram-limit-room"
+call = "Instagram has room today"
+origin = "written"
+capture = false
+why_not_captured = "a network: the capture run signs in to nobody's account and posts nothing"
+
+[[cassette.step]]
+method = "GET"
+host = "graph.facebook.com"
+path = "/v25.0/{user}/content_publishing_limit"
+answer = "crates/publish/tests/fixtures/instagram-upload/limit-room.http"
+
+[[cassette]]
+id = "instagram-upload-warning"
+call = "Instagram Reel published with a warning"
+origin = "written"
+capture = false
+why_not_captured = "a refusal: nobody makes a network refuse on purpose"
+
+[[cassette.step]]
+method = "GET"
+host = "graph.facebook.com"
+path = "/v25.0/{user}/content_publishing_limit"
+answer = "crates/publish/tests/fixtures/instagram-upload/limit-room.http"
+
+[[cassette.step]]
+method = "POST"
+host = "graph.facebook.com"
+path = "/v25.0/{user}/media"
+answer = "crates/publish/tests/fixtures/instagram-upload/container-created.http"
+
+[[cassette.step]]
+method = "POST"
+host = "rupload.facebook.com"
+path = "/ig-api-upload/v25.0/{container}"
+answer = "crates/publish/tests/fixtures/instagram-upload/rupload-ok.http"
+
+[[cassette.step]]
+method = "GET"
+host = "graph.facebook.com"
+path = "/v25.0/{container}"
+answer = "crates/publish/tests/fixtures/instagram-upload/status-finished.http"
+
+[[cassette.step]]
+method = "GET"
+host = "graph.facebook.com"
+path = "/v25.0/{user}/content_publishing_limit"
+answer = "crates/publish/tests/fixtures/instagram-upload/limit-room.http"
+many = true
+
+[[cassette.step]]
+method = "POST"
+host = "graph.facebook.com"
+path = "/v25.0/{user}/media_publish"
+answer = "crates/publish/tests/fixtures/instagram-upload/publish-config-issue.http"
+
+[[cassette.step]]
+method = "GET"
+host = "graph.facebook.com"
+path = "/v25.0/{media}"
+answer = "crates/publish/tests/fixtures/instagram-upload/permalink.http"
+
+[[cassette]]
+id = "instagram-upload-partial"
+call = "Instagram Reel whose file stops half-way; what arrived is asked, and the rest sent"
+origin = "written"
+capture = false
+why_not_captured = "a refusal: nobody makes a network refuse on purpose"
+
+[[cassette.step]]
+method = "GET"
+host = "graph.facebook.com"
+path = "/v25.0/{user}/content_publishing_limit"
+answer = "crates/publish/tests/fixtures/instagram-upload/limit-room.http"
+
+[[cassette.step]]
+method = "POST"
+host = "graph.facebook.com"
+path = "/v25.0/{user}/media"
+answer = "crates/publish/tests/fixtures/instagram-upload/container-created.http"
+
+[[cassette.step]]
+method = "POST"
+host = "rupload.facebook.com"
+path = "/ig-api-upload/v25.0/{container}"
+fails = "unanswered"
+
+[[cassette.step]]
+method = "GET"
+host = "graph.facebook.com"
+path = "/v25.0/{container}"
+fails = "not-sent"
+
+[[cassette.step]]
+method = "GET"
+host = "graph.facebook.com"
+path = "/v25.0/{container}"
+answer = "crates/publish/tests/fixtures/instagram-upload/status-partial.http"
+
+[[cassette.step]]
+method = "POST"
+host = "rupload.facebook.com"
+path = "/ig-api-upload/v25.0/{container}"
+answer = "crates/publish/tests/fixtures/instagram-upload/rupload-ok.http"
+
+[[cassette.step]]
+method = "GET"
+host = "graph.facebook.com"
+path = "/v25.0/{container}"
+answer = "crates/publish/tests/fixtures/instagram-upload/status-finished.http"
+
+[[cassette.step]]
+method = "GET"
+host = "graph.facebook.com"
+path = "/v25.0/{user}/content_publishing_limit"
+answer = "crates/publish/tests/fixtures/instagram-upload/limit-room.http"
+many = true
+
+[[cassette.step]]
+method = "POST"
+host = "graph.facebook.com"
+path = "/v25.0/{user}/media_publish"
+answer = "crates/publish/tests/fixtures/instagram-upload/publish-ok.http"
+
+[[cassette.step]]
+method = "GET"
+host = "graph.facebook.com"
+path = "/v25.0/{media}"
+answer = "crates/publish/tests/fixtures/instagram-upload/permalink.http"
+
+[[cassette]]
+id = "instagram-container-lost"
+call = "Instagram no longer has the container: a new one is made"
+origin = "written"
+capture = false
+why_not_captured = "a refusal: nobody makes a network refuse on purpose"
+
+[[cassette.step]]
+method = "GET"
+host = "graph.facebook.com"
+path = "/v25.0/{user}/content_publishing_limit"
+answer = "crates/publish/tests/fixtures/instagram-upload/limit-room.http"
+
+[[cassette.step]]
+method = "POST"
+host = "graph.facebook.com"
+path = "/v25.0/{user}/media"
+answer = "crates/publish/tests/fixtures/instagram-upload/container-created.http"
+
+[[cassette.step]]
+method = "POST"
+host = "rupload.facebook.com"
+path = "/ig-api-upload/v25.0/{container}"
+answer = "crates/publish/tests/fixtures/instagram-upload/rupload-ok.http"
+
+[[cassette.step]]
+method = "GET"
+host = "graph.facebook.com"
+path = "/v25.0/{container}"
+answer = "crates/publish/tests/fixtures/instagram-upload/status-not-found.http"
+
+[[cassette.step]]
+method = "GET"
+host = "graph.facebook.com"
+path = "/v25.0/{user}/content_publishing_limit"
+answer = "crates/publish/tests/fixtures/instagram-upload/limit-room.http"
+many = true
+
+[[cassette.step]]
+method = "POST"
+host = "graph.facebook.com"
+path = "/v25.0/{user}/media"
+answer = "crates/publish/tests/fixtures/instagram-upload/container-recreated.http"
+
+[[cassette.step]]
+method = "POST"
+host = "rupload.facebook.com"
+path = "/ig-api-upload/v25.0/{container}"
+answer = "crates/publish/tests/fixtures/instagram-upload/rupload-ok.http"
+
+[[cassette.step]]
+method = "GET"
+host = "graph.facebook.com"
+path = "/v25.0/{container}"
+answer = "crates/publish/tests/fixtures/instagram-upload/status-finished.http"
+
+[[cassette.step]]
+method = "GET"
+host = "graph.facebook.com"
+path = "/v25.0/{user}/content_publishing_limit"
+answer = "crates/publish/tests/fixtures/instagram-upload/limit-room.http"
+many = true
+
+[[cassette.step]]
+method = "POST"
+host = "graph.facebook.com"
+path = "/v25.0/{user}/media_publish"
+answer = "crates/publish/tests/fixtures/instagram-upload/publish-ok.http"
+
+[[cassette.step]]
+method = "GET"
+host = "graph.facebook.com"
+path = "/v25.0/{media}"
+answer = "crates/publish/tests/fixtures/instagram-upload/permalink.http"
+
+[[cassette]]
+id = "instagram-container-published"
+call = "Instagram already published the container whose answer was lost"
+origin = "written"
+capture = false
+why_not_captured = "a refusal: nobody makes a network refuse on purpose"
+
+[[cassette.step]]
+method = "GET"
+host = "graph.facebook.com"
+path = "/v25.0/{user}/content_publishing_limit"
+answer = "crates/publish/tests/fixtures/instagram-upload/limit-room.http"
+
+[[cassette.step]]
+method = "POST"
+host = "graph.facebook.com"
+path = "/v25.0/{user}/media"
+answer = "crates/publish/tests/fixtures/instagram-upload/container-created.http"
+
+[[cassette.step]]
+method = "POST"
+host = "rupload.facebook.com"
+path = "/ig-api-upload/v25.0/{container}"
+answer = "crates/publish/tests/fixtures/instagram-upload/rupload-ok.http"
+
+[[cassette.step]]
+method = "GET"
+host = "graph.facebook.com"
+path = "/v25.0/{container}"
+answer = "crates/publish/tests/fixtures/instagram-upload/status-finished.http"
+
+[[cassette.step]]
+method = "GET"
+host = "graph.facebook.com"
+path = "/v25.0/{user}/content_publishing_limit"
+answer = "crates/publish/tests/fixtures/instagram-upload/limit-room.http"
+many = true
+
+[[cassette.step]]
+method = "POST"
+host = "graph.facebook.com"
+path = "/v25.0/{user}/media_publish"
+fails = "unanswered"
+
+[[cassette.step]]
+method = "GET"
+host = "graph.facebook.com"
+path = "/v25.0/{container}"
+answer = "crates/publish/tests/fixtures/instagram-upload/status-published.http"
+many = true
+
+[[cassette]]
+id = "instagram-branded-refused"
+call = "Instagram refuses the paid partnership label"
+origin = "written"
+capture = false
+why_not_captured = "a refusal: nobody makes a network refuse on purpose"
+
+[[cassette.step]]
+method = "GET"
+host = "graph.facebook.com"
+path = "/v25.0/{user}/content_publishing_limit"
+answer = "crates/publish/tests/fixtures/instagram-upload/limit-room.http"
+
+[[cassette.step]]
+method = "POST"
+host = "graph.facebook.com"
+path = "/v25.0/{user}/media"
+answer = "crates/publish/tests/fixtures/instagram-upload/container-branded-refused.http"
+
+[[cassette]]
+id = "instagram-branded"
+call = "Instagram Reel with the paid partnership label and one brand account"
+origin = "written"
+capture = false
+why_not_captured = "a network: the capture run signs in to nobody's account and posts nothing"
+
+[[cassette.step]]
+method = "GET"
+host = "graph.facebook.com"
+path = "/v25.0/{user}/content_publishing_limit"
+answer = "crates/publish/tests/fixtures/instagram-upload/limit-room.http"
+
+[[cassette.step]]
+method = "POST"
+host = "graph.facebook.com"
+path = "/v25.0/{user}/media"
+body = { "/is_paid_partnership" = "true", "/branded_content_sponsor_ids" = "[17841400000000000]" }
+answer = "crates/publish/tests/fixtures/instagram-upload/container-created.http"
+
+[[cassette.step]]
+method = "POST"
+host = "rupload.facebook.com"
+path = "/ig-api-upload/v25.0/{container}"
+answer = "crates/publish/tests/fixtures/instagram-upload/rupload-ok.http"
+
+[[cassette.step]]
+method = "GET"
+host = "graph.facebook.com"
+path = "/v25.0/{container}"
+answer = "crates/publish/tests/fixtures/instagram-upload/status-processing.http"
+
+[[cassette.step]]
+method = "GET"
+host = "graph.facebook.com"
+path = "/v25.0/{container}"
+answer = "crates/publish/tests/fixtures/instagram-upload/status-finished.http"
+
+[[cassette.step]]
+method = "GET"
+host = "graph.facebook.com"
+path = "/v25.0/{user}/content_publishing_limit"
+answer = "crates/publish/tests/fixtures/instagram-upload/limit-room.http"
+many = true
+
+[[cassette.step]]
+method = "POST"
+host = "graph.facebook.com"
+path = "/v25.0/{user}/media_publish"
+answer = "crates/publish/tests/fixtures/instagram-upload/publish-ok.http"
+
+[[cassette.step]]
+method = "GET"
+host = "graph.facebook.com"
+path = "/v25.0/{media}"
+answer = "crates/publish/tests/fixtures/instagram-upload/permalink.http"
+
+[[cassette]]
+id = "instagram-signed-out"
+call = "Instagram upload whose access was taken back"
+origin = "written"
+capture = false
+why_not_captured = "a refusal: nobody makes a network refuse on purpose"
+
+[[cassette.step]]
+method = "GET"
+host = "graph.facebook.com"
+path = "/v25.0/{user}/content_publishing_limit"
+answer = "crates/publish/tests/fixtures/instagram-upload/container-invalid-token.http"
+
+[[cassette]]
+id = "instagram-no-permission"
+call = "Instagram upload without the permission to publish"
+origin = "written"
+capture = false
+why_not_captured = "a refusal: nobody makes a network refuse on purpose"
+
+[[cassette.step]]
+method = "GET"
+host = "graph.facebook.com"
+path = "/v25.0/{user}/content_publishing_limit"
+answer = "crates/publish/tests/fixtures/instagram-upload/limit-no-permission.http"
+
+[[cassette.step]]
+method = "POST"
+host = "graph.facebook.com"
+path = "/v25.0/{user}/media"
+answer = "crates/publish/tests/fixtures/instagram-upload/limit-no-permission.http"
+
+[[cassette]]
+id = "instagram-file-refused"
+call = "Instagram could not process the file"
+origin = "written"
+capture = false
+why_not_captured = "a refusal: nobody makes a network refuse on purpose"
+
+[[cassette.step]]
+method = "GET"
+host = "graph.facebook.com"
+path = "/v25.0/{user}/content_publishing_limit"
+answer = "crates/publish/tests/fixtures/instagram-upload/limit-room.http"
+
+[[cassette.step]]
+method = "POST"
+host = "graph.facebook.com"
+path = "/v25.0/{user}/media"
+answer = "crates/publish/tests/fixtures/instagram-upload/container-created.http"
+
+[[cassette.step]]
+method = "POST"
+host = "rupload.facebook.com"
+path = "/ig-api-upload/v25.0/{container}"
+answer = "crates/publish/tests/fixtures/instagram-upload/rupload-ok.http"
+
+[[cassette.step]]
+method = "GET"
+host = "graph.facebook.com"
+path = "/v25.0/{container}"
+answer = "crates/publish/tests/fixtures/instagram-upload/status-error.http"
+
+[[cassette]]
+id = "instagram-upload-scheduled"
+call = "Instagram Reel sent ahead of its time, and published when it comes"
+origin = "written"
+capture = false
+why_not_captured = "a network: the capture run signs in to nobody's account and posts nothing"
+
+[[cassette.step]]
+method = "POST"
+host = "graph.facebook.com"
+path = "/v25.0/{user}/media"
+answer = "crates/publish/tests/fixtures/instagram-upload/container-created.http"
+
+[[cassette.step]]
+method = "POST"
+host = "rupload.facebook.com"
+path = "/ig-api-upload/v25.0/{container}"
+answer = "crates/publish/tests/fixtures/instagram-upload/rupload-ok.http"
+
+[[cassette.step]]
+method = "GET"
+host = "graph.facebook.com"
+path = "/v25.0/{container}"
+answer = "crates/publish/tests/fixtures/instagram-upload/status-processing.http"
+
+[[cassette.step]]
+method = "GET"
+host = "graph.facebook.com"
+path = "/v25.0/{container}"
+answer = "crates/publish/tests/fixtures/instagram-upload/status-finished.http"
+many = true
+
+[[cassette.step]]
+method = "GET"
+host = "graph.facebook.com"
+path = "/v25.0/{user}/content_publishing_limit"
+answer = "crates/publish/tests/fixtures/instagram-upload/limit-room.http"
+many = true
+
+[[cassette.step]]
+method = "POST"
+host = "graph.facebook.com"
+path = "/v25.0/{user}/media_publish"
+answer = "crates/publish/tests/fixtures/instagram-upload/publish-ok.http"
+
+[[cassette.step]]
+method = "GET"
+host = "graph.facebook.com"
+path = "/v25.0/{media}"
+answer = "crates/publish/tests/fixtures/instagram-upload/permalink.http"
+
+[[cassette]]
+id = "instagram-publish-cut"
+call = "Instagram publishes the Reel while the answer is on its way; asked again, the container is published"
+origin = "written"
+capture = false
+why_not_captured = "a refusal: nobody makes a network refuse on purpose"
+
+[[cassette.step]]
+method = "POST"
+host = "graph.facebook.com"
+path = "/v25.0/{user}/media"
+answer = "crates/publish/tests/fixtures/instagram-upload/container-created.http"
+
+[[cassette.step]]
+method = "POST"
+host = "rupload.facebook.com"
+path = "/ig-api-upload/v25.0/{container}"
+answer = "crates/publish/tests/fixtures/instagram-upload/rupload-ok.http"
+
+[[cassette.step]]
+method = "GET"
+host = "graph.facebook.com"
+path = "/v25.0/{container}"
+answer = "crates/publish/tests/fixtures/instagram-upload/status-finished.http"
+many = true
+
+[[cassette.step]]
+method = "GET"
+host = "graph.facebook.com"
+path = "/v25.0/{user}/content_publishing_limit"
+answer = "crates/publish/tests/fixtures/instagram-upload/limit-room.http"
+many = true
+
+[[cassette.step]]
+method = "POST"
+host = "graph.facebook.com"
+path = "/v25.0/{user}/media_publish"
+answer = "crates/publish/tests/fixtures/instagram-upload/publish-ok.http"
+wait_ms = 30000
+
+[[cassette.step]]
+method = "GET"
+host = "graph.facebook.com"
+path = "/v25.0/{container}"
+answer = "crates/publish/tests/fixtures/instagram-upload/status-published.http"
+many = true
+
+[[cassette]]
+id = "instagram-account-read"
+call = "Instagram account read again for a connection already made"
+origin = "written"
+capture = false
+why_not_captured = "a network: the capture run signs in to nobody's account and posts nothing"
+
+[[cassette.step]]
+method = "GET"
+host = "graph.facebook.com"
+path = "/v25.0/me"
+answer = "e2e/qa/cassettes/answers/instagram-me.http"
+
+[[cassette]]
+id = "instagram-account-refused"
+call = "Instagram account whose access was taken back"
+origin = "written"
+capture = false
+why_not_captured = "a refusal: nobody makes a network refuse on purpose"
+
+[[cassette.step]]
+method = "GET"
+host = "graph.facebook.com"
+path = "/v25.0/me"
+answer = "crates/publish/tests/fixtures/meta-graph/token-expired.http"
+
+[[cassette]]
+id = "instagram-refresh"
+call = "Instagram access renewed: the token exchanged, the account's Page read again"
+origin = "written"
+capture = false
+why_not_captured = "a network: the capture run signs in to nobody's account and posts nothing"
+
+[[cassette.step]]
+method = "GET"
+host = "graph.facebook.com"
+path = "/v25.0/oauth/access_token"
+answer = "crates/publish/tests/fixtures/meta-graph/token-exchange.http"
+
+[[cassette.step]]
+method = "GET"
+host = "graph.facebook.com"
+path = "/v25.0/me/accounts"
+answer = "crates/publish/tests/fixtures/meta-graph/accounts-second-of-two.http"
+
+[[cassette]]
+id = "instagram-upload-long-processing"
+call = "Instagram takes over a quarter of an hour with a Reel"
+origin = "written"
+capture = false
+why_not_captured = "a network: the capture run signs in to nobody's account and posts nothing"
+
+[[cassette.step]]
+method = "GET"
+host = "graph.facebook.com"
+path = "/v25.0/{user}/content_publishing_limit"
+answer = "crates/publish/tests/fixtures/instagram-upload/limit-room.http"
+
+[[cassette.step]]
+method = "POST"
+host = "graph.facebook.com"
+path = "/v25.0/{user}/media"
+answer = "crates/publish/tests/fixtures/instagram-upload/container-created.http"
+
+[[cassette.step]]
+method = "POST"
+host = "rupload.facebook.com"
+path = "/ig-api-upload/v25.0/{container}"
+answer = "crates/publish/tests/fixtures/instagram-upload/rupload-ok.http"
+
+[[cassette.step]]
+method = "GET"
+host = "graph.facebook.com"
+path = "/v25.0/{container}"
+answer = "crates/publish/tests/fixtures/instagram-upload/status-processing.http"
+
+[[cassette.step]]
+method = "GET"
+host = "graph.facebook.com"
+path = "/v25.0/{container}"
+answer = "crates/publish/tests/fixtures/instagram-upload/status-processing.http"
+
+[[cassette.step]]
+method = "GET"
+host = "graph.facebook.com"
+path = "/v25.0/{container}"
+answer = "crates/publish/tests/fixtures/instagram-upload/status-processing.http"
+
+[[cassette.step]]
+method = "GET"
+host = "graph.facebook.com"
+path = "/v25.0/{container}"
+answer = "crates/publish/tests/fixtures/instagram-upload/status-processing.http"
+
+[[cassette.step]]
+method = "GET"
+host = "graph.facebook.com"
+path = "/v25.0/{container}"
+answer = "crates/publish/tests/fixtures/instagram-upload/status-processing.http"
+
+[[cassette.step]]
+method = "GET"
+host = "graph.facebook.com"
+path = "/v25.0/{container}"
+answer = "crates/publish/tests/fixtures/instagram-upload/status-processing.http"
+
+[[cassette.step]]
+method = "GET"
+host = "graph.facebook.com"
+path = "/v25.0/{container}"
+answer = "crates/publish/tests/fixtures/instagram-upload/status-processing.http"
+
+[[cassette.step]]
+method = "GET"
+host = "graph.facebook.com"
+path = "/v25.0/{container}"
+answer = "crates/publish/tests/fixtures/instagram-upload/status-processing.http"
+
+[[cassette.step]]
+method = "GET"
+host = "graph.facebook.com"
+path = "/v25.0/{container}"
+answer = "crates/publish/tests/fixtures/instagram-upload/status-processing.http"
+
+[[cassette.step]]
+method = "GET"
+host = "graph.facebook.com"
+path = "/v25.0/{container}"
+answer = "crates/publish/tests/fixtures/instagram-upload/status-processing.http"
+
+[[cassette.step]]
+method = "GET"
+host = "graph.facebook.com"
+path = "/v25.0/{container}"
+answer = "crates/publish/tests/fixtures/instagram-upload/status-processing.http"
+
+[[cassette.step]]
+method = "GET"
+host = "graph.facebook.com"
+path = "/v25.0/{container}"
+answer = "crates/publish/tests/fixtures/instagram-upload/status-processing.http"
+
+[[cassette.step]]
+method = "GET"
+host = "graph.facebook.com"
+path = "/v25.0/{container}"
+answer = "crates/publish/tests/fixtures/instagram-upload/status-processing.http"
+
+[[cassette.step]]
+method = "GET"
+host = "graph.facebook.com"
+path = "/v25.0/{container}"
+answer = "crates/publish/tests/fixtures/instagram-upload/status-processing.http"
+
+[[cassette.step]]
+method = "GET"
+host = "graph.facebook.com"
+path = "/v25.0/{container}"
+answer = "crates/publish/tests/fixtures/instagram-upload/status-processing.http"
+
+[[cassette.step]]
+method = "GET"
+host = "graph.facebook.com"
+path = "/v25.0/{container}"
+answer = "crates/publish/tests/fixtures/instagram-upload/status-processing.http"
+
+[[cassette.step]]
+method = "GET"
+host = "graph.facebook.com"
+path = "/v25.0/{container}"
+answer = "crates/publish/tests/fixtures/instagram-upload/status-finished.http"
+
+[[cassette.step]]
+method = "GET"
+host = "graph.facebook.com"
+path = "/v25.0/{user}/content_publishing_limit"
+answer = "crates/publish/tests/fixtures/instagram-upload/limit-room.http"
+many = true
+
+[[cassette.step]]
+method = "POST"
+host = "graph.facebook.com"
+path = "/v25.0/{user}/media_publish"
+answer = "crates/publish/tests/fixtures/instagram-upload/publish-ok.http"
+
+[[cassette.step]]
+method = "GET"
+host = "graph.facebook.com"
+path = "/v25.0/{media}"
+answer = "crates/publish/tests/fixtures/instagram-upload/permalink.http"

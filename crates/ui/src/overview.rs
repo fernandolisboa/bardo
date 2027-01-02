@@ -281,6 +281,11 @@ impl OverviewScreen {
         )
     }
 
+    #[cfg(test)]
+    pub(crate) fn forget_for_tests(&mut self) {
+        self.view = None;
+    }
+
     /// Re-reads the open project: its videos moved on elsewhere.
     pub fn reload(&mut self, cx: &mut Context<Self>) {
         self.runs = self.bardo.read(cx).runs_ahead_shown();

@@ -3,7 +3,6 @@
 //! ([`crate::custom_scenes`]).
 
 use std::path::PathBuf;
-use std::time::SystemTime;
 
 use bardo_domain::{ChangeOf, Make, Scene, ScenePlan, SceneSubject, ThreeDScene, VideoProjectId};
 
@@ -120,7 +119,7 @@ impl Bardo {
         if (plan.scene(index)?.three_d()).is_some_and(|kept| kept.scene().is_none()) {
             return Err(ThreeDSceneError::Newer);
         }
-        let now = SystemTime::now();
+        let now = bardo_domain::now();
         let scene = (plan.scene_mut(index, now)?.three_d_scene_mut())
             .filter(|scene| scene.written().is_some())
             .ok_or(ThreeDSceneError::Nothing)?;

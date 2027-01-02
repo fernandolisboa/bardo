@@ -36,7 +36,7 @@ mod written;
 
 use std::collections::HashSet;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
-use std::time::{Duration, SystemTime};
+use std::time::Duration;
 
 use bardo_banks::ElevationTiles;
 use bardo_domain::{
@@ -213,7 +213,7 @@ impl ThreeDStage {
         let Some(mut plan) = self.plan(project, plan)? else {
             return Ok(None);
         };
-        let Ok(scene) = plan.scene_mut(index, SystemTime::now()) else {
+        let Ok(scene) = plan.scene_mut(index, bardo_domain::now()) else {
             return Ok(None);
         };
         let Some(three_d) = scene.three_d_scene_mut() else {

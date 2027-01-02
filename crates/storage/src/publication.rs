@@ -552,7 +552,7 @@ impl PublicationRepository for Database {
                     upload.job.to_string(),
                     now,
                     self.runner(),
-                    to_unix_millis(SystemTime::now()),
+                    to_unix_millis(bardo_domain::now()),
                 ],
             )
             .map_err(boxed)?;

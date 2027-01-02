@@ -10,10 +10,11 @@
 //! comes from `bardo_app`.
 
 use std::rc::Rc;
-use std::time::Duration;
+use std::time::{Duration, SystemTime};
 
 use bardo_app::bardo_domain::{
-    Insights, JobState, Network, OwnerMetrics, PostRetention, RetentionDrop, UploadFailure,
+    Insights, JobState, Network, OwnerMetrics, PostRetention, Publication, RetentionDrop,
+    UploadFailure,
 };
 use bardo_app::{
     Bardo, Control, CutRetention, GuideRef, MetricsHelp, MetricsStatus, OwnerAccess, PublishedPost,
@@ -273,7 +274,7 @@ fn insights_numbers(
     bardo: &Bardo,
     network: Network,
     insights: &Insights,
-    read_at: std::time::SystemTime,
+    read_at: SystemTime,
     cx: &App,
 ) -> Div {
     let t = look(cx).tokens;
@@ -334,12 +335,7 @@ fn insights_numbers(
 /// The owner's numbers read at `read_at`: watch time, the average view, money
 /// or "not monetized", and when YouTube Analytics was read and how late
 /// it runs.
-fn owner_numbers(
-    bardo: &Bardo,
-    owner: &OwnerMetrics,
-    read_at: std::time::SystemTime,
-    cx: &App,
-) -> Div {
+fn owner_numbers(bardo: &Bardo, owner: &OwnerMetrics, read_at: SystemTime, cx: &App) -> Div {
     let t = look(cx).tokens;
     let watch = stat_row(vec![
         stat(
@@ -625,12 +621,7 @@ fn missing_hint(bardo: &Bardo, network: Network) -> SharedString {
         .into()
 }
 
-fn when_line(
-    bardo: &Bardo,
-    text: Text,
-    at: std::time::SystemTime,
-    cx: &App,
-) -> gpui_kit::Stateful<Div> {
+fn when_line(bardo: &Bardo, text: Text, at: SystemTime, cx: &App) -> gpui_kit::Stateful<Div> {
     let line = div()
         .text_body()
         .text_color(look(cx).tokens.text2)
@@ -684,6 +675,26 @@ pub fn upload_tone(state: &UploadState) -> Tone {
     }
 }
 
+/// When Bardo posts an upload that is still on its way to the network.
+pub(crate) fn goes_at(publication: &Publication, state: &UploadState) -> Option<SystemTime> {
+    match state {
+        UploadState::Waiting
+        | UploadState::Uploading(_)
+        | UploadState::Retrying
+        | UploadState::Processing => publication.due(),
+        _ => None,
+    }
+}
+
+/// What a post that Bardo makes at its time depends on.
+fn due_hint(agent_on: bool) -> Text {
+    if agent_on {
+        Text::UploadDueHintAgent
+    } else {
+        Text::UploadDueHint
+    }
+}
+
 /// Where an uploaded post stands: its chip, a hint where it waits on the
 /// network, and why it failed.
 fn upload_state(
@@ -704,6 +715,10 @@ fn upload_state(
     let hint: Option<SharedString> = match state {
         UploadState::Waiting | UploadState::Uploading(_) => None,
         UploadState::Retrying => Some(with_network(Text::UploadRetryingHint).into()),
+        // Once processed it still waits for its time.
+        UploadState::Processing if goes_at(publication, state).is_some() => {
+            Some(tr(bardo, due_hint(agent_on)))
+        }
         UploadState::Processing => Some(
             with_network(if publication.network().uploads_reels() {
                 Text::UploadReelProcessingHint
@@ -728,14 +743,7 @@ fn upload_state(
         ),
         UploadState::StillProcessing => Some(with_network(Text::UploadStillProcessingHint).into()),
         UploadState::Scheduled(_) => Some(with_network(Text::UploadScheduledHint).into()),
-        UploadState::Due(_) => Some(tr(
-            bardo,
-            if agent_on {
-                Text::UploadDueHintAgent
-            } else {
-                Text::UploadDueHint
-            },
-        )),
+        UploadState::Due(_) => Some(tr(bardo, due_hint(agent_on))),
         UploadState::Missed(_) => Some(tr(
             bardo,
             if agent_on {
@@ -791,7 +799,7 @@ fn upload_state(
             },
             *until,
         )),
-        _ => None,
+        _ => goes_at(publication, state).map(|at| (Text::UploadDueAt, at)),
     };
     let row = row.children(when.map(|(text, at)| {
         div()
@@ -830,7 +838,7 @@ fn upload_state(
     if matches!(state, UploadState::Restricted) {
         // A scheduled one was kept private at its publish time; before it,
         // YouTube kept it private while processing it.
-        let now = std::time::SystemTime::now();
+        let now = bardo_app::now();
         let scheduled = publication
             .upload()
             .and_then(|upload| upload.publish_at)

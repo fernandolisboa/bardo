@@ -6,8 +6,6 @@
 //! one records when, so the choice survives a restart with nothing else
 //! to keep.
 
-use std::time::SystemTime;
-
 use bardo_domain::{
     Channel, ChannelId, ChannelRepository, Job, LocalizationRepository, Project, ProjectColor,
     ProjectDetails, ProjectDraft, ProjectFieldError, ProjectId, ProjectList, ProjectRepository,
@@ -173,7 +171,7 @@ impl Bardo {
             return Ok(());
         }
         if let Some(first) = projects.iter().find(|p| p.is_active()) {
-            self.projects.mark_opened(first.id, SystemTime::now())?;
+            self.projects.mark_opened(first.id, bardo_domain::now())?;
         }
         Ok(())
     }
@@ -185,7 +183,7 @@ impl Bardo {
         if !project.is_active() {
             return Err(ProjectError::NotFound);
         }
-        self.projects.mark_opened(id, SystemTime::now())?;
+        self.projects.mark_opened(id, bardo_domain::now())?;
         self.profile_project(id)
     }
 
@@ -230,7 +228,7 @@ impl Bardo {
         {
             return Err(ProjectError::NameTaken);
         }
-        let mut project = Project::new(self.profile.id, details, SystemTime::now());
+        let mut project = Project::new(self.profile.id, details, bardo_domain::now());
         project.id = id;
         self.make_project_folder(&mut project, place)?;
         self.projects.save_project(&project)?;
@@ -286,13 +284,13 @@ impl Bardo {
             color: self.next_project_color(),
         })
         .map_err(ProjectError::Invalid)?;
-        let mut project = Project::new(self.profile.id, details, SystemTime::now());
+        let mut project = Project::new(self.profile.id, details, bardo_domain::now());
         // Made for a channel or an import: without its folder now, it gets
         // one at the next start.
         let _ = self.make_project_folder(&mut project, None);
         self.projects.save_project(&project)?;
         if self.open_project_id()?.is_none() {
-            self.projects.mark_opened(project.id, SystemTime::now())?;
+            self.projects.mark_opened(project.id, bardo_domain::now())?;
         }
         Ok(project.id)
     }
@@ -514,7 +512,7 @@ pub(crate) fn saved_project(
             ..Default::default()
         })
         .expect("valid project"),
-        std::time::SystemTime::now(),
+        bardo_domain::now(),
     );
     store.save_project(&project).expect("project saved");
     project.id
@@ -523,6 +521,7 @@ pub(crate) fn saved_project(
 #[cfg(test)]
 mod tests {
     use std::sync::Arc;
+    use std::time::SystemTime;
 
     use bardo_domain::{ChannelDraft, ProjectRepository, ProjectState};
     use bardo_storage::Database;

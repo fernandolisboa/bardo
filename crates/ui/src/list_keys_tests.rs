@@ -135,6 +135,8 @@ fn every_list_opens_its_records(style: UiStyle, cx: &mut TestAppContext) {
             screen.open(style, GuidePlace::Stage(Stage::Render), 1260., 780.);
             let videos = (screen.shell).read_with(screen.cx, |shell, _| shell.projects_for_tests());
             videos.update(screen.cx, |videos, cx| videos.all_rendered_for_tests(cx));
+            // It looks at the files again as it opens.
+            crate::projects::rendered(folder.path(), &videos, screen.cx);
         }
         let styles = (screen.shell).read_with(screen.cx, |shell, _| shell.styles_for_tests());
         styles.update(screen.cx, |styles, cx| {

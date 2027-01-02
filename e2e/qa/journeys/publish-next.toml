@@ -1,0 +1,260 @@
+about = "What comes next for a post, with no account connected: export, post by hand, link it"
+seed = "showcase"
+prepare = [["save-keys"], ["render", "all"]]
+upkeep = ["find-preview-nasa", "find-preview-commons", "find-preview-commons-clip", "find-preview-pexels", "find-preview-pixabay"]
+window = { width = 1260, height = 880 }
+
+[[journey]]
+id = "next-file"
+about = "Exports one network by itself and links the post made by hand"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for The probe that never came back"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open The probe that never came back"
+click = { name = "The probe that never came back", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish", pt = "Publicação", role = "tabitem" }
+until = [{ shows = { starts = "Export (", pt = "Exportar (", role = "button" } }]
+evidence = [
+    { check = "Q984.01", expect = [{ shows = { name = "Connect the account", pt = "Conectar a conta", role = "button" } }], look = true },
+    { check = "Q984.04", expect = [{ shows = { name = "Connect the account", pt = "Conectar a conta", role = "button" } }], look = true },
+    { check = "Q874.04", expect = [{ shows = { name = "Connect the account", pt = "Conectar a conta", role = "button" } }], look = true },
+]
+
+[[journey.step]]
+do = "Pick Kick"
+click = { name = "Kick", role = "listitem" }
+until = [{ chosen = { name = "Kick", role = "listitem" } }]
+evidence = [{ check = "Q984.01", look = true }]
+
+[[journey.step]]
+do = "Export Kick alone"
+click = { name = "Export", pt = "Exportar", role = "button" }
+within = 40
+until = [{ shows = { name = "Show in folder", role = "button" } }]
+evidence = [
+    { check = "Q984.01", look = true, files = ["{exports}/**/metadata.txt"] },
+    { check = "Q984.02", look = true, files = ["{exports}/**/metadata.txt"] },
+]
+
+[[journey.step]]
+do = "Pick X"
+click = { name = "X", role = "listitem" }
+until = [{ chosen = { name = "X", role = "listitem" } }]
+
+[[journey.step]]
+do = "Export X alone"
+click = { name = "Export", pt = "Exportar", role = "button" }
+within = 40
+until = [
+    { shows = { name = "Mark as posted", role = "button" } },
+    { shows = { name = "Show in folder", role = "button" } },
+]
+evidence = [{ check = "Q984.01", look = true }, { check = "Q984.02", look = true }]
+
+[[journey.step]]
+do = "Press Mark as posted with no link"
+only_the_picture = "the field says what it needs"
+click = { name = "Mark as posted", role = "button" }
+evidence = [{ check = "Q1019.03", look = true }]
+
+[[journey.step]]
+do = "Type a link of another site"
+fill = { field = { name = "Paste the post's link", role = "edit" }, text = "https://example.com/watch" }
+until = [{ field = { name = "Paste the post's link", role = "edit" }, is = "https://example.com/watch" }]
+evidence = [{ check = "Q1019.03", look = true }]
+
+[[journey.step]]
+do = "Press Enter"
+only_the_picture = "the field says what is wrong"
+press = "enter"
+evidence = [{ check = "Q1019.03", look = true }]
+
+[[journey.step]]
+do = "Type the post's link"
+fill = { field = { name = "Paste the post's link", role = "edit" }, text = "https://x.com/space_archives/status/1790000000000000001" }
+until = [{ field = { name = "Paste the post's link", role = "edit" }, is = "https://x.com/space_archives/status/1790000000000000001" }]
+
+[[journey.step]]
+do = "Press Enter again"
+press = "enter"
+until = [
+    { shows = { name = "Open post", role = "button" } },
+    { hides = { name = "Mark as posted", role = "button" } },
+]
+evidence = [{ check = "Q1019.03", look = true }, { check = "Q984.01", look = true }]
+
+[[journey.step]]
+do = "Change the link"
+click = { name = "Change link", role = "button" }
+until = [{ shows = { name = "Save link", role = "button" } }]
+evidence = [{ check = "Q1019.03", look = true }]
+
+[[journey.step]]
+do = "Save it as it is"
+click = { name = "Save link", role = "button" }
+until = [{ hides = { name = "Save link", role = "button" } }]
+evidence = [{ check = "Q1019.03", look = true }]
+
+[[journey.step]]
+do = "Open the link again"
+click = { name = "Change link", role = "button" }
+until = [{ shows = { name = "Save link", role = "button" } }]
+
+[[journey.step]]
+do = "Leave it"
+click = { name = "Cancel", role = "button" }
+until = [{ hides = { name = "Save link", role = "button" } }]
+evidence = [{ check = "Q1019.03", look = true }]
+
+[[journey]]
+id = "next-changed"
+about = "The cut changes after the files were made"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for The probe that never came back"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open The probe that never came back"
+click = { name = "The probe that never came back", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish", pt = "Publicação", role = "tabitem" }
+until = [{ shows = { starts = "Export (", pt = "Exportar (", role = "button" } }]
+
+[[journey.step]]
+do = "Type a title"
+fill = { field = { name = "Title", role = "edit" }, text = "A probe nobody waited for" }
+until = [{ shows = { name = "Revert", role = "button" } }]
+
+[[journey.step]]
+do = "See why nothing of it is exported yet"
+only_the_picture = "hovering changes nothing but the view"
+hover = { name = "Export", pt = "Exportar", role = "button" }
+evidence = [
+    { check = "Q984.02", expect = [{ off = { name = "Export", pt = "Exportar", role = "button" } }], look = true },
+]
+
+[[journey.step]]
+do = "Discard it"
+click = { name = "Revert", role = "button" }
+until = [{ hides = { name = "Revert", role = "button" } }]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [{ shows = { name = "Review & render", role = "button" } }]
+
+[[journey.step]]
+do = "Select a caption"
+click = { name = "It crossed the orbit of Mars", role = "listitem", at = [0.1, 0.5] }
+until = [{ chosen = { name = "It crossed the orbit of Mars", role = "listitem" } }]
+
+[[journey.step]]
+do = "Give the captions another style"
+click = { name = "Boxed", role = "radiobutton", nth = 1 }
+until = [
+    { query = "SELECT caption_style FROM timeline WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')", is = "boxed" },
+]
+
+[[journey.step]]
+do = "Go back to the video"
+click = { name = "Videos", role = "button" }
+until = [{ shows = { starts = "Export (", pt = "Exportar (", role = "button" } }]
+evidence = [
+    { check = "Q962.03", look = true },
+    { check = "Q905.02", look = true },
+]
+
+[[journey.step]]
+do = "See what leads its post"
+only_the_picture = "the picture tells"
+hover = { name = "About: The upload review", role = "button" }
+evidence = [
+    { check = "Q984.01", look = true },
+]
+
+[[journey.step]]
+do = "See the file it still plays"
+only_the_picture = "hovering changes nothing but the view"
+hover = { name = "Open the edit", role = "button" }
+evidence = [{ check = "Q905.02", look = true }]
+
+[[journey.step]]
+do = "Press Export over the list"
+click = { starts = "Export (", pt = "Exportar (", role = "button" }
+until = [{ shows = { name = "Export as they are", role = "button" } }]
+evidence = [{ check = "Q962.03", look = true }]
+
+[[journey.step]]
+do = "Go back"
+click = { name = "Go back", role = "button" }
+until = [{ hides = { name = "Export as they are", role = "button" } }]
+evidence = [
+    { check = "Q962.03", expect = [{ query = "SELECT count(*) FROM job WHERE kind = 'export'", is = "2" }], look = true },
+]
+
+[[journey.step]]
+do = "Press it again"
+click = { starts = "Export (", pt = "Exportar (", role = "button" }
+until = [{ shows = { name = "Export as they are", role = "button" } }]
+
+[[journey.step]]
+do = "Export them as they are"
+click = { name = "Export as they are", role = "button" }
+within = 60
+until = [
+    { query = "SELECT count(*) FROM job WHERE kind = 'export' AND state = 'done'", is = "3" },
+    { hides = { name = "Export as they are", role = "button" } },
+]
+evidence = [{ check = "Q962.03", look = true }]
+
+[[journey.step]]
+do = "Roll the networks"
+only_the_picture = "the picture tells"
+wheel = { over = { name = "YouTube", role = "listitem" }, notches = -10 }
+only_in = ["narrow"]
+
+[[journey.step]]
+do = "Pick Kick, exported before the change"
+click = { name = "Kick", role = "listitem" }
+until = [{ chosen = { name = "Kick", role = "listitem" } }]
+evidence = [
+    { check = "Q879.34", expect = [{ shows = { name = "Open Render", role = "button" } }, { shows = { name = "Show in folder", role = "button" } }], look = true },
+    { check = "Q984.01", expect = [{ shows = { name = "Open Render", role = "button" } }, { shows = { name = "Show in folder", role = "button" } }], look = true },
+]
+
+[[journey.step]]
+do = "Open its Render"
+click = { name = "Open Render", role = "button" }
+until = [{ shows = { starts = "Render (", pt = "Renderizar (", role = "button" } }]
+evidence = [{ check = "Q879.34", look = true }]

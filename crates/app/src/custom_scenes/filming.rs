@@ -7,7 +7,6 @@
 use std::collections::HashSet;
 use std::sync::Mutex;
 use std::sync::PoisonError;
-use std::time::SystemTime;
 
 use bardo_domain::{
     CodeFinding, FilmedClip, FrameShape, Job, JobFailure, JobFailureKind, JobId, JobKind, JobState,
@@ -255,7 +254,7 @@ impl FilmingHandler {
             return Ok(());
         };
         let gone = match plan
-            .scene_mut(index, SystemTime::now())
+            .scene_mut(index, bardo_domain::now())
             .map_err(unexpected)?
             .custom_scene_mut()
         {
@@ -285,7 +284,7 @@ impl FilmingHandler {
         };
         for (index, fingerprint) in scenes {
             let used = plan
-                .scene_mut(*index, SystemTime::now())
+                .scene_mut(*index, bardo_domain::now())
                 .map_err(unexpected)?
                 .custom_scene_mut()
                 .and_then(|custom| custom.in_use_mut());

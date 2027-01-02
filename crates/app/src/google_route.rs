@@ -158,7 +158,7 @@ impl GoogleRouteHandle {
         let settled = |checked: Option<GooglePlanChecked>| {
             checked.filter(|checked| {
                 !may_check_again(&checked.outcome)
-                    || (is_limit(&checked.outcome) && limit_holds(checked, SystemTime::now()))
+                    || (is_limit(&checked.outcome) && limit_holds(checked, bardo_domain::now()))
             })
         };
         if let Some(checked) = settled(self.last(program)) {

@@ -2094,6 +2094,51 @@ as versões anteriores estão só no `CHANGELOG.md`.
   pedia a chave de quem planeja as cenas, as outras etapas do vídeo
   continuavam pedindo. Em inglês, com a OpenAI escrevendo, o texto do
   aviso também estava errado ("a OpenAI key").
+- **Publicar diz o motivo, e no lugar certo** (#537): ao repetir cada
+  verificação da etapa apareceram pequenas falhas, agora corrigidas.
+  - Um envio que a rede recusou do jeito que foi, por ser repetido, por
+    exemplo, mostra o motivo dado pela própria rede, e um recusado por falta
+    de permissão diz o que conferir naquela rede, também em Tarefas, onde
+    falava de uma chave.
+  - Uma conta que não pode ser removida enquanto está conectada avisa no
+    cartão dela, não no fim da página.
+  - Depois de confirmar um envio numa revisão longa, o andamento do post
+    aparece na tela. O campo que o impede de começar também: uma capa,
+    um horário ou uma conta de marca digitados errado.
+  - Um envio que acabou de terminar não aparece mais, por um instante, como
+    falha dentro do Bardo.
+  - O limite de rascunhos do TikTok diz quando o próximo pode sair também
+    sob um rascunho já enviado.
+  - O fuso sob a data de um post é o daquela data, antes ou depois de uma
+    mudança de relógio.
+  - **Editar** numa observação sobre a miniatura ou um capítulo traz o campo
+    para a tela, e **Enter** salva o nome de um capítulo.
+  - A etapa procura de novo os arquivos renderizados cada vez que abre, e
+    não diz mais duas vezes que a miniatura está salva.
+- **Exportar para anúncios faz a profundidade que usa** (#537): um anúncio
+  com movimento de câmera por profundidade falhava nos formatos para
+  anúncios quando os mapas de profundidade ainda não existiam. Uma imagem
+  cuja profundidade não pode ser lida vai sem ela, e a exportação diz
+  quantas são.
+- **Custos acompanha o mês** (#537): deixada aberta na virada do mês, a tela
+  abre no mês novo. Um mês que você escolheu continua.
+- **A Visão geral acompanha uma tarefa que terminou** (#537): de vez em
+  quando ela continuava dizendo que o Bardo trabalhava num vídeo cujo post já
+  estava no ar, até você abrir outra tela.
+- **O motivo de uma gravação não ser importada fica à vista** (#537): em
+  Narração, uma gravação ou uma captura que não podia ser importada, por
+  falta de uma chave, por exemplo, avisava no topo da página, longe do
+  botão.
+- **As tabelas do Guia não cortam palavras** (#537): uma coluna curta ao lado
+  de uma longa partia "Instagram" em dois.
+- **Uma conta com o acesso retirado avisa uma vez só** (#537): depois de
+  **Verificar**, o cartão dela dava o mesmo motivo duas vezes. E os passos
+  para gerar o token do Instagram, no Guia, não contam mais o passo 3 duas
+  vezes.
+- **Um duplo clique em Mudar horário deixa o teclado na data** (#537): o
+  segundo clique o tirava de lá, e o que se digitava se perdia.
+- **Um Reel agendado diz o horário enquanto o Instagram o processa** (#537):
+  ele dizia que o Bardo publicaria assim que ficasse pronto. No X também.
 
 ## 0.9.0
 

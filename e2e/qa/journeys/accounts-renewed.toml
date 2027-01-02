@@ -1,0 +1,205 @@
+about = "Accounts checked after their access ran out, then renewed by themselves as Bardo opens"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+every_look = false
+prepare = [["save-keys"], ["save-app-credentials"]]
+cassettes = ["youtube-connect:1", "youtube-refresh:9", "youtube-account-read:9", "tiktok-connect:1", "tiktok-refresh:2", "tiktok-account-read:1", "x-connect:1", "x-refresh:9", "x-account-read:1", "instagram-connect:1", "instagram-refresh:1", "bardo-release-none"]
+upkeep = ["find-preview-nasa", "find-preview-commons", "find-preview-commons-clip", "find-preview-pexels", "find-preview-pixabay", "youtube-account-read", "youtube-numbers", "instagram-numbers", "tiktok-numbers", "youtube-video-numbers"]
+
+[[journey]]
+id = "renewed-checked"
+about = "Connects YouTube, X and TikTok, and checks each once its access ran out"
+
+[[journey.step]]
+do = "Open Channels and accounts"
+click = { name = "Channels and accounts", role = "tabitem" }
+until = [{ shows = { name = "Accounts", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open its Accounts"
+click = { name = "Accounts", role = "tabitem" }
+until = [{ shows = { name = "YouTube", role = "group" } }]
+
+[[journey.step]]
+do = "Connect YouTube"
+click = { name = "Connect", role = "button", within = { name = "YouTube", role = "group" } }
+until = [
+    { shows = { name = "Cancel", role = "button", within = { name = "YouTube", role = "group" } } },
+]
+
+[[journey.step]]
+do = "Allow on the page"
+beside = ["consent", "allow"]
+until = [
+    { shows = { name = "Disconnect", role = "button", within = { name = "YouTube", role = "group" } } },
+]
+
+[[journey.step]]
+do = "Connect X"
+click = { name = "Connect", role = "button", within = { name = "X", role = "group" } }
+until = [{ shows = { name = "Cancel", role = "button", within = { name = "X", role = "group" } } }]
+
+[[journey.step]]
+do = "Allow on the page"
+beside = ["consent", "allow"]
+until = [
+    { shows = { name = "Disconnect", role = "button", within = { name = "X", role = "group" } } },
+]
+
+[[journey.step]]
+do = "Connect TikTok"
+click = { name = "Connect", role = "button", within = { name = "TikTok", role = "group" } }
+until = [
+    { shows = { name = "Cancel", role = "button", within = { name = "TikTok", role = "group" } } },
+]
+
+[[journey.step]]
+do = "Allow on the page"
+beside = ["consent", "allow"]
+until = [
+    { shows = { name = "Disconnect", role = "button", within = { name = "TikTok", role = "group" } } },
+]
+
+[[journey.step]]
+do = "List what the vault holds"
+beside = ["list-tokens"]
+evidence = [
+    { check = "S10.64", expect = [{ file = "{logs}/tokens.txt", holds = "x space_archives: access token" }], files = ["{logs}/tokens.txt"] },
+]
+
+[[journey.step]]
+do = "Two hours go by"
+beside = ["clock", "+2h"]
+
+[[journey.step]]
+do = "Check YouTube"
+click = { name = "Check", role = "button", within = { name = "YouTube", role = "group" } }
+until = [{ asked = "youtube-account-read" }]
+evidence = [
+    { check = "S10.01", expect = [{ query = "SELECT (refreshed_at IS NOT NULL) || ' ' || (expires_at > refreshed_at) FROM network_connection JOIN network_account ON network_account.id = network_connection.account_id WHERE network_account.network = 'youtube'", is = "1 1" }, { asked = "youtube-refresh", times = 1 }, { asked = "youtube-account-read", times = 1 }] },
+]
+
+[[journey.step]]
+do = "List when its access was renewed"
+beside = ["list-tokens"]
+evidence = [
+    { check = "S10.01", expect = [{ file = "{logs}/tokens.txt", holds = "youtube spacearchives: access token" }], files = ["{logs}/tokens.txt"] },
+]
+
+[[journey.step]]
+do = "Another hour goes by"
+beside = ["clock", "+1h"]
+
+[[journey.step]]
+do = "Check X"
+click = { name = "Check", role = "button", within = { name = "X", role = "group" } }
+until = [{ asked = "x-account-read" }]
+evidence = [
+    { check = "S10.64", expect = [{ query = "SELECT (refreshed_at IS NOT NULL) || ' ' || (expires_at > refreshed_at) FROM network_connection JOIN network_account ON network_account.id = network_connection.account_id WHERE network_account.network = 'x'", is = "1 1" }, { asked = "x-refresh", times = 1 }, { asked = "x-account-read", times = 1 }] },
+]
+
+[[journey.step]]
+do = "Another 22 hours go by"
+beside = ["clock", "+22h"]
+
+[[journey.step]]
+do = "Check TikTok"
+click = { name = "Check", role = "button", within = { name = "TikTok", role = "group" } }
+until = [{ asked = "tiktok-account-read" }]
+evidence = [
+    { check = "S10.52", expect = [{ query = "SELECT (refreshed_at IS NOT NULL) || ' ' || (expires_at > refreshed_at) FROM network_connection JOIN network_account ON network_account.id = network_connection.account_id WHERE network_account.network = 'tiktok'", is = "1 1" }, { asked = "tiktok-refresh", times = 1 }, { asked = "tiktok-account-read", times = 1 }] },
+]
+
+[[journey.step]]
+do = "List what the vault holds now"
+beside = ["list-tokens"]
+evidence = [
+    { check = "S10.64", expect = [{ file = "{logs}/tokens.txt", holds = "x space_archives: access token" }], files = ["{logs}/tokens.txt"] },
+    { check = "S10.52", expect = [{ file = "{logs}/tokens.txt", holds = "tiktok spacearchives: access token" }], files = ["{logs}/tokens.txt"] },
+]
+
+[[journey]]
+id = "renewed-days-later"
+about = "Connects Instagram, closes Bardo, and opens it again 53 days later"
+
+[[journey.step]]
+do = "Open Channels and accounts"
+click = { name = "Channels and accounts", role = "tabitem" }
+until = [{ shows = { name = "Accounts", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open its Accounts"
+click = { name = "Accounts", role = "tabitem" }
+until = [{ shows = { name = "YouTube", role = "group" } }]
+
+[[journey.step]]
+do = "Connect Instagram"
+click = { name = "Connect", role = "button", within = { name = "Instagram Reels", role = "group" } }
+until = [{ shows = { name = "User access token", role = "edit" } }]
+
+[[journey.step]]
+do = "Paste a token"
+only_the_picture = "the picture tells"
+fill = { field = { name = "User access token", role = "edit" }, text = "EAABqa1token" }
+
+[[journey.step]]
+do = "Connect with it"
+click = { name = "Connect", role = "button", within = { name = "Instagram Reels", role = "group" } }
+until = [
+    { shows = { name = "Connect this one", role = "button", within = { name = "Instagram Reels", role = "group" }, nth = 2 } },
+]
+
+[[journey.step]]
+do = "Take the second account"
+click = { name = "Connect this one", role = "button", within = { name = "Instagram Reels", role = "group" }, nth = 2 }
+until = [
+    { shows = { name = "Disconnect", role = "button", within = { name = "Instagram Reels", role = "group" } } },
+]
+evidence = [
+    { check = "S10.33", expect = [{ query = "SELECT coalesce(refreshed_at, 0) FROM network_connection JOIN network_account ON network_account.id = network_connection.account_id WHERE network_account.network = 'instagram_reels'", is = "0" }] },
+]
+
+[[journey.step]]
+do = "List when its access ends"
+beside = ["list-tokens"]
+evidence = [
+    { check = "S10.33", expect = [{ file = "{logs}/tokens.txt", holds = "instagram_reels " }], files = ["{logs}/tokens.txt"] },
+]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+until = [{ closed = true }]
+
+[[journey.step]]
+do = "53 days go by"
+beside = ["clock", "+53d"]
+
+[[journey.step]]
+do = "Open Bardo again"
+bardo = "open"
+until = [{ asked = "instagram-refresh" }, { asked = "tiktok-refresh" }]
+
+[[journey.step]]
+do = "Open Channels and accounts"
+click = { name = "Channels and accounts", role = "tabitem" }
+until = [{ shows = { name = "Accounts", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open its Accounts"
+click = { name = "Accounts", role = "tabitem" }
+until = [
+    { shows = { name = "Disconnect", role = "button", within = { name = "TikTok", role = "group" } } },
+]
+evidence = [
+    { check = "S10.33", expect = [{ query = "SELECT (refreshed_at > connected_at + 4492800000) || ' ' || (expires_at - refreshed_at > 5000000000) FROM network_connection JOIN network_account ON network_account.id = network_connection.account_id WHERE network_account.network = 'instagram_reels'", is = "1 1" }, { asked = "instagram-refresh", times = 1 }] },
+    { check = "S10.52", expect = [{ query = "SELECT (refreshed_at IS NOT NULL) || ' ' || (expires_at > refreshed_at) FROM network_connection JOIN network_account ON network_account.id = network_connection.account_id WHERE network_account.network = 'tiktok'", is = "1 1" }, { asked = "tiktok-refresh", times = 1 }] },
+]
+
+[[journey.step]]
+do = "List what the vault holds 53 days later"
+beside = ["list-tokens"]
+evidence = [
+    { check = "S10.33", expect = [{ file = "{logs}/tokens.txt", holds = "instagram_reels " }], files = ["{logs}/tokens.txt"] },
+    { check = "S10.52", files = ["{logs}/tokens.txt"] },
+]

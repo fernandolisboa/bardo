@@ -255,40 +255,6 @@ pub fn earlier(folder: &Path) -> anyhow::Result<BTreeMap<String, Shown>> {
     Ok(found)
 }
 
-/// Tells every run of `plan` how long it took in the rounds kept in `folder`,
-/// whatever came of it. One that left no word, as when its job ran out of
-/// time, is taken to be as long as the longest of its file's other looks.
-pub fn times(plan: &mut Plan, folder: &Path) -> anyhow::Result<()> {
-    let (mut runs, mut files) = (BTreeMap::new(), BTreeMap::new());
-    let longest = |of: &mut BTreeMap<String, u32>, name: &str, seconds: u32| {
-        let most = of.entry(name.to_owned()).or_default();
-        *most = seconds.max(*most);
-    };
-    for round in
-        std::fs::read_dir(folder).with_context(|| format!("reading {}", folder.display()))?
-    {
-        let Ok(verdicts) = std::fs::read(round?.path().join("verdicts.json")) else {
-            continue;
-        };
-        let Ok(verdicts) = serde_json::from_slice::<Report>(&verdicts) else {
-            continue;
-        };
-        for run in verdicts.runs {
-            let seconds = run.seconds.ceil() as u32;
-            longest(&mut runs, &run.name, seconds);
-            // A journey's id is in one file alone.
-            if let Some(first) = run.journeys.first() {
-                longest(&mut files, &first.id, seconds);
-            }
-        }
-    }
-    for run in plan.shards.iter_mut().flat_map(|shard| &mut shard.runs) {
-        let file = || files.get(&run.journeys.first()?.id);
-        run.took = runs.get(&run.name).or_else(file).copied();
-    }
-    Ok(())
-}
-
 /// Takes out of `plan` what `earlier` rounds showed.
 pub fn leave_out(plan: &mut Plan, earlier: &BTreeMap<String, Shown>) -> anyhow::Result<()> {
     let runs: Vec<Run> = plan.shards.drain(..).flat_map(|shard| shard.runs).collect();
@@ -315,7 +281,7 @@ pub fn leave_out(plan: &mut Plan, earlier: &BTreeMap<String, Shown>) -> anyhow::
 mod tests {
     use super::super::format::File;
     use super::super::names::Names;
-    use super::super::plan::{Shard, plan};
+    use super::super::plan::plan;
     use super::super::report::{CheckResult, JourneyResult, Verdict};
     use super::*;
 
@@ -502,24 +468,6 @@ evidence = [{ check = "S12.1" }]
         assert_eq!(second.shown.len(), 1);
         assert_eq!(second.shown[0].round, "71");
         assert_eq!(second.shown[0].first_try, ["lost"]);
-
-        // Each run is as long as it was, and one that left no word as the
-        // longest of its file: then no two share a job of 12 minutes.
-        let mut slow = repository.plan(LAMP, "b");
-        assert_eq!(slow.shards.len(), 1);
-        let mut told = verdicts.clone();
-        told.runs[2].seconds = 700.2;
-        keep("71", &plan, &told);
-        times(&mut slow, &rounds).unwrap();
-        leave_out(&mut slow, &BTreeMap::new()).unwrap();
-        let took = |shard: &Shard| -> Vec<_> { shard.runs.iter().map(|run| run.took).collect() };
-        let took: Vec<_> = slow.shards.iter().map(took).collect();
-        assert_eq!(
-            took,
-            [vec![Some(1), Some(1), Some(701)], vec![Some(701)]],
-            "the last, by its file"
-        );
-        keep("71", &plan, &verdicts);
 
         // The second round's word for the first's is enough later on.
         let held = Report {

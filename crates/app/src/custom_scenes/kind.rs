@@ -80,7 +80,7 @@ impl CodeKind {
         plan: &mut ScenePlan,
         index: usize,
     ) -> Result<Option<Held<'_>>, NoSuchScene> {
-        let scene = plan.scene_mut(index, SystemTime::now())?;
+        let scene = plan.scene_mut(index, bardo_domain::now())?;
         Ok(match self {
             Self::Page => scene.custom_scene_mut().map(Held::Page),
             Self::Script => (scene.three_d_scene_mut())

@@ -45,7 +45,7 @@
 
 use std::path::PathBuf;
 use std::sync::Arc;
-use std::time::{Duration, SystemTime};
+use std::time::Duration;
 
 use bardo_domain::{
     ApiKey, AspectRatio, CastDraft, CastKind, CastMember, ClipReferenceJob, CostPurpose,
@@ -1126,7 +1126,7 @@ pub(crate) fn to_json(payload: &impl Serialize) -> String {
 pub(crate) fn wait_for_folder(cx: &mut Option<&mut JobContext>) -> Result<(), JobFailure> {
     match cx.as_mut() {
         Some(cx) => {
-            cx.defer(SystemTime::now());
+            cx.defer(bardo_domain::now());
             Ok(())
         }
         None => Err(JobFailure::new(
@@ -1806,7 +1806,7 @@ impl SceneHandler {
             .filter_map(|place| uuid::Uuid::parse_str(&place.character).ok())
             .map(bardo_domain::WorldItemId::from)
             .collect();
-        let now = SystemTime::now();
+        let now = bardo_domain::now();
         let generation = Generation {
             id: GenerationId::new(),
             owner: self.owner,
@@ -2316,7 +2316,7 @@ impl SceneHandler {
                     None => waiting.push((people, vec![index + 1])),
                 }
                 if let Some(mut plan) = self.saved_plan(project, plan_id)? {
-                    plan.scene_mut(index, SystemTime::now())
+                    plan.scene_mut(index, bardo_domain::now())
                         .map_err(unexpected)?
                         .fail(JobFailureKind::PortraitMissing);
                     self.plans.save_scene(&plan, index).map_err(unexpected)?;
@@ -2328,7 +2328,7 @@ impl SceneHandler {
                         if !tried.contains(&member) {
                             tried.push(member);
                         }
-                        let now = SystemTime::now();
+                        let now = bardo_domain::now();
                         let gone = plan
                             .cast_mut(member, now)
                             .ok()
@@ -2389,7 +2389,7 @@ impl SceneHandler {
                         }
                         Err(why) => {
                             if let Some(mut plan) = self.saved_plan(project, plan_id)? {
-                                plan.scene_mut(index, SystemTime::now())
+                                plan.scene_mut(index, bardo_domain::now())
                                     .map_err(unexpected)?
                                     .fail(JobFailureKind::Files);
                                 self.plans.save_scene(&plan, index).map_err(unexpected)?;
@@ -2575,7 +2575,7 @@ impl SceneHandler {
                     return Err(failure);
                 }
                 if let Some(mut plan) = self.saved_plan(project, plan_id)? {
-                    plan.scene_mut(index, SystemTime::now())
+                    plan.scene_mut(index, bardo_domain::now())
                         .map_err(unexpected)?
                         .fail(JobFailureKind::RealPerson);
                     self.plans.save_scene(&plan, index).map_err(unexpected)?;
@@ -2627,7 +2627,7 @@ impl SceneHandler {
                             prompt,
                             output: file.clone(),
                             usage: image.usage.tokens(),
-                            generated_at: SystemTime::now(),
+                            generated_at: bardo_domain::now(),
                             job: Some(job),
                         },
                     };
@@ -2638,7 +2638,7 @@ impl SceneHandler {
                         return Ok(());
                     };
                     let pushed = plan
-                        .scene_mut(index, SystemTime::now())
+                        .scene_mut(index, bardo_domain::now())
                         .map_err(unexpected)?
                         .add_drawing_with(image, Some(used), with_product, drawn);
                     self.plans.save_scene(&plan, index).map_err(unexpected)?;
@@ -2661,7 +2661,7 @@ impl SceneHandler {
                         format!("{}, scene {}: {}", key.name(), index + 1, failure.detail),
                     );
                     if let Some(mut plan) = self.saved_plan(project, plan_id)? {
-                        plan.scene_mut(index, SystemTime::now())
+                        plan.scene_mut(index, bardo_domain::now())
                             .map_err(unexpected)?
                             .fail(kind);
                         self.plans.save_scene(&plan, index).map_err(unexpected)?;
@@ -2844,7 +2844,7 @@ impl SceneHandler {
                     provider: Some(key.provider()),
                     model: image.model.clone(),
                     prompt,
-                    generated_at: SystemTime::now(),
+                    generated_at: bardo_domain::now(),
                     job: Some(job),
                     origin: bardo_domain::PictureOrigin::Video,
                     confirmed_at: None,
@@ -2987,7 +2987,7 @@ impl SceneHandler {
                         prompt,
                         output: file.clone(),
                         usage: image.usage.tokens(),
-                        generated_at: SystemTime::now(),
+                        generated_at: bardo_domain::now(),
                         job: Some(job),
                     },
                 };
@@ -3008,7 +3008,7 @@ impl SceneHandler {
                     return Ok(());
                 }
                 let replaced = plan
-                    .cast_mut(member, SystemTime::now())
+                    .cast_mut(member, bardo_domain::now())
                     .map_err(unexpected)?
                     .set_sheet(sheet, portrait.generation.id);
                 self.plans
@@ -3124,7 +3124,7 @@ impl SceneHandler {
                 return Err(failure);
             }
             if let Some(mut plan) = self.saved_plan(project, plan_id)?
-                && let Ok(cast) = plan.cast_mut(member, SystemTime::now())
+                && let Ok(cast) = plan.cast_mut(member, bardo_domain::now())
             {
                 cast.fail(JobFailureKind::RealPerson);
                 self.plans
@@ -3177,7 +3177,7 @@ impl SceneHandler {
                         prompt,
                         output: file.clone(),
                         usage: image.usage.tokens(),
-                        generated_at: SystemTime::now(),
+                        generated_at: bardo_domain::now(),
                         job: Some(job),
                     },
                 };
@@ -3195,7 +3195,7 @@ impl SceneHandler {
                     return Ok(());
                 }
                 let cast = plan
-                    .cast_mut(member, SystemTime::now())
+                    .cast_mut(member, bardo_domain::now())
                     .map_err(unexpected)?;
                 let replaced = cast.set_portrait(portrait.clone());
                 // A three-view sheet shows the portrait it was drawn from
@@ -3247,7 +3247,7 @@ impl SceneHandler {
                 );
                 // A failure is about the description it was drawn from.
                 if let Some(mut plan) = self.saved_plan(project, plan_id)?
-                    && let Ok(cast) = plan.cast_mut(member, SystemTime::now())
+                    && let Ok(cast) = plan.cast_mut(member, bardo_domain::now())
                     && *cast.description() == description
                 {
                     cast.fail(kind);
@@ -3976,7 +3976,7 @@ impl Bardo {
         if self.narration_busy(plan.project) {
             return Err(SceneError::NarrationBusy);
         }
-        let fitted = plan.fitted_to(&narration, SystemTime::now())?;
+        let fitted = plan.fitted_to(&narration, bardo_domain::now())?;
         // A cut saved since the narration changed was laid out on the old
         // times under this same plan and narration: it goes, and the
         // editor builds the rough cut on the new ones.
@@ -3998,7 +3998,7 @@ impl Bardo {
         let mut plan = self.own_plan(project)?;
         let prompt = ScenePrompt::new(prompt).map_err(SceneError::Invalid)?;
         if plan
-            .scene_mut(index, SystemTime::now())?
+            .scene_mut(index, bardo_domain::now())?
             .edit_prompt(prompt)
         {
             self.scene_plans.save_scene(&plan, index)?;
@@ -4484,7 +4484,7 @@ impl Bardo {
         let mut plan = self.own_plan(project)?;
         // A job drawing the sheet would put it back.
         self.scenes_idle(plan.project)?;
-        let removed = plan.cast_mut(member, SystemTime::now())?.remove_sheet();
+        let removed = plan.cast_mut(member, bardo_domain::now())?.remove_sheet();
         if let Some(removed) = removed {
             self.scene_plans.save_cast_member(&plan, member)?;
             crate::proxies::remove_media(self.files.as_ref(), plan.project, &removed.file);
@@ -4505,7 +4505,7 @@ impl Bardo {
         // A job drawing the scenes would draw some with the old look.
         self.scenes_idle(plan.project)?;
         let description = ScenePrompt::new(description).map_err(SceneError::Invalid)?;
-        let cast = plan.cast_mut(member, SystemTime::now())?;
+        let cast = plan.cast_mut(member, bardo_domain::now())?;
         let (changed, dropped) = cast.edit_description(description);
         // A world character's look is edited on the World screen: edited
         // here, the member becomes this video's own (#337).
@@ -4538,7 +4538,7 @@ impl Bardo {
         // A job drawing the scenes would draw some each way.
         self.scenes_idle(plan.project)?;
         if plan
-            .cast_mut(member, SystemTime::now())?
+            .cast_mut(member, bardo_domain::now())?
             .set_described_only(described_only)
         {
             self.scene_plans.save_cast_member(&plan, member)?;
@@ -4571,7 +4571,7 @@ impl Bardo {
         // A job drawing the scenes would draw some in the old place.
         self.scenes_idle(plan.project)?;
         let description = ScenePrompt::new(description).map_err(SceneError::Invalid)?;
-        let edited = plan.place_mut(place, SystemTime::now())?;
+        let edited = plan.place_mut(place, bardo_domain::now())?;
         if edited.edit_description(description) {
             // The user's description is no longer the world place's (#338):
             // the place becomes the video's own, as an edited cast member.
@@ -4593,7 +4593,7 @@ impl Bardo {
             .scene(index)?
             .pending()
             .and_then(|image| image.generation.job);
-        let replaced = plan.scene_mut(index, SystemTime::now())?.accept_image()?;
+        let replaced = plan.scene_mut(index, bardo_domain::now())?.accept_image()?;
         self.scene_plans.save_scene(&plan, index)?;
         if let Some(replaced) = replaced {
             crate::proxies::remove_media(self.files.as_ref(), plan.project, &replaced.file);
@@ -4619,7 +4619,7 @@ impl Bardo {
         index: usize,
     ) -> Result<ScenePlan, SceneError> {
         let mut plan = self.own_plan(project)?;
-        let dropped = plan.scene_mut(index, SystemTime::now())?.reject_image()?;
+        let dropped = plan.scene_mut(index, bardo_domain::now())?.reject_image()?;
         self.scene_plans.save_scene(&plan, index)?;
         crate::proxies::remove_media(self.files.as_ref(), plan.project, &dropped.file);
         self.settle_pictures_checked(&plan);
@@ -4666,6 +4666,7 @@ impl Bardo {
 #[cfg(test)]
 pub(crate) mod tests {
     use std::time::Instant;
+    use std::time::SystemTime;
 
     use bardo_domain::{
         Alignment, ChannelDraft, CharTiming, ContentLanguage, Country, JobState, ProviderFailure,

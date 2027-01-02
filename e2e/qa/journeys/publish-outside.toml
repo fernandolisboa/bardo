@@ -1,0 +1,214 @@
+about = "What Publish opens outside Bardo, a highlight's next step, and a script selected whole"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+every_look = false
+prepare = [["save-keys"], ["render", "x"], ["write", "INSERT INTO video_metadata (project_id, network, profile_id, title, description, tags, generation_id, edited, updated_at, titles) SELECT (SELECT id FROM video_project WHERE title = 'And everybody in the room stood up'), network, profile_id, title, 'Everybody in the room stood up when the signal came back.', tags, generation_id, 1, updated_at, '' FROM video_metadata WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')"]]
+cassettes = []
+upkeep = ["find-preview-nasa", "find-preview-commons", "find-preview-commons-clip", "find-preview-pexels", "find-preview-pixabay", "youtube-account-read", "youtube-numbers", "instagram-numbers", "tiktok-numbers", "youtube-video-numbers"]
+
+[[journey]]
+id = "script-selected"
+about = "Selects the whole script, and its notes stay where they are"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for The probe that never came back"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open The probe that never came back"
+click = { name = "The probe that never came back", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Script"
+click = { starts = "Script", pt = "Roteiro", role = "tabitem" }
+until = [{ shows = { name = "Script", role = "edit" } }]
+
+[[journey.step]]
+do = "Put the keyboard in it"
+only_the_picture = "the caret goes there"
+click = { name = "Script", role = "edit" }
+evidence = [{ check = "Q879.34" }]
+
+[[journey.step]]
+do = "Select it all"
+only_the_picture = "the text is selected"
+press = "ctrl+a"
+evidence = [{ check = "Q879.34" }]
+
+[[journey]]
+id = "highlight-next"
+about = "A highlight: rendered first, then exported"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for And everybody in the room stood up"
+type = "and everybody in"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "and everybody in" },
+    { shows = { name = "And everybody in the room stood up", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open And everybody in the room stood up"
+click = { name = "And everybody in the room stood up", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Leave YouTube out"
+click = { starts = "YouTube · ", pt = "YouTube · ", role = "checkbox" }
+until = [{ shows = { name = "Render (3)", pt = "Renderizar (3)", role = "button" } }]
+
+[[journey.step]]
+do = "Leave TikTok out"
+click = { starts = "TikTok · ", pt = "TikTok · ", role = "checkbox" }
+until = [{ shows = { name = "Render (2)", pt = "Renderizar (2)", role = "button" } }]
+
+[[journey.step]]
+do = "Leave Instagram Reels out"
+click = { starts = "Instagram Reels · ", pt = "Instagram Reels · ", role = "checkbox" }
+until = [{ shows = { name = "Render (1)", pt = "Renderizar (1)", role = "button" } }]
+
+[[journey.step]]
+do = "Ask to render X"
+click = { starts = "Render (", pt = "Renderizar (", role = "button" }
+until = [{ shows = { name = "Render now", role = "button" } }]
+
+[[journey.step]]
+do = "Render it"
+click = { name = "Render now", role = "button" }
+within = 180
+until = [{ query = "SELECT count(*) FROM render WHERE network = 'x'", is = "2" }]
+
+[[journey.step]]
+do = "Go to Publish"
+click = { starts = "Publish", pt = "Publicação", role = "tabitem" }
+until = [{ shows = { starts = "Export (", pt = "Exportar (", role = "button" } }]
+
+[[journey.step]]
+do = "Pick X"
+click = { name = "X", role = "listitem" }
+until = [
+    { chosen = { name = "X", role = "listitem" } },
+    { shows = { name = "Export", pt = "Exportar", role = "button" } },
+]
+evidence = [{ check = "Q856.02" }, { check = "Q984.01" }]
+
+[[journey.step]]
+do = "Pick TikTok, with no file yet"
+click = { name = "TikTok", role = "listitem" }
+until = [{ shows = { name = "Open Render", role = "button" } }]
+evidence = [{ check = "Q984.01" }]
+
+[[journey.step]]
+do = "Go back to X"
+click = { name = "X", role = "listitem" }
+until = [{ shows = { name = "Export", pt = "Exportar", role = "button" } }]
+
+[[journey.step]]
+do = "Export X alone"
+click = { name = "Export", pt = "Exportar", role = "button" }
+within = 40
+until = [
+    { shows = { name = "Mark as posted", role = "button" } },
+    { shows = { name = "Show in folder", role = "button" } },
+]
+evidence = [{ check = "Q984.01" }, { check = "Q984.02" }]
+
+[[journey.step]]
+do = "Show its folder"
+only_the_picture = "Explorer opens over it"
+click = { name = "Show in folder", role = "button" }
+
+[[journey.step]]
+do = "Give it a moment"
+press = "down"
+nothing_happens = "it is a window of another program"
+
+[[journey.step]]
+do = "Give it a moment"
+press = "down"
+nothing_happens = "it is a window of another program"
+
+[[journey.step]]
+do = "Give it a moment"
+press = "down"
+nothing_happens = "it is a window of another program"
+evidence = [{ check = "Q984.01", screen = true, files = ["{exports}/**/metadata.txt"] }]
+
+[[journey]]
+id = "post-opens"
+about = "Opens the post it was linked to, in the browser"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for And everybody in the room stood up"
+type = "and everybody in"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "and everybody in" },
+    { shows = { name = "And everybody in the room stood up", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open And everybody in the room stood up"
+click = { name = "And everybody in the room stood up", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Pick X"
+click = { name = "X", role = "listitem" }
+until = [{ shows = { name = "Mark as posted", role = "button" } }]
+
+[[journey.step]]
+do = "Type the link of its post"
+fill = { field = { name = "Paste the post's link", role = "edit" }, text = "https://x.com/space_archives/status/1790000000000000001" }
+until = [{ field = { name = "Paste the post's link", role = "edit" }, is = "https://x.com/space_archives/status/1790000000000000001" }]
+
+[[journey.step]]
+do = "Press Enter"
+press = "enter"
+until = [
+    { shows = { name = "Open post", role = "button" } },
+    { hides = { name = "Mark as posted", role = "button" } },
+]
+
+[[journey.step]]
+do = "Open the post"
+only_the_picture = "the browser opens over it"
+click = { name = "Open post", role = "button" }
+
+[[journey.step]]
+do = "Give it a moment"
+press = "down"
+nothing_happens = "it is a window of another program"
+
+[[journey.step]]
+do = "Give it a moment"
+press = "down"
+nothing_happens = "it is a window of another program"
+
+[[journey.step]]
+do = "Give it a moment"
+press = "down"
+nothing_happens = "it is a window of another program"
+evidence = [{ check = "Q984.01", screen = true }]

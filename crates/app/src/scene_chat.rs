@@ -18,7 +18,7 @@
 
 use std::collections::HashMap;
 use std::sync::Arc;
-use std::time::{Duration, SystemTime};
+use std::time::Duration;
 
 use bardo_domain::{
     ApiKey, CHAT_HISTORY_MESSAGES, ChatApplyError, ChatOption, ChatOptionKind, ChatOutcome,
@@ -981,7 +981,7 @@ impl JobHandler for SceneChatHandler {
             &text,
             reply,
             cx.id(),
-            SystemTime::now(),
+            bardo_domain::now(),
         );
         self.chats.save_chat_message(&message).map_err(unexpected)?;
         Kept::settle(cx);
@@ -1500,7 +1500,7 @@ impl Bardo {
         let plan = self.own_plan(project)?;
         self.chat_open(&plan, index, target)?;
         let mut request =
-            SceneChatMessage::request(plan.id, index, target, text, SystemTime::now())
+            SceneChatMessage::request(plan.id, index, target, text, bardo_domain::now())
                 .map_err(SceneChatError::Invalid)?;
         let work = Work::SceneChat {
             project: project.to_string(),
@@ -1755,7 +1755,7 @@ impl Bardo {
                     .and_then(|_| bardo_domain::ScenePrompt::new(&option.prompt).ok());
                 if let Some(prompt) = prompt
                     && plan
-                        .scene_mut(index, SystemTime::now())?
+                        .scene_mut(index, bardo_domain::now())?
                         .edit_prompt(prompt)
                 {
                     self.scene_plans.save_scene(plan, index)?;
@@ -1779,7 +1779,7 @@ impl Bardo {
                     .and_then(|motion| bardo_domain::ScenePrompt::new(motion).ok());
                 if let Some(motion) = motion
                     && plan
-                        .scene_mut(index, SystemTime::now())?
+                        .scene_mut(index, bardo_domain::now())?
                         .set_motion_prompt(Some(motion))
                 {
                     self.scene_plans.save_scene(plan, index)?;
