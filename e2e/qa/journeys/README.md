@@ -124,7 +124,7 @@ Reviewers get `qa-evidence`: nothing in it, names included, says what the harnes
 - What a pop-up's own box scrolls out of sight still has a place inside the window, so the runner clicks there, on what is behind: `wheel` over the box first.
 - Typing is not instant: the list under a field follows letter by letter, and what a step waits for may hold before the last one. Wait for the field too (`{ field = …, is = "the whole text" }`), or the next step acts on a list that still moves.
 - Windows plays a release build: what only a development copy offers (*3D scenes* in Settings and in the Guide, until the installed Bardo offers them) is not there, although the local player, a debug build, shows it.
-- While a video plays, a step on Windows takes from four to twenty seconds, and a short video is over two steps later. To show it playing, click *Play* and then *Pause*, with nothing between; near its end, wait for *Pause* to leave by itself.
+- While a video plays, a step on Windows takes from four to twenty seconds (over two minutes in a large window), and a short video is over two steps later. To show it playing, click *Play* and then *Pause*, with nothing between; near its end, wait for *Pause* to leave by itself.
 - What loads by itself moves what is under it: in the form of a composed scene, wait for the line about browsers to leave before a click.
 - A theme of high contrast or of the terminal brings its own accent, so *Accent* is not in the Appearance panel; Caderno folds the channel of a video's header into “+11”, its narrow window has a menu in place of the rail, and it opens a scene in the list, not beside it. Say `not_in` or `only_in` where a step meets one.
 - A file's recordings have to be asked for in every look its journeys run in: paid journeys go in a file with no `look` evidence, and `every_look = false` where no look changes their result.
@@ -141,7 +141,7 @@ Reviewers get `qa-evidence`: nothing in it, names included, says what the harnes
 
 ## How much fits
 
-A run of a file is one look, and a job takes about 12 minutes of them. A step takes about half a second here and about one and a half on Windows; opening Bardo takes five, and setting a run up some ten (half a minute for the first of a job, which draws the showcase's pictures for the others). Journeys of 10 to 50 steps are easy to follow when one stops: one subject, from where it starts to where a user would be done. Split a file where the seed, the recordings or the looks differ, not by number of checks. One journey can answer for many checks: the same picture may name several in its `evidence`.
+A run of a file is one look, and a job takes about 12 minutes of them. How long each took in the rounds before tells how they are shared; a file nobody played yet is guessed by its steps. A step takes about half a second here and about one and a half on Windows; opening Bardo takes five, and setting a run up some ten (half a minute for the first of a job, which draws the showcase's pictures for the others). Journeys of 10 to 50 steps are easy to follow when one stops: one subject, from where it starts to where a user would be done. Split a file where the seed, the recordings or the looks differ, not by number of checks. One journey can answer for many checks: the same picture may name several in its `evidence`.
 
 ## Rounds of a pull request
 

@@ -56,7 +56,7 @@ pub enum Verdict {
     Broke,
 }
 
-#[derive(Debug, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Report {
     /// What earlier rounds of the pull request showed.
     #[serde(default)]
