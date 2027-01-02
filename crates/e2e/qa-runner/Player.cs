@@ -401,8 +401,12 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
         }
         if (condition.NoFile is { } gone)
         {
-            var files = stage.Files(gone);
-            return (files.Count == 0, $"{files.FirstOrDefault()} is still there");
+            try
+            {
+                var files = stage.Files(gone);
+                return (files.Count == 0, $"{files.FirstOrDefault()} is still there");
+            }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException) { return (false, error.Message); }
         }
         if (condition.Asked is { } cassette)
         {

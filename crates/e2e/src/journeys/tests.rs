@@ -133,6 +133,11 @@ fn a_step_that_would_prove_nothing_is_refused() {
             "check = \"S12.2\", expect = [{ asked = \"nobody\" }]",
             "nobody is not among",
         ),
+        (
+            "check = \"S12.2\"",
+            "check = \"S12.2\", expect = [{ no_file = \"{projects}/The probe*/guide-*\" }]",
+            "`*` goes in the last piece",
+        ),
         ("seed = ", "minutes = 41\nseed = ", "at most 40"),
         (
             "seed = \"showcase\"",

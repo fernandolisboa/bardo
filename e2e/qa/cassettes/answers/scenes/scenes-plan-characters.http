@@ -1,0 +1,219 @@
+HTTP/2 200
+content-type: text/event-stream; charset=utf-8
+
+event: message_start
+data: {"type":"message_start","message":{"id":"msg_01ScenesPlanCharacters","type":"message","role":"assistant","model":"claude-opus-5-6","content":[],"stop_reason":null,"stop_sequence":null,"usage":{"input_tokens":1460,"cache_creation_input_tokens":0,"cache_read_input_tokens":0,"output_tokens":1}}}
+
+event: content_block_start
+data: {"type":"content_block_start","index":0,"content_block":{"type":"text","text":""}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"{\"story\": \"Captain Vega tells the whole story herself.\", \"ca"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"st\": [], \"places\": [], \"props\": [], \"scenes\": [{\"first_sente"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"nce\": 0, \"place\": -1, \"prompt\": \"The captain at her console,"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":" moment 1\", \"cast\": [], \"motion\": \"Slow push in\", \"objects\":"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":" [], \"props\": [], \"continues\": false, \"camera\": {\"position\":"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":" \"\", \"lens\": \"\", \"move\": \"\", \"learns\": \"\"}, \"composed\": {\"de"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"sign\": \"character\", \"character\": 1, \"poses\": [{\"cue_words\": "}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"\"\", \"pose\": \"explain\"}], \"title\": \"\", \"title_cue_words\": \"\","}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":" \"lines\": []}}, {\"first_sentence\": 1, \"place\": -1, \"prompt\":"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":" \"The captain at her console, moment 2\", \"cast\": [], \"motion"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"\": \"Slow push in\", \"objects\": [], \"props\": [], \"continues\": "}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"false, \"camera\": {\"position\": \"\", \"lens\": \"\", \"move\": \"\", \"l"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"earns\": \"\"}, \"composed\": {\"design\": \"character\", \"character\""}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":": 1, \"poses\": [{\"cue_words\": \"\", \"pose\": \"rest\"}], \"title\": "}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"\"\", \"title_cue_words\": \"\", \"lines\": []}}, {\"first_sentence\":"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":" 2, \"place\": -1, \"prompt\": \"The captain at her console, mome"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"nt 3\", \"cast\": [], \"motion\": \"Slow push in\", \"objects\": [], "}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"\"props\": [], \"continues\": false, \"camera\": {\"position\": \"\", "}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"\"lens\": \"\", \"move\": \"\", \"learns\": \"\"}, \"composed\": {\"design\""}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":": \"character\", \"character\": 1, \"poses\": [{\"cue_words\": \"\", \""}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"pose\": \"explain\"}], \"title\": \"\", \"title_cue_words\": \"\", \"lin"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"es\": []}}, {\"first_sentence\": 3, \"place\": -1, \"prompt\": \"The"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":" captain at her console, moment 4\", \"cast\": [], \"motion\": \"S"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"low push in\", \"objects\": [], \"props\": [], \"continues\": false"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":", \"camera\": {\"position\": \"\", \"lens\": \"\", \"move\": \"\", \"learns"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"\": \"\"}, \"composed\": {\"design\": \"character\", \"character\": 1, "}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"\"poses\": [{\"cue_words\": \"\", \"pose\": \"rest\"}], \"title\": \"\", \""}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"title_cue_words\": \"\", \"lines\": []}}, {\"first_sentence\": 4, \""}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"place\": -1, \"prompt\": \"The captain at her console, moment 5\""}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":", \"cast\": [], \"motion\": \"Slow push in\", \"objects\": [], \"prop"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"s\": [], \"continues\": false, \"camera\": {\"position\": \"\", \"lens"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"\": \"\", \"move\": \"\", \"learns\": \"\"}, \"composed\": {\"design\": \"ch"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"aracter\", \"character\": 1, \"poses\": [{\"cue_words\": \"\", \"pose\""}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":": \"explain\"}], \"title\": \"\", \"title_cue_words\": \"\", \"lines\": "}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"[]}}, {\"first_sentence\": 5, \"place\": -1, \"prompt\": \"The capt"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"ain at her console, moment 6\", \"cast\": [], \"motion\": \"Slow p"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"ush in\", \"objects\": [], \"props\": [], \"continues\": false, \"ca"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"mera\": {\"position\": \"\", \"lens\": \"\", \"move\": \"\", \"learns\": \"\""}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"}, \"composed\": {\"design\": \"character\", \"character\": 1, \"pose"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"s\": [{\"cue_words\": \"\", \"pose\": \"rest\"}], \"title\": \"\", \"title"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"_cue_words\": \"\", \"lines\": []}}, {\"first_sentence\": 6, \"place"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"\": -1, \"prompt\": \"The captain at her console, moment 7\", \"ca"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"st\": [], \"motion\": \"Slow push in\", \"objects\": [], \"props\": ["}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"], \"continues\": false, \"camera\": {\"position\": \"\", \"lens\": \"\""}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":", \"move\": \"\", \"learns\": \"\"}, \"composed\": {\"design\": \"charact"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"er\", \"character\": 1, \"poses\": [{\"cue_words\": \"\", \"pose\": \"ex"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"plain\"}], \"title\": \"\", \"title_cue_words\": \"\", \"lines\": []}},"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":" {\"first_sentence\": 7, \"place\": -1, \"prompt\": \"The captain a"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"t her console, moment 8\", \"cast\": [], \"motion\": \"Slow push i"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"n\", \"objects\": [], \"props\": [], \"continues\": false, \"camera\""}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":": {\"position\": \"\", \"lens\": \"\", \"move\": \"\", \"learns\": \"\"}, \"c"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"omposed\": {\"design\": \"character\", \"character\": 1, \"poses\": ["}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"{\"cue_words\": \"\", \"pose\": \"rest\"}], \"title\": \"\", \"title_cue_"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"words\": \"\", \"lines\": []}}, {\"first_sentence\": 8, \"place\": -1"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":", \"prompt\": \"The captain at her console, moment 9\", \"cast\": "}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"[], \"motion\": \"Slow push in\", \"objects\": [], \"props\": [], \"c"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"ontinues\": false, \"camera\": {\"position\": \"\", \"lens\": \"\", \"mo"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"ve\": \"\", \"learns\": \"\"}, \"composed\": {\"design\": \"character\", "}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"\"character\": 1, \"poses\": [{\"cue_words\": \"\", \"pose\": \"explain"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"\"}], \"title\": \"\", \"title_cue_words\": \"\", \"lines\": []}}, {\"fi"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"rst_sentence\": 9, \"place\": -1, \"prompt\": \"The captain at her"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":" console, moment 10\", \"cast\": [], \"motion\": \"Slow push in\", "}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"\"objects\": [], \"props\": [], \"continues\": false, \"camera\": {\""}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"position\": \"\", \"lens\": \"\", \"move\": \"\", \"learns\": \"\"}, \"compo"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"sed\": {\"design\": \"character\", \"character\": 1, \"poses\": [{\"cu"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"e_words\": \"\", \"pose\": \"rest\"}], \"title\": \"\", \"title_cue_word"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"s\": \"\", \"lines\": []}}]}"}}
+
+event: content_block_stop
+data: {"type":"content_block_stop","index":0}
+
+event: message_delta
+data: {"type":"message_delta","delta":{"stop_reason":"end_turn","stop_sequence":null},"usage":{"output_tokens":1315}}
+
+event: message_stop
+data: {"type":"message_stop"}
+

@@ -507,6 +507,9 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
 
 ### Projects
 
+- **Esc closes the project list after an import** (#1048): once an import
+  started from the list, the keyboard was nowhere and Esc did nothing. The
+  list's search now takes it.
 - **Text you did not save is kept on every stage** (#953): a scene's
   prompts, a take's prompt, an ad's brief, end card and texts for the ad
   manager, each network's post, the thumbnail's text and prompt and a
@@ -1336,6 +1339,13 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   prompt it had as a drawing.
 - **Scenes and Clips no longer draw themselves over and over** (#967) while
   the plan has a custom scene with a clip, which kept the processor busy.
+- **Choosing a pose or a word by keyboard keeps your place** (#1048): in a
+  composed scene's form, the keyboard went back to the top of the window
+  after each pose or word chosen. It now goes on from the button that opened
+  the list, or from the new pose's **Pick a word**.
+- **The progress of several composed scenes no longer goes back after each
+  one** (#1048): Jobs showed 100% at the end of each scene and then less. It now counts from
+  the start all the scenes still to compose.
 
 ### Custom scenes
 

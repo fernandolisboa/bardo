@@ -1,0 +1,158 @@
+about = "The form of a character while the World has none, or one with no pose sheet"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+prepare = [["save-keys"], ["put", "scenes-table", "no-caps", "no-characters"]]
+cassettes = ["bardo-release-none", "cast-captain:1"]
+every_look = false
+
+[[journey]]
+id = "character-none"
+about = "Creates a character from Scenes, draws its first pose and shows it"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Pick scene 1"
+click = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" }
+until = [{ chosen = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" } }]
+
+[[journey.step]]
+do = "Show a composed scene"
+within = 60
+click = { name = "Composed", role = "button" }
+until = [
+    { chosen = { name = "Composed", role = "button" } },
+    { shows = { name = "Title", pt = "Título", role = "button" } },
+    { file = "{local}/browsers.json", holds = "\": \"" },
+    { hides = { name = "Looking for a browser that can film custom scenes…", pt = "Procurando um navegador que consiga filmar cenas livres…", role = "text" } },
+]
+
+[[journey.step]]
+do = "Go to its design"
+only_the_picture = "the form has come to rest, and the button answers"
+hover = { name = "Title", pt = "Título", role = "button" }
+
+[[journey.step]]
+do = "Open the designs"
+click = { name = "Title", pt = "Título", role = "button" }
+until = [{ shows = { name = "Character", pt = "Personagem", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Choose Character"
+click = { name = "Character", pt = "Personagem", role = "menuitem" }
+until = [
+    { hides = { name = "Character", pt = "Personagem", role = "menuitem" } },
+    { shows = { name = "Open the World", pt = "Abrir o Mundo", role = "button" } },
+]
+evidence = [{ check = "Q826.01" }]
+
+[[journey.step]]
+do = "Open the World"
+click = { name = "Open the World", pt = "Abrir o Mundo", role = "button" }
+until = [{ hides = { name = "Open the World", pt = "Abrir o Mundo", role = "button" } }, { shows = { name = "Create character", role = "button" } }]
+evidence = [{ check = "Q826.01" }]
+
+[[journey.step]]
+do = "Type “The engineer”"
+fill = { field = { name = "Name", role = "edit" }, text = "The engineer" }
+until = [{ field = { name = "Name", role = "edit" }, is = "The engineer" }]
+
+[[journey.step]]
+do = "Type “A woman of about fifty, grey hair in a bun, a beige cardigan”"
+fill = { field = { name = "Appearance", role = "edit" }, text = "A woman of about fifty, grey hair in a bun, a beige cardigan" }
+until = [{ field = { name = "Appearance", role = "edit" }, is = "A woman of about fifty, grey hair in a bun, a beige cardigan" }]
+
+[[journey.step]]
+do = "Create it"
+click = { name = "Create character", role = "button" }
+until = [
+    { shows = { starts = "Draw the first pose · ", pt = "Desenhar a primeira pose · ", role = "button" } },
+    { hides = { name = "Create character", role = "button" } },
+]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Go back to the open video"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { name = "Composed", role = "button" } }]
+
+[[journey.step]]
+do = "Look at who it offers"
+only_the_picture = "it comes into view"
+hover = { starts = "Open The engineer", pt = "Abrir The engineer", role = "button" }
+evidence = [{ check = "Q826.01" }]
+
+[[journey.step]]
+do = "Open the engineer in the World"
+click = { starts = "Open The engineer", pt = "Abrir The engineer", role = "button" }
+until = [
+    { hides = { name = "Composed", role = "button" } },
+    { shows = { starts = "Draw the first pose · ", pt = "Desenhar a primeira pose · ", role = "button" } },
+]
+evidence = [{ check = "Q826.01", expect = [{ shows = { starts = "Draw the first pose · ", pt = "Desenhar a primeira pose · ", role = "button" } }] }]
+
+[[journey.step]]
+do = "Draw its first pose"
+within = 60
+click = { starts = "Draw the first pose · ", pt = "Desenhar a primeira pose · ", role = "button" }
+until = [
+    { asked = "cast-captain", times = 1 },
+    { shows = { name = "Keep", pt = "Manter", role = "button" } },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+
+[[journey.step]]
+do = "Keep it"
+click = { name = "Keep", pt = "Manter", role = "button" }
+until = [
+    { hides = { name = "Keep", pt = "Manter", role = "button" } },
+    { query = "SELECT COUNT(*) FROM pose_sheet_picture WHERE state = 'kept'", is = "1" },
+]
+evidence = [{ check = "Q826.01", expect = [{ query = "SELECT COUNT(*) FROM pose_sheet_picture WHERE state = 'kept'", is = "1" }] }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Go back to the open video"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { name = "Composed", role = "button" } }]
+
+[[journey.step]]
+do = "Pick the engineer"
+click = { name = "The engineer", role = "button" }
+until = [{ chosen = { name = "The engineer", role = "button" } }]
+
+[[journey.step]]
+do = "Look at the preview"
+only_the_picture = "it comes into view"
+hover = { name = "Every element in place", pt = "Todos os elementos no lugar", role = "group", at = [0.5, 0.03] }
+evidence = [{ check = "Q826.01" }]

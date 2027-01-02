@@ -1,0 +1,141 @@
+HTTP/2 200
+content-type: text/event-stream; charset=utf-8
+
+event: message_start
+data: {"type":"message_start","message":{"id":"msg_01ScenesPlanObjects","type":"message","role":"assistant","model":"claude-opus-5-6","content":[],"stop_reason":null,"stop_sequence":null,"usage":{"input_tokens":1460,"cache_creation_input_tokens":0,"cache_read_input_tokens":0,"output_tokens":1}}}
+
+event: content_block_start
+data: {"type":"content_block_start","index":0,"content_block":{"type":"text","text":""}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"{\"story\": \"An engineer listens for years, with the same few "}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"things on her desk.\", \"cast\": [{\"name\": \"the engineer\", \"des"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"cription\": \"a woman of about fifty with grey hair in a bun, "}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"round glasses, a thin face, a beige cardigan over a white bl"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"ouse\"}], \"places\": [{\"name\": \"the control room\", \"descriptio"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"n\": \"a low control room of 1977 at night: two rows of consol"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"es with round green screens, a wall clock, one desk lamp\"}],"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":" \"props\": [{\"name\": \"the blue mug\", \"description\": \"a squat "}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"enamel mug, 9 cm tall, cobalt blue with a white rim and a ch"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"ip on the handle\"}, {\"name\": \"the headphones\", \"description\""}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":": \"heavy black headphones of the seventies with a coiled gre"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"y cord and a dent in the left cup\"}, {\"name\": \"the notebook\""}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":", \"description\": \"a thick green notebook with a cloth spine "}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"and a pencil tied to it with string\"}, {\"name\": \"the radio\","}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":" \"description\": \"a small cream radio with one round dial and"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":" a bent antenna\"}, {\"name\": \"the wall clock\", \"description\":"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":" \"a round white wall clock with black hands and a crack at t"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"he two\"}], \"scenes\": [{\"first_sentence\": 0, \"place\": -1, \"pr"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"ompt\": \"A small probe rising over a dark launch pad, wide, f"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"rom the ground\", \"cast\": [], \"motion\": \"The camera tilts up "}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"slowly\", \"objects\": [], \"props\": [], \"continues\": false, \"ca"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"mera\": {\"position\": \"\", \"lens\": \"\", \"move\": \"\", \"learns\": \"\""}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"}}, {\"first_sentence\": 1, \"place\": -1, \"prompt\": \"The probe "}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"seen from behind with Mars small beyond its antenna\", \"cast\""}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":": [], \"motion\": \"Slow push in\", \"objects\": [], \"props\": [], "}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"\"continues\": false, \"camera\": {\"position\": \"\", \"lens\": \"\", \""}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"move\": \"\", \"learns\": \"\"}}, {\"first_sentence\": 2, \"place\": 0,"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":" \"prompt\": \"the engineer leans over a round green screen tha"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"t goes flat\", \"cast\": [0], \"motion\": \"She leans closer\", \"ob"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"jects\": [], \"props\": [0, 1], \"continues\": false, \"camera\": {"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"\"position\": \"\", \"lens\": \"\", \"move\": \"\", \"learns\": \"\"}}, {\"fi"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"rst_sentence\": 3, \"place\": 0, \"prompt\": \"the engineer alone "}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"at the consoles at night\", \"cast\": [0], \"motion\": \"She write"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"s something down\", \"objects\": [], \"props\": [0, 1, 2, 3], \"co"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"ntinues\": false, \"camera\": {\"position\": \"\", \"lens\": \"\", \"mov"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"e\": \"\", \"learns\": \"\"}}, {\"first_sentence\": 4, \"place\": 0, \"p"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"rompt\": \"the engineer turns to the window at dawn, a thin li"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"ne moving on the screen\", \"cast\": [0], \"motion\": \"She lifts "}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"her head\", \"objects\": [], \"props\": [0, 2, 3, 4], \"continues\""}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":": false, \"camera\": {\"position\": \"\", \"lens\": \"\", \"move\": \"\", "}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"\"learns\": \"\"}}]}"}}
+
+event: content_block_stop
+data: {"type":"content_block_stop","index":0}
+
+event: message_delta
+data: {"type":"message_delta","delta":{"stop_reason":"end_turn","stop_sequence":null},"usage":{"output_tokens":924}}
+
+event: message_stop
+data: {"type":"message_stop"}
+

@@ -4,6 +4,7 @@
 //! computer, free, with no key, budget or consent, in the scene images
 //! job.
 
+use std::collections::HashSet;
 use std::path::Path;
 use std::time::{Duration, SystemTime};
 
@@ -300,6 +301,9 @@ impl SceneHandler {
         run: ComposeRun<'_>,
     ) -> Result<Composed, JobFailure> {
         let unexpected = |error: RepositoryError| JobFailure::unexpected(error.to_string());
+        // The clips still to make that `run.total` counts. All that wait are
+        // counted at once, so that one made never reads as all of them.
+        let mut counted = 0;
         loop {
             let Some(plan) = self.saved_plan(project, plan_id)? else {
                 return Ok(Composed::Stopped);
@@ -307,6 +311,7 @@ impl SceneHandler {
             let narration = self.narrations.narration(project).map_err(unexpected)?;
             let look = self.look_now(project, look).map_err(unexpected)?;
             let mut next = None;
+            let mut waiting = HashSet::new();
             for index in first.iter().copied().chain(0..plan.scenes().len()) {
                 let Some(scene) = plan.scenes().get(index) else {
                     continue;
@@ -319,8 +324,8 @@ impl SceneHandler {
                 };
                 let wanted = (index, order.fingerprint.clone());
                 if scene.needs_composing(Some(&order.fingerprint)) && !run.tried.contains(&wanted) {
-                    next = Some(wanted);
-                    break;
+                    waiting.insert(index);
+                    next.get_or_insert(wanted);
                 }
             }
             let Some(next) = next else {
@@ -328,7 +333,9 @@ impl SceneHandler {
             };
             let index = next.0;
             run.tried.push(next);
-            *run.total += 1;
+            // Scenes may have changed meanwhile: more wait now, or fewer.
+            *run.total = *run.total - counted + waiting.len();
+            counted = waiting.len() - 1;
             if cx.as_ref().is_some_and(|cx| cx.should_stop()) {
                 return Ok(Composed::Stopped);
             }

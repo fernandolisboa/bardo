@@ -290,6 +290,41 @@ fn the_scene_images_job_composes_a_composed_scene_for_free() {
 }
 
 #[test]
+fn the_progress_of_several_composed_scenes_only_goes_up() {
+    let h = Harness::new();
+    let app = h.start();
+    let (project, _) = h.drawn_project(&app);
+    for index in [0, 1, 2] {
+        compose(&app, &project, index, title());
+    }
+    let id = app.compose_waiting(project.id).unwrap().unwrap();
+
+    let mut shown = vec![0];
+    loop {
+        let job = app.jobs().into_iter().find(|job| job.id() == id).unwrap();
+        let (percent, clips) = (
+            job.progress().percent(),
+            h.media.composed.lock().unwrap().len(),
+        );
+        if !job.state().is_active() {
+            break;
+        }
+        assert!(
+            percent >= *shown.last().unwrap(),
+            "{percent} after {shown:?}"
+        );
+        // Read before the clips were counted, so never ahead of them.
+        assert!(
+            clips > 0 || percent <= 34,
+            "{percent}% in the first of three"
+        );
+        shown.push(percent);
+        std::thread::sleep(std::time::Duration::from_millis(1));
+    }
+    assert_eq!(h.media.composed.lock().unwrap().len(), 3);
+}
+
+#[test]
 fn a_new_clip_replaces_the_old_and_a_fitted_plan_composes_again_by_itself() {
     let h = Harness::new();
     let app = h.start();

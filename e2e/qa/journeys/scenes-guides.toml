@@ -1,0 +1,206 @@
+about = "The motion guide of a scene: made, approved, changed, taken away, and the chat before and after it"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+prepare = [["save-keys"], ["put", "scenes-table", "no-caps", "guide-model"]]
+cassettes = ["bardo-release-none", "guide-written:1", "guide-fits:1", "guide-asked:1"]
+every_look = false
+
+[[journey]]
+id = "guide-made"
+about = "Makes a motion guide, approves it, changes the camera and takes the guide away"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Clips"
+click = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" }
+until = [{ chosen = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Pick scene 1"
+click = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" }
+until = [{ chosen = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" } }]
+
+[[journey.step]]
+do = "Make a motion guide"
+within = 60
+click = { starts = "Make a motion guide", pt = "Criar guia de movimento", role = "button" }
+until = [
+    { asked = "guide-written", times = 1 },
+    { asked = "guide-fits", times = 1 },
+    { shows = { name = "Approve guide", pt = "Aprovar guia", role = "button" } },
+    { query = "SELECT CASE WHEN json_valid(s.motion_guide) THEN s.motion_guide ->> 'approved' END FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND s.position = 0", is = "0" },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+evidence = [{ check = "S12.964", expect = [{ file = "{projects}/**/guide-*.mp4" }, { file = "{projects}/**/guide-*-sheet.png" }] }]
+
+[[journey.step]]
+do = "Look at the guide"
+only_the_picture = "it comes into view"
+hover = { starts = "Make the guide again", pt = "Criar o guia de novo", role = "button" }
+evidence = [{ check = "S12.964" }]
+
+[[journey.step]]
+do = "Open the chat of a scene with a guide"
+click = { name = "Adjust with AI", pt = "Ajustar com IA", role = "button" }
+until = [{ shows = { name = "Back to the scene", pt = "Voltar para a cena", role = "button" } }]
+
+[[journey.step]]
+do = "Look at what the chat says now"
+only_the_picture = "it comes into view"
+hover = { name = "e.g. slower camera, she turns to the window", role = "edit" }
+evidence = [{ check = "S12.978", expect = [{ chosen = { name = "Clip", role = "button" } }] }]
+
+[[journey.step]]
+do = "Go back to the scene"
+click = { name = "Back to the scene", pt = "Voltar para a cena", role = "button" }
+until = [{ hides = { name = "Back to the scene", pt = "Voltar para a cena", role = "button" } }]
+
+[[journey.step]]
+do = "Approve the guide"
+click = { name = "Approve guide", pt = "Aprovar guia", role = "button" }
+until = [
+    { hides = { name = "Approve guide", pt = "Aprovar guia", role = "button" } },
+    { query = "SELECT CASE WHEN json_valid(s.motion_guide) THEN s.motion_guide ->> 'approved' END FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND s.position = 0", is = "1" },
+]
+evidence = [
+    { check = "S12.964", expect = [{ hides = { name = "Approve guide", pt = "Aprovar guia", role = "button" } }, { query = "SELECT CASE WHEN json_valid(s.motion_guide) THEN s.motion_guide ->> 'approved' END FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND s.position = 0", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Edit the move of the camera"
+click = { name = "Edit", role = "button", within = { name = "Move", role = "group" } }
+until = [{ shows = { name = "Move", pt = "Movimento", role = "edit" } }]
+
+[[journey.step]]
+do = "Type “The camera pulls back slowly”"
+fill = { field = { name = "Move", pt = "Movimento", role = "edit" }, text = "The camera pulls back slowly" }
+until = [{ field = { name = "Move", pt = "Movimento", role = "edit" }, is = "The camera pulls back slowly" }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save prompt", role = "button" }
+until = [
+    { hides = { name = "Move", pt = "Movimento", role = "edit" } },
+    { shows = { name = "Approve guide", pt = "Aprovar guia", role = "button" } },
+    { query = "SELECT CASE WHEN json_valid(s.motion_guide) THEN s.motion_guide ->> 'approved' END FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND s.position = 0", is = "0" },
+]
+evidence = [{ check = "S12.964" }]
+
+[[journey.step]]
+do = "Look at the guide, waiting again"
+only_the_picture = "it comes into view"
+hover = { starts = "Make the guide again", pt = "Criar o guia de novo", role = "button" }
+evidence = [
+    { check = "S12.964", expect = [{ shows = { name = "Approve guide", pt = "Aprovar guia", role = "button" } }, { query = "SELECT CASE WHEN json_valid(s.motion_guide) THEN s.motion_guide ->> 'approved' END FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND s.position = 0", is = "0" }] },
+]
+
+[[journey.step]]
+do = "Open the chat again"
+click = { name = "Adjust with AI", pt = "Ajustar com IA", role = "button" }
+until = [{ shows = { name = "Back to the scene", pt = "Voltar para a cena", role = "button" } }]
+
+[[journey.step]]
+do = "Take the guide away"
+click = { name = "Remove guide", pt = "Remover guia", role = "button" }
+until = [
+    { hides = { name = "Remove guide", pt = "Remover guia", role = "button" } },
+    { shows = { starts = "Make a motion guide", pt = "Criar guia de movimento", role = "button" } },
+    { query = "SELECT s.motion_guide FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND s.position = 0", is = "" },
+    { no_file = "{projects}/**/guide-*" },
+]
+evidence = [
+    { check = "S12.964", expect = [{ hides = { name = "Remove guide", pt = "Remover guia", role = "button" } }, { shows = { starts = "Make a motion guide", pt = "Criar guia de movimento", role = "button" } }, { no_file = "{projects}/**/guide-*" }] },
+    { check = "S12.978", expect = [{ off = { starts = "Send · ", pt = "Enviar · ", role = "button" } }, { chosen = { name = "Clip", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Leave the chat"
+click = { name = "Back to the scene", pt = "Voltar para a cena", role = "button" }
+until = [{ hides = { name = "Back to the scene", pt = "Voltar para a cena", role = "button" } }]
+
+[[journey.step]]
+do = "Look at the scene, with no clip and no guide"
+only_the_picture = "it comes into view"
+hover = { name = "Open in Scenes", pt = "Abrir em Cenas", role = "button" }
+evidence = [{ check = "S12.978", expect = [{ hides = { name = "Adjust with AI", pt = "Ajustar com IA", role = "button" } }] }]
+
+[[journey]]
+id = "guide-shown"
+about = "Asks Bardo where a motion guide is made, and is shown"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Clips"
+click = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" }
+until = [{ chosen = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Pick scene 1"
+click = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" }
+until = [{ chosen = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open the Ask panel"
+press = "ctrl+f1"
+until = [{ shows = { name = "Search or ask", role = "edit" } }]
+
+[[journey.step]]
+do = "Write the question"
+fill = { field = { name = "Search or ask", role = "edit" }, text = "How do I make a motion guide?" }
+until = [
+    { field = { name = "Search or ask", role = "edit" }, is = "How do I make a motion guide?" },
+    { shows = { name = "Ask Bardo", role = "listitem" } },
+]
+
+[[journey.step]]
+do = "Ask it"
+within = 40
+press = "ctrl+enter"
+until = [{ shows = { name = "Show me", role = "button" } }]
+
+[[journey.step]]
+do = "Follow the step"
+click = { name = "Show me", role = "button" }
+until = [{ shows = { name = "Show the answer", role = "button" } }]
+
+[[journey.step]]
+do = "Look at what it lights"
+only_the_picture = "it comes into view"
+hover = { starts = "Make a motion guide", pt = "Criar guia de movimento", role = "button" }
+evidence = [{ check = "S12.966", expect = [{ shows = { starts = "Make a motion guide", pt = "Criar guia de movimento", role = "button" } }] }]

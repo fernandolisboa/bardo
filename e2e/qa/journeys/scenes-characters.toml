@@ -1,0 +1,553 @@
+about = "A character stands in a scene: its poses on words, with the mouse and by key"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+prepare = [["save-keys"], ["put", "scenes-table", "no-caps", "captain-in-ink"]]
+cassettes = ["bardo-release-none"]
+every_look = false
+
+[[journey]]
+id = "character-poses"
+about = "Puts three poses on words with the mouse, stopped by a pose with no word and by one with no time"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Pick scene 1"
+click = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" }
+until = [{ chosen = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" } }]
+
+[[journey.step]]
+do = "Show a composed scene"
+within = 60
+click = { name = "Composed", role = "button" }
+until = [
+    { chosen = { name = "Composed", role = "button" } },
+    { shows = { name = "Title", pt = "Título", role = "button" } },
+    { file = "{local}/browsers.json", holds = "\": \"" },
+    { hides = { name = "Looking for a browser that can film custom scenes…", pt = "Procurando um navegador que consiga filmar cenas livres…", role = "text" } },
+]
+
+[[journey.step]]
+do = "Go to its design"
+only_the_picture = "the form has come to rest, and the button answers"
+hover = { name = "Title", pt = "Título", role = "button" }
+
+[[journey.step]]
+do = "Open the designs"
+click = { name = "Title", pt = "Título", role = "button" }
+until = [{ shows = { name = "Character", pt = "Personagem", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Choose Character"
+click = { name = "Character", pt = "Personagem", role = "menuitem" }
+until = [
+    { hides = { name = "Character", pt = "Personagem", role = "menuitem" } },
+    { shows = { name = "Add a pose", pt = "Adicionar uma pose", role = "button" } },
+]
+
+[[journey.step]]
+do = "Look at the preview"
+only_the_picture = "it comes into view"
+hover = { name = "Every element in place", pt = "Todos os elementos no lugar", role = "group", at = [0.5, 0.03] }
+
+[[journey.step]]
+do = "Add a pose"
+click = { name = "Add a pose", pt = "Adicionar uma pose", role = "button" }
+until = [{ shows = { name = "Explaining", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Choose Explaining"
+click = { name = "Explaining", role = "radiobutton" }
+until = [{ hides = { name = "Explaining", role = "radiobutton" } }, { shows = { name = "Pick a word", pt = "Escolher palavra", role = "button" } }]
+
+[[journey.step]]
+do = "Put it on “small”"
+click = { name = "small", role = "button" }
+until = [{ hides = { name = "small", role = "button" } }]
+
+[[journey.step]]
+do = "Add a pose"
+click = { name = "Add a pose", pt = "Adicionar uma pose", role = "button" }
+until = [{ shows = { name = "Pointing", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Choose Pointing"
+click = { name = "Pointing", role = "radiobutton" }
+until = [
+    { hides = { name = "Pointing", role = "radiobutton" } },
+    { shows = { name = "Pick a word", pt = "Escolher palavra", role = "button", nth = 2 } },
+]
+evidence = [{ check = "Q826.03", expect = [{ off = { name = "1977", role = "button" } }] }]
+
+[[journey.step]]
+do = "Save with a pose that has no word"
+only_the_picture = "the reason shows beside Save"
+click = { name = "Save", pt = "Salvar", role = "button" }
+evidence = [
+    { check = "Q826.03", expect = [{ query = "SELECT s.composition IS NULL FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND s.position = 0", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Put it on “last.”"
+click = { name = "last.", role = "button" }
+until = [{ hides = { name = "last.", role = "button" } }]
+
+[[journey.step]]
+do = "Add a pose"
+click = { name = "Add a pose", pt = "Adicionar uma pose", role = "button" }
+until = [{ shows = { name = "At rest", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Choose At rest"
+click = { name = "At rest", role = "radiobutton" }
+until = [
+    { hides = { name = "At rest", role = "radiobutton" } },
+    { shows = { name = "Pick a word", pt = "Escolher palavra", role = "button", nth = 3 } },
+]
+
+[[journey.step]]
+do = "Put it on “last.”"
+click = { name = "last.", role = "button" }
+until = [{ hides = { name = "last.", role = "button" } }]
+
+[[journey.step]]
+do = "Look at the pose there is no time for"
+only_the_picture = "it comes into view"
+hover = { name = "Pick a word", pt = "Escolher palavra", role = "button", nth = 3 }
+evidence = [{ check = "Q826.03" }]
+
+[[journey.step]]
+do = "Take it away"
+click = { name = "Remove", pt = "Remover", role = "button", nth = 4 }
+until = [{ hides = { name = "Pick a word", pt = "Escolher palavra", role = "button", nth = 3 } }]
+
+[[journey.step]]
+do = "Move Pointing to an earlier word"
+click = { name = "Pick a word", pt = "Escolher palavra", role = "button", nth = 2 }
+until = [{ shows = { name = "mission", role = "button" } }]
+
+[[journey.step]]
+do = "Put it on “mission”"
+click = { name = "mission", role = "button" }
+until = [{ hides = { name = "mission", role = "button" } }]
+
+[[journey.step]]
+do = "Save"
+within = 60
+click = { name = "Save", pt = "Salvar", role = "button" }
+until = [
+    { query = "SELECT s.composed_file IS NOT NULL FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND s.position = 0", is = "1" },
+    { query = "SELECT s.composition FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND s.position = 0", holds = "\"design\":\"character\"" },
+    { query = "SELECT COUNT(*) FROM job WHERE kind = 'scene_images' AND state = 'done'", is = "2" },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+
+[[journey.step]]
+do = "Open Render"
+within = 90
+click = { starts = "Render", pt = "Render", role = "tabitem" }
+until = [
+    { chosen = { starts = "Render", pt = "Render", role = "tabitem" } },
+    { shows = { name = "The video as it is now", pt = "O vídeo como está agora", role = "slider" } },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+
+[[journey.step]]
+do = "Go to the words before “small”"
+only_the_picture = "the frame of that moment"
+click = { name = "The video as it is now", pt = "O vídeo como está agora", role = "slider", at = [0.018, 0.5] }
+
+[[journey.step]]
+do = "Look at the words before “small”"
+only_the_picture = "the frame stays, and the button says what it does"
+hover = { name = "Play", role = "button" }
+evidence = [
+    { check = "Q826.03", expect = [{ query = "SELECT s.composition LIKE '%small%' AND s.composition LIKE '%mission%' FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND s.position = 0", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Go to the words after “small”"
+only_the_picture = "the frame of that moment"
+click = { name = "The video as it is now", pt = "O vídeo como está agora", role = "slider", at = [0.089, 0.5] }
+
+[[journey.step]]
+do = "Look at the words after “small”"
+only_the_picture = "the frame stays, and the button says what it does"
+hover = { name = "Play", role = "button" }
+evidence = [
+    { check = "Q826.03", expect = [{ query = "SELECT s.composition LIKE '%small%' AND s.composition LIKE '%mission%' FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND s.position = 0", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Go to the words after “mission”"
+only_the_picture = "the frame of that moment"
+click = { name = "The video as it is now", pt = "O vídeo como está agora", role = "slider", at = [0.179, 0.5] }
+
+[[journey.step]]
+do = "Look at the words after “mission”"
+only_the_picture = "the frame stays, and the button says what it does"
+hover = { name = "Play", role = "button" }
+evidence = [
+    { check = "Q826.03", expect = [{ query = "SELECT s.composition LIKE '%small%' AND s.composition LIKE '%mission%' FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND s.position = 0", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Go to the start again"
+only_the_picture = "the frame of that moment"
+click = { name = "The video as it is now", pt = "O vídeo como está agora", role = "slider", at = [0.018, 0.5] }
+
+[[journey.step]]
+do = "Play it"
+click = { name = "Play", role = "button" }
+until = [{ shows = { name = "Pause", pt = "Pausar", role = "button" } }]
+
+[[journey.step]]
+do = "Pause it"
+click = { name = "Pause", pt = "Pausar", role = "button" }
+until = [{ hides = { name = "Pause", pt = "Pausar", role = "button" } }]
+evidence = [{ check = "Q826.03", video = true, since = 2 }]
+
+[[journey]]
+id = "character-poses-by-key"
+about = "Puts three poses on words with the keyboard alone"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Pick scene 5"
+click = { starts = "5 · Decades", pt = "5 · Decades", role = "listitem" }
+until = [{ chosen = { starts = "5 · Decades", pt = "5 · Decades", role = "listitem" } }]
+
+[[journey.step]]
+do = "Tab on"
+only_the_picture = "the keyboard is on the next control"
+press = "tab"
+
+[[journey.step]]
+do = "Tab on"
+only_the_picture = "the keyboard is on the next control"
+press = "tab"
+
+[[journey.step]]
+do = "Tab on"
+only_the_picture = "the keyboard is on the next control"
+press = "tab"
+
+[[journey.step]]
+do = "Tab on"
+only_the_picture = "the keyboard is on the next control"
+press = "tab"
+
+[[journey.step]]
+do = "Tab on"
+only_the_picture = "the keyboard is on the next control"
+press = "tab"
+
+[[journey.step]]
+do = "Tab on"
+only_the_picture = "the keyboard is on the next control"
+press = "tab"
+
+[[journey.step]]
+do = "Tab on"
+only_the_picture = "the keyboard is on the next control"
+press = "tab"
+
+[[journey.step]]
+do = "Tab on"
+only_the_picture = "the keyboard is on the next control"
+press = "tab"
+
+[[journey.step]]
+do = "Tab on to the design"
+only_the_picture = "the keyboard is on the design"
+press = "tab"
+
+[[journey.step]]
+do = "Open the designs"
+press = "enter"
+until = [{ shows = { name = "Character", pt = "Personagem", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Go up to the last"
+only_the_picture = "Character is marked"
+press = "up"
+
+[[journey.step]]
+do = "Choose it"
+press = "enter"
+until = [
+    { hides = { name = "Character", pt = "Personagem", role = "menuitem" } },
+    { shows = { name = "Add a pose", pt = "Adicionar uma pose", role = "button" } },
+]
+
+[[journey.step]]
+do = "Tab on"
+only_the_picture = "the keyboard is on the next control"
+press = "tab"
+
+[[journey.step]]
+do = "Tab on"
+only_the_picture = "the keyboard is on the next control"
+press = "tab"
+
+[[journey.step]]
+do = "Tab on to Add a pose"
+only_the_picture = "the keyboard is on Add a pose"
+press = "tab"
+
+[[journey.step]]
+do = "Open the poses"
+press = "enter"
+until = [{ shows = { name = "Explaining", role = "radiobutton" } }]
+evidence = [{ check = "Q826.03" }]
+
+[[journey.step]]
+do = "Tab on"
+only_the_picture = "the keyboard is on the next control"
+press = "tab"
+
+[[journey.step]]
+do = "Tab on to Explaining"
+only_the_picture = "the keyboard is on Explaining"
+press = "tab"
+
+[[journey.step]]
+do = "Choose Explaining"
+press = "enter"
+until = [{ hides = { name = "Explaining", role = "radiobutton" } }, { shows = { name = "later,", role = "button" } }]
+evidence = [{ check = "Q826.03" }]
+
+[[journey.step]]
+do = "Tab on"
+only_the_picture = "the keyboard is on the next control"
+press = "tab"
+
+[[journey.step]]
+do = "Tab on to “later,”"
+only_the_picture = "the keyboard is on “later,”"
+press = "tab"
+evidence = [{ check = "Q826.03" }]
+
+[[journey.step]]
+do = "Put it there"
+press = "enter"
+until = [{ hides = { name = "later,", role = "button" } }]
+evidence = [{ check = "Q826.03" }]
+
+[[journey.step]]
+do = "Tab on"
+only_the_picture = "the keyboard is on the next control"
+press = "tab"
+
+[[journey.step]]
+do = "Tab on"
+only_the_picture = "the keyboard is on the next control"
+press = "tab"
+
+[[journey.step]]
+do = "Tab on to Add a pose"
+only_the_picture = "the keyboard is on Add a pose"
+press = "tab"
+
+[[journey.step]]
+do = "Open the poses"
+press = "enter"
+until = [{ shows = { name = "Pointing", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Tab on"
+only_the_picture = "the keyboard is on the next control"
+press = "tab"
+
+[[journey.step]]
+do = "Tab on"
+only_the_picture = "the keyboard is on the next control"
+press = "tab"
+
+[[journey.step]]
+do = "Tab on to Pointing"
+only_the_picture = "the keyboard is on Pointing"
+press = "tab"
+
+[[journey.step]]
+do = "Choose Pointing"
+press = "enter"
+until = [{ hides = { name = "Pointing", role = "radiobutton" } }, { shows = { name = "antennas", role = "button" } }]
+evidence = [{ check = "Q826.03", expect = [{ off = { name = "Decades", role = "button" } }] }]
+
+[[journey.step]]
+do = "Tab on"
+only_the_picture = "the keyboard is on the next control"
+press = "tab"
+
+[[journey.step]]
+do = "Tab on"
+only_the_picture = "the keyboard is on the next control"
+press = "tab"
+
+[[journey.step]]
+do = "Tab on"
+only_the_picture = "the keyboard is on the next control"
+press = "tab"
+
+[[journey.step]]
+do = "Tab on"
+only_the_picture = "the keyboard is on the next control"
+press = "tab"
+
+[[journey.step]]
+do = "Tab on"
+only_the_picture = "the keyboard is on the next control"
+press = "tab"
+
+[[journey.step]]
+do = "Tab on to “antennas”"
+only_the_picture = "the keyboard is on “antennas”"
+press = "tab"
+evidence = [{ check = "Q826.03" }]
+
+[[journey.step]]
+do = "Put it there"
+press = "enter"
+until = [{ hides = { name = "antennas", role = "button" } }]
+evidence = [{ check = "Q826.03" }]
+
+[[journey.step]]
+do = "Tab on"
+only_the_picture = "the keyboard is on the next control"
+press = "tab"
+
+[[journey.step]]
+do = "Tab on"
+only_the_picture = "the keyboard is on the next control"
+press = "tab"
+
+[[journey.step]]
+do = "Tab on"
+only_the_picture = "the keyboard is on the next control"
+press = "tab"
+
+[[journey.step]]
+do = "Tab on"
+only_the_picture = "the keyboard is on the next control"
+press = "tab"
+
+[[journey.step]]
+do = "Tab on"
+only_the_picture = "the keyboard is on the next control"
+press = "tab"
+
+[[journey.step]]
+do = "Tab on"
+only_the_picture = "the keyboard is on the next control"
+press = "tab"
+
+[[journey.step]]
+do = "Tab on"
+only_the_picture = "the keyboard is on the next control"
+press = "tab"
+
+[[journey.step]]
+do = "Tab on"
+only_the_picture = "the keyboard is on the next control"
+press = "tab"
+
+[[journey.step]]
+do = "Tab on"
+only_the_picture = "the keyboard is on the next control"
+press = "tab"
+
+[[journey.step]]
+do = "Tab on"
+only_the_picture = "the keyboard is on the next control"
+press = "tab"
+
+[[journey.step]]
+do = "Tab on"
+only_the_picture = "the keyboard is on the next control"
+press = "tab"
+
+[[journey.step]]
+do = "Tab on"
+only_the_picture = "the keyboard is on the next control"
+press = "tab"
+
+[[journey.step]]
+do = "Tab on"
+only_the_picture = "the keyboard is on the next control"
+press = "tab"
+
+[[journey.step]]
+do = "Tab on"
+only_the_picture = "the keyboard is on the next control"
+press = "tab"
+
+[[journey.step]]
+do = "Tab on to Save"
+only_the_picture = "the keyboard is on Save"
+press = "tab"
+evidence = [{ check = "Q826.03" }]
+
+[[journey.step]]
+do = "Save"
+press = "enter"
+until = [
+    { query = "SELECT s.composed_file IS NOT NULL FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND s.position = 4", is = "1" },
+    { query = "SELECT s.composition FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND s.position = 4", holds = "\"design\":\"character\"" },
+    { query = "SELECT COUNT(*) FROM job WHERE kind = 'scene_images' AND state = 'done'", is = "3" },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+evidence = [
+    { check = "Q826.03", expect = [{ query = "SELECT s.composition LIKE '%later%' AND s.composition LIKE '%antennas%' FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND s.position = 4", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Look at the preview"
+only_the_picture = "it comes into view"
+hover = { name = "Every element in place", pt = "Todos os elementos no lugar", role = "group", at = [0.5, 0.03] }
+evidence = [{ check = "Q826.03" }]

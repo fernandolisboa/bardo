@@ -1,0 +1,294 @@
+about = "When a plan is not told of the captain"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+prepare = [["save-keys"], ["put", "scenes-table", "no-caps", "lamp-planned", "captain-in-ink", "captain-in-ad", "captain-one-pose"]]
+cassettes = ["bardo-release-none", "scenes-plan:4", "scenes-plan-ad:1"]
+every_look = false
+
+[[journey]]
+id = "character-one-pose"
+about = "Plans the probe with one pose in use"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Ask for a new plan"
+click = { starts = "Plan again · ", pt = "Planejar de novo · ", role = "button" }
+until = [{ shows = { starts = "Plan again and", pt = "Planejar de novo e", role = "button" } }]
+
+[[journey.step]]
+do = "Plan again"
+within = 60
+click = { starts = "Plan again and", pt = "Planejar de novo e", role = "button" }
+until = [
+    { asked = "scenes-plan", times = 1 },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+    { shows = { name = "No jobs in progress", pt = "Nenhuma tarefa em andamento", role = "button" } },
+    { hides = { starts = "Plan again and", pt = "Planejar de novo e", role = "button" } },
+]
+
+[[journey.step]]
+do = "Look at the plan"
+only_the_picture = "it comes into view"
+hover = { starts = "Plan again · ", pt = "Planejar de novo · ", role = "button" }
+evidence = [
+    { check = "Q827.03", expect = [{ query = "SELECT instr((SELECT g.instructions || g.prompt FROM generation g JOIN scene_plan p ON p.generation_id = g.id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%'), '<characters>') > 0", is = "0" }, { query = "SELECT g.instructions || g.prompt FROM generation g JOIN scene_plan p ON p.generation_id = g.id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%'", holds = "scenes" }] },
+]
+
+[[journey]]
+id = "character-other-style"
+about = "Plans the probe with the sheet in another style"
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Put the state this needs"
+harness = ["put", "captain-other-style"]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Pick scene 3"
+click = { starts = "3 · Then the", pt = "3 · Then the", role = "listitem" }
+until = [{ chosen = { starts = "3 · Then the", pt = "3 · Then the", role = "listitem" } }]
+
+[[journey.step]]
+do = "Plan again, which asks nothing with nothing drawn"
+within = 60
+click = { starts = "Plan again · ", pt = "Planejar de novo · ", role = "button" }
+until = [
+    { asked = "scenes-plan", times = 1 },
+    { query = "SELECT COUNT(*) FROM scene_plan p JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND p.generation_id = (SELECT id FROM generation ORDER BY rowid DESC LIMIT 1)", is = "1" },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+
+[[journey.step]]
+do = "Look at the plan"
+only_the_picture = "it comes into view"
+hover = { starts = "Plan again · ", pt = "Planejar de novo · ", role = "button" }
+evidence = [
+    { check = "Q827.03", expect = [{ query = "SELECT instr((SELECT g.instructions || g.prompt FROM generation g JOIN scene_plan p ON p.generation_id = g.id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%'), '<characters>') > 0", is = "0" }, { query = "SELECT g.instructions || g.prompt FROM generation g JOIN scene_plan p ON p.generation_id = g.id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%'", holds = "scenes" }] },
+]
+
+[[journey]]
+id = "character-not-picked"
+about = "Plans the probe with nobody in Who appears"
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Put the state this needs"
+harness = ["put", "captain-not-picked"]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Pick scene 3"
+click = { starts = "3 · Then the", pt = "3 · Then the", role = "listitem" }
+until = [{ chosen = { starts = "3 · Then the", pt = "3 · Then the", role = "listitem" } }]
+
+[[journey.step]]
+do = "Plan again, which asks nothing with nothing drawn"
+within = 60
+click = { starts = "Plan again · ", pt = "Planejar de novo · ", role = "button" }
+until = [
+    { asked = "scenes-plan", times = 1 },
+    { query = "SELECT COUNT(*) FROM scene_plan p JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND p.generation_id = (SELECT id FROM generation ORDER BY rowid DESC LIMIT 1)", is = "1" },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+
+[[journey.step]]
+do = "Look at the plan"
+only_the_picture = "it comes into view"
+hover = { starts = "Plan again · ", pt = "Planejar de novo · ", role = "button" }
+evidence = [
+    { check = "Q827.03", expect = [{ query = "SELECT instr((SELECT g.instructions || g.prompt FROM generation g JOIN scene_plan p ON p.generation_id = g.id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%'), '<characters>') > 0", is = "0" }, { query = "SELECT g.instructions || g.prompt FROM generation g JOIN scene_plan p ON p.generation_id = g.id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%'", holds = "scenes" }] },
+]
+
+[[journey]]
+id = "character-ad"
+about = "Plans an ad with the captain in Who appears"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the lamp that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the lamp that" },
+    { shows = { name = "The lamp that makes your desk a set", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Ask for a new plan"
+click = { starts = "Plan again · ", pt = "Planejar de novo · ", role = "button" }
+until = [{ shows = { starts = "Plan again and", pt = "Planejar de novo e", role = "button" } }]
+
+[[journey.step]]
+do = "Plan again"
+within = 60
+click = { starts = "Plan again and", pt = "Planejar de novo e", role = "button" }
+until = [
+    { asked = "scenes-plan-ad", times = 1 },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+    { shows = { name = "No jobs in progress", pt = "Nenhuma tarefa em andamento", role = "button" } },
+    { hides = { starts = "Plan again and", pt = "Planejar de novo e", role = "button" } },
+]
+
+[[journey.step]]
+do = "Look at the plan"
+only_the_picture = "it comes into view"
+hover = { starts = "Plan again · ", pt = "Planejar de novo · ", role = "button" }
+evidence = [
+    { check = "Q827.03", expect = [{ query = "SELECT instr((SELECT g.instructions || g.prompt FROM generation g JOIN scene_plan p ON p.generation_id = g.id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The lamp%'), '<characters>') > 0", is = "0" }, { query = "SELECT g.instructions || g.prompt FROM generation g JOIN scene_plan p ON p.generation_id = g.id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The lamp%'", holds = "`props`" }] },
+]
+
+[[journey]]
+id = "character-not-proposed"
+about = "Plans the probe with Propose composed scenes off"
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Put the state this needs"
+harness = ["put", "captain-not-proposed"]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Pick scene 3"
+click = { starts = "3 · Then the", pt = "3 · Then the", role = "listitem" }
+until = [{ chosen = { starts = "3 · Then the", pt = "3 · Then the", role = "listitem" } }]
+
+[[journey.step]]
+do = "Plan again, which asks nothing with nothing drawn"
+within = 60
+click = { starts = "Plan again · ", pt = "Planejar de novo · ", role = "button" }
+until = [
+    { asked = "scenes-plan", times = 1 },
+    { query = "SELECT COUNT(*) FROM scene_plan p JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND p.generation_id = (SELECT id FROM generation ORDER BY rowid DESC LIMIT 1)", is = "1" },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+
+[[journey.step]]
+do = "Look at the plan"
+only_the_picture = "it comes into view"
+hover = { starts = "Plan again · ", pt = "Planejar de novo · ", role = "button" }
+evidence = [
+    { check = "Q827.03", expect = [{ query = "SELECT instr((SELECT g.instructions || g.prompt FROM generation g JOIN scene_plan p ON p.generation_id = g.id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%'), '<characters>') > 0", is = "0" }, { query = "SELECT g.instructions || g.prompt FROM generation g JOIN scene_plan p ON p.generation_id = g.id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%'", holds = "scenes" }] },
+]

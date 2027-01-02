@@ -60,7 +60,7 @@ At most one action, then what it brings about:
 | `choose_file` | Answers Windows' own file window with a path. |
 | `resize = [w, h]` | |
 | `bardo` | `open`, `close` (its close button), `kill` (a power cut) or `again` (the Bardo that started itself again after a step that waited for `{ closed = true }`, as a restore does). With `until`, `close` waits for Bardo's question; the step that answers it waits for `{ closed = true }`. |
-| `harness` | A `bardo-e2e` command, with Bardo closed. `machine …` is what happens to the computer around Bardo (a key deleted by hand, a folder moved, a full drive, what a package holds, or the rows that a query finds in Bardo's data, written to a file), so Bardo may be open. So may it be for `set`, which changes a row of its data: the screen shows it when it reads that row again. |
+| `harness` | A `bardo-e2e` command, with Bardo closed: `put` and its states, for one, or `set-aside`, after which Bardo opens as one never opened, with `{work}` and `{exports}` as they were. `machine …` is what happens to the computer around Bardo (a key deleted by hand, a folder moved, a full drive, what a package holds, or the rows that a query finds in Bardo's data, written to a file), so Bardo may be open. |
 
 **`until` names the result.** The step ends when all of it holds at once, within `within` seconds (10); with evidence, it must still hold when the picture is taken. What is saved (`query`, `asked`, `file`) holds before the screen shows it: the picture waits a second more, and what comes later still (a preview, a clip) needs a `shows` or a step of its own. When all of it already held before the action it proves nothing, and the runner stops there: name something the step changes. (What held in part is noted in `steps.json`; `bardo` and `harness` steps are not asked.) Only when no machine can tell, `only_the_picture = "why"` takes a changed picture instead; a caret that blinks is no change, an animation is, and so is the highlight under the pointer, which any key puts away. When the action has to do nothing (a click outside a dialog, a shortcut that is off), `nothing_happens = "why"` stops the runner if anything in the tree changed within a second (an age like "27 min ago" may go on).
 
@@ -68,7 +68,7 @@ At most one action, then what it brings about:
 | --- | --- |
 | `shows`, `hides` | the target is in the tree (more than one will do), or is not |
 | `chosen` | the tab, row, segment or box is the chosen one |
-| `off` | the button does nothing now |
+| `off` | the button does nothing now. Not for a segment or another choice: Windows' tree never says that one is off, so it holds before any step |
 | `field` with `is` or `holds` | the field has that text |
 | `query` with `is` or `holds` | that SQL's first value is that (Bardo's own database, read only) |
 | `file`, with `holds` if its text matters | the file is there |
@@ -119,8 +119,12 @@ Reviewers get `qa-evidence`: nothing in it, names included, says what the harnes
 - A request with no recording fails the run, even when every step went well.
 - A run fails too when nothing asked for one of its recordings, unless a condition says `asked` with `times = 0`: a step that asks for one belongs in every look its file runs in.
 
+- *Play* on a scene's clip opens the computer's own video player: no picture of Bardo shows the clip. The cut's player in Render does: click its slider at a fraction of its width, hover its *Play*, and photograph the frame.
+- What a pop-up's own box scrolls out of sight still has a place inside the window, so the runner clicks there, on what is behind: `wheel` over the box first.
 - Typing is not instant: the list under a field follows letter by letter, and what a step waits for may hold before the last one. Wait for the field too (`{ field = …, is = "the whole text" }`), or the next step acts on a list that still moves.
 - Windows plays a release build: what only a development copy offers (*3D scenes* in Settings and in the Guide, until the installed Bardo offers them) is not there, although the local player, a debug build, shows it.
+- While a video plays, a step on Windows takes from four to twenty seconds, and a short video is over two steps later. To show it playing, click *Play* and then *Pause*, with nothing between; near its end, wait for *Pause* to leave by itself.
+- What loads by itself moves what is under it: in the form of a composed scene, wait for the line about browsers to leave before a click.
 - A theme of high contrast or of the terminal brings its own accent, so *Accent* is not in the Appearance panel; Caderno folds the channel of a video's header into “+11”, its narrow window has a menu in place of the rail, and it opens a scene in the list, not beside it. Say `not_in` or `only_in` where a step meets one.
 - A file's recordings have to be asked for in every look its journeys run in: paid journeys go in a file with no `look` evidence, and `every_look = false` where no look changes their result.
 - The theme and the style of a run turn with the pass. A journey that changes one waits for something else (the panel closing) and says the choice in `expect`, which may already hold.

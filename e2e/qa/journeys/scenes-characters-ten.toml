@@ -1,0 +1,123 @@
+about = "Ten scenes of a character composed while the window is used"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+prepare = [["save-keys"], ["put", "scenes-table", "no-caps", "captain-in-ink", "captain-tells"]]
+cassettes = ["bardo-release-none", "scenes-plan-characters:1"]
+every_look = false
+
+[[journey]]
+id = "character-ten"
+about = "Plans ten scenes of the captain, and uses Bardo while they are composed"
+
+[[journey.step]]
+do = "Look at Costs before"
+click = { name = "Costs", role = "tabitem" }
+until = [{ chosen = { name = "Costs", role = "tabitem" } }]
+evidence = [{ check = "Q825.02" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the cosmonaut"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the cosmonaut" },
+    { shows = { name = "The cosmonaut who was erased", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Plan the scenes"
+within = 40
+click = { starts = "Plan scenes · ", pt = "Planejar cenas · ", role = "button" }
+until = [{ asked = "scenes-plan-characters", times = 1 }, { shows = { starts = "3 · Nobody in", pt = "3 · Nobody in", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ shows = { name = "Project", role = "combobox" } }]
+evidence = [
+    { check = "Q825.02", expect = [{ query = "SELECT COUNT(*) > 0 FROM job WHERE state = 'running'", is = "1" }, { query = "SELECT COUNT(*) < 10 FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The cosmonaut%' AND s.composed_file IS NOT NULL", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Type in it"
+type = "captain"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "captain" }]
+evidence = [{ check = "Q825.02", expect = [{ query = "SELECT COUNT(*) > 0 FROM job WHERE state = 'running'", is = "1" }] }]
+
+[[journey.step]]
+do = "Empty it"
+press = "escape"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "" }]
+
+[[journey.step]]
+do = "Close it"
+press = "escape"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Pick another scene, and let it finish"
+within = 180
+click = { starts = "3 · Nobody in", pt = "3 · Nobody in", role = "listitem" }
+until = [
+    { chosen = { starts = "3 · Nobody in", pt = "3 · Nobody in", role = "listitem" } },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+    { query = "SELECT COUNT(*)  FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The cosmonaut%' AND s.composed_file IS NOT NULL", is = "10" },
+]
+evidence = [
+    { check = "Q825.02", expect = [{ query = "SELECT COUNT(*)  FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The cosmonaut%' AND s.composed_file IS NOT NULL", is = "10" }] },
+]
+
+[[journey.step]]
+do = "Open Render"
+within = 90
+click = { starts = "Render", pt = "Render", role = "tabitem" }
+until = [
+    { chosen = { starts = "Render", pt = "Render", role = "tabitem" } },
+    { shows = { name = "The video as it is now", pt = "O vídeo como está agora", role = "slider" } },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+
+[[journey.step]]
+do = "Go to the first scene"
+only_the_picture = "the frame of that moment"
+click = { name = "The video as it is now", pt = "O vídeo como está agora", role = "slider", at = [0.009, 0.5] }
+
+[[journey.step]]
+do = "Look at the first scene"
+only_the_picture = "the frame stays, and the button says what it does"
+hover = { name = "Play", role = "button" }
+evidence = [{ check = "Q825.02" }]
+
+[[journey.step]]
+do = "Go to the fifth"
+only_the_picture = "the frame of that moment"
+click = { name = "The video as it is now", pt = "O vídeo como está agora", role = "slider", at = [0.453, 0.5] }
+
+[[journey.step]]
+do = "Look at the fifth"
+only_the_picture = "the frame stays, and the button says what it does"
+hover = { name = "Play", role = "button" }
+evidence = [{ check = "Q825.02" }]
+
+[[journey.step]]
+do = "Look at Costs"
+click = { name = "Costs", role = "tabitem" }
+until = [{ chosen = { name = "Costs", role = "tabitem" } }]
+evidence = [
+    { check = "Q825.02", expect = [{ query = "SELECT (SELECT COUNT(*) FROM cost_record WHERE rowid >= c.rowid) || ' ' || c.purpose FROM cost_record c WHERE c.job_id = (SELECT id FROM job WHERE kind = 'scene_plan' ORDER BY rowid DESC LIMIT 1) ORDER BY c.rowid LIMIT 1", is = "1 scene_plan" }] },
+]
