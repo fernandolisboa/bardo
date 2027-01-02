@@ -566,7 +566,8 @@ pub enum LimitReason {
     /// brings it back.
     UsageCreditsRequired,
     /// The ChatGPT plan refused a part of the request the API key takes
-    /// (#572), such as JSON by schema: the request goes to the key under
+    /// (#572), such as JSON by schema, or the Claude plan cannot answer as
+    /// it is installed (JSON through a `claude.cmd`): the request goes to the key under
     /// the rules of a plan limit, by the switch or the user's click.
     PlanCannotTake,
 }

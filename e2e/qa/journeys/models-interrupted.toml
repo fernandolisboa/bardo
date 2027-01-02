@@ -1,0 +1,192 @@
+about = "Scene plans interrupted half-way: Bardo closed, and the model of the video changed"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+prepare = [["save-keys"], ["put", "no-caps", "scenes-table"]]
+cassettes = ["scenes-plan-slow", "scenes-plan-openai"]
+every_look = false
+
+[[journey]]
+id = "model-changed"
+about = "Changes the text model of a video while its plan is being written"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Plan again"
+click = { starts = "Plan again", pt = "Plan again", role = "button" }
+until = [{ shows = { starts = "Plan again and discard the files", pt = "Plan again and discard the files", role = "button" } }]
+
+[[journey.step]]
+do = "Say yes"
+click = { starts = "Plan again and discard the files", pt = "Plan again and discard the files", role = "button" }
+until = [
+    { query = "SELECT COUNT(*) FROM job WHERE kind = 'scene_plan' AND state = 'running'", is = "1" },
+    { asked = "scenes-plan-slow", times = 1 },
+]
+
+[[journey.step]]
+do = "Open the settings of the video"
+click = { name = "Edit", role = "button", nth = 1 }
+until = [{ shows = { starts = "Text:", pt = "Text:", role = "button" } }]
+
+[[journey.step]]
+do = "Open the text models"
+click = { starts = "Text:", pt = "Text:", role = "button" }
+until = [{ shows = { starts = "GPT-6.2 Sol · OpenAI —", pt = "GPT-6.2 Sol · OpenAI —", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Pick GPT-6.2 Sol · OpenAI —"
+click = { starts = "GPT-6.2 Sol · OpenAI —", pt = "GPT-6.2 Sol · OpenAI —", role = "menuitem" }
+until = [{ shows = { starts = "Text: GPT-6.2 Sol", pt = "Text: GPT-6.2 Sol", role = "button" } }]
+evidence = [{ check = "Q607.07", expect = [{ query = "SELECT COUNT(*) FROM job WHERE kind = 'scene_plan' AND state = 'running'", is = "1" }] }]
+
+[[journey.step]]
+do = "Close the settings"
+press = "escape"
+until = [{ hides = { starts = "Text:", pt = "Text:", role = "button" } }]
+
+[[journey.step]]
+do = "Open Jobs"
+within = 30
+click = { name = "Jobs", role = "tabitem" }
+until = [
+    { shows = { name = "Tour this panel", role = "button" } },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+evidence = [
+    { check = "Q607.07", expect = [{ query = "SELECT provider || ' ' || model FROM cost_record ORDER BY rowid DESC LIMIT 1", holds = "claude claude-opus-5-6" }, { asked = "scenes-plan-openai", times = 0 }] },
+]
+
+[[journey]]
+id = "closed-half-way"
+about = "Closes Bardo while a plan is being written by Claude, and opens it again"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the settings of the video"
+click = { name = "Edit", role = "button", nth = 1 }
+until = [{ shows = { starts = "Text:", pt = "Text:", role = "button" } }]
+
+[[journey.step]]
+do = "Open the text models"
+click = { starts = "Text:", pt = "Text:", role = "button" }
+until = [{ shows = { starts = "Claude Opus 5.6 · Claude —", pt = "Claude Opus 5.6 · Claude —", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Pick Claude Opus 5.6 · Claude —"
+click = { starts = "Claude Opus 5.6 · Claude —", pt = "Claude Opus 5.6 · Claude —", role = "menuitem" }
+until = [{ shows = { starts = "Text: Claude Opus 5.6", pt = "Text: Claude Opus 5.6", role = "button" } }]
+
+[[journey.step]]
+do = "Close the settings"
+press = "escape"
+until = [{ hides = { starts = "Text:", pt = "Text:", role = "button" } }]
+
+[[journey.step]]
+do = "Plan again"
+click = { starts = "Plan again", pt = "Plan again", role = "button" }
+until = [
+    { query = "SELECT COUNT(*) FROM job WHERE kind = 'scene_plan' AND state = 'running'", is = "1" },
+    { asked = "scenes-plan-slow", times = 1 },
+]
+
+[[journey.step]]
+do = "Open the settings of the video"
+click = { name = "Edit", role = "button", nth = 1 }
+until = [{ shows = { starts = "Text:", pt = "Text:", role = "button" } }]
+
+[[journey.step]]
+do = "Open the text models"
+click = { starts = "Text:", pt = "Text:", role = "button" }
+until = [{ shows = { starts = "GPT-6.2 Sol · OpenAI —", pt = "GPT-6.2 Sol · OpenAI —", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Pick GPT-6.2 Sol · OpenAI —"
+click = { starts = "GPT-6.2 Sol · OpenAI —", pt = "GPT-6.2 Sol · OpenAI —", role = "menuitem" }
+until = [{ shows = { starts = "Text: GPT-6.2 Sol", pt = "Text: GPT-6.2 Sol", role = "button" } }]
+evidence = [{ check = "Q607.07", expect = [{ query = "SELECT COUNT(*) FROM job WHERE kind = 'scene_plan' AND state = 'running'", is = "1" }] }]
+
+[[journey.step]]
+do = "Close the settings"
+press = "escape"
+until = [{ hides = { starts = "Text:", pt = "Text:", role = "button" } }]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Open Bardo again"
+bardo = "open"
+
+[[journey.step]]
+do = "Open Jobs"
+within = 60
+click = { name = "Jobs", role = "tabitem" }
+until = [
+    { shows = { name = "Retry", role = "button" } },
+    { query = "SELECT state || ' ' || COALESCE(failure_kind, '') FROM job WHERE kind = 'scene_plan' ORDER BY rowid DESC LIMIT 1", is = "failed answer_lost" },
+]
+evidence = [
+    { check = "Q729.04", expect = [{ asked = "scenes-plan-slow", times = 1 }, { query = "SELECT COUNT(*) FROM cost_record WHERE model = 'claude-opus-5-6'", is = "2" }] },
+    { check = "Q607.07" },
+]
+
+[[journey.step]]
+do = "Try it again"
+within = 20
+click = { name = "Retry", role = "button" }
+until = [
+    { hides = { name = "Retry", role = "button" } },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+    { asked = "scenes-plan-openai", times = 1 },
+]
+evidence = [
+    { check = "Q607.07", expect = [{ query = "SELECT provider || ' ' || model FROM cost_record ORDER BY rowid DESC LIMIT 1", holds = "openai gpt-6.2-sol" }, { asked = "scenes-plan-slow", times = 1 }] },
+    { check = "Q729.04" },
+]

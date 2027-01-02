@@ -1,0 +1,218 @@
+about = "The help of three stages at 150%"
+seed = "showcase"
+window = { width = 1280, height = 720, scale = 150 }
+prepare = [["save-keys"], ["put", "no-caps", "probe-long", "probe-credited"], ["render", "youtube"]]
+
+[[journey]]
+id = "help-brief-scaled"
+about = "Reads the help of an ad's brief"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the lamp that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the lamp that" },
+    { shows = { name = "The lamp that makes your desk a set", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open the help of the brief"
+click = { name = "Tour this stage", pt = "Tour desta etapa", role = "button" }
+not_in = ["narrow"]
+until = [{ shows = { name = "More in the guide", pt = "Mais no guia", role = "button" } }]
+evidence = [{ check = "S12.797", look = true, expect = [{ shows = { name = "More in the guide", pt = "Mais no guia", role = "button" } }] }]
+
+[[journey.step]]
+do = "Open the help of the brief"
+click = { name = "Help", pt = "Ajuda", role = "button" }
+only_in = ["narrow"]
+until = [{ shows = { name = "More in the guide", pt = "Mais no guia", role = "button" } }]
+evidence = [{ check = "S12.797", look = true, expect = [{ shows = { name = "More in the guide", pt = "Mais no guia", role = "button" } }] }]
+
+[[journey.step]]
+do = "Read its sentence 2"
+only_the_picture = "the menu rolls to the sentence, and its words are one picture"
+press = "down"
+evidence = [{ check = "S12.797", look = true, expect = [{ shows = { name = "More in the guide", pt = "Mais no guia", role = "button" } }] }]
+
+[[journey.step]]
+do = "Read its sentence 3"
+only_the_picture = "the menu rolls to the sentence, and its words are one picture"
+press = "down"
+evidence = [{ check = "S12.797", look = true, expect = [{ shows = { name = "More in the guide", pt = "Mais no guia", role = "button" } }] }]
+
+[[journey.step]]
+do = "Read its sentence 4"
+only_the_picture = "the menu rolls to the sentence, and its words are one picture"
+press = "down"
+evidence = [{ check = "S12.797", look = true, expect = [{ shows = { name = "More in the guide", pt = "Mais no guia", role = "button" } }] }]
+
+[[journey.step]]
+do = "Put the help away"
+press = "escape"
+until = [{ hides = { name = "More in the guide", pt = "Mais no guia", role = "button" } }]
+
+[[journey]]
+id = "help-capture-scaled"
+about = "Reads the help of the capture"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Capture"
+click = { starts = "Capture · ", pt = "Captura · ", role = "tabitem" }
+until = [{ chosen = { starts = "Capture · ", pt = "Captura · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the help of the capture"
+click = { name = "Tour this stage", pt = "Tour desta etapa", role = "button" }
+not_in = ["narrow"]
+until = [{ shows = { name = "More in the guide", pt = "Mais no guia", role = "button" } }]
+evidence = [{ check = "S12.797", look = true, expect = [{ shows = { name = "More in the guide", pt = "Mais no guia", role = "button" } }] }]
+
+[[journey.step]]
+do = "Open the help of the capture"
+click = { name = "Help", pt = "Ajuda", role = "button" }
+only_in = ["narrow"]
+until = [{ shows = { name = "More in the guide", pt = "Mais no guia", role = "button" } }]
+evidence = [{ check = "S12.797", look = true, expect = [{ shows = { name = "More in the guide", pt = "Mais no guia", role = "button" } }] }]
+
+[[journey.step]]
+do = "Read its sentence 2"
+only_the_picture = "the menu rolls to the sentence, and its words are one picture"
+press = "down"
+evidence = [{ check = "S12.797", look = true, expect = [{ shows = { name = "More in the guide", pt = "Mais no guia", role = "button" } }] }]
+
+[[journey.step]]
+do = "Read its sentence 3"
+only_the_picture = "the menu rolls to the sentence, and its words are one picture"
+press = "down"
+evidence = [{ check = "S12.797", look = true, expect = [{ shows = { name = "More in the guide", pt = "Mais no guia", role = "button" } }] }]
+
+[[journey.step]]
+do = "Read its sentence 4"
+only_the_picture = "the menu rolls to the sentence, and its words are one picture"
+press = "down"
+evidence = [{ check = "S12.797", look = true, expect = [{ shows = { name = "More in the guide", pt = "Mais no guia", role = "button" } }] }]
+
+[[journey.step]]
+do = "Read its sentence 5"
+only_the_picture = "the menu rolls to the sentence, and its words are one picture"
+press = "down"
+evidence = [{ check = "S12.797", look = true, expect = [{ shows = { name = "More in the guide", pt = "Mais no guia", role = "button" } }] }]
+
+[[journey.step]]
+do = "Read its sentence 6"
+only_the_picture = "the menu rolls to the sentence, and its words are one picture"
+press = "down"
+evidence = [{ check = "S12.797", look = true, expect = [{ shows = { name = "More in the guide", pt = "Mais no guia", role = "button" } }] }]
+
+[[journey.step]]
+do = "Put the help away"
+press = "escape"
+until = [{ hides = { name = "More in the guide", pt = "Mais no guia", role = "button" } }]
+
+[[journey]]
+id = "help-publish-scaled"
+about = "Reads the help of Publish"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" }
+until = [{ chosen = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the help of the post"
+click = { name = "Tour this stage", pt = "Tour desta etapa", role = "button" }
+not_in = ["narrow"]
+until = [{ shows = { name = "More in the guide", pt = "Mais no guia", role = "button" } }]
+evidence = [{ check = "S12.797", look = true, expect = [{ shows = { name = "More in the guide", pt = "Mais no guia", role = "button" } }] }]
+
+[[journey.step]]
+do = "Open the help of the post"
+click = { name = "Help", pt = "Ajuda", role = "button" }
+only_in = ["narrow"]
+until = [{ shows = { name = "More in the guide", pt = "Mais no guia", role = "button" } }]
+evidence = [{ check = "S12.797", look = true, expect = [{ shows = { name = "More in the guide", pt = "Mais no guia", role = "button" } }] }]
+
+[[journey.step]]
+do = "Read its sentence 2"
+only_the_picture = "the menu rolls to the sentence, and its words are one picture"
+press = "down"
+evidence = [{ check = "S12.797", look = true, expect = [{ shows = { name = "More in the guide", pt = "Mais no guia", role = "button" } }] }]
+
+[[journey.step]]
+do = "Read its sentence 3"
+only_the_picture = "the menu rolls to the sentence, and its words are one picture"
+press = "down"
+evidence = [{ check = "S12.797", look = true, expect = [{ shows = { name = "More in the guide", pt = "Mais no guia", role = "button" } }] }]
+
+[[journey.step]]
+do = "Read its sentence 4"
+only_the_picture = "the menu rolls to the sentence, and its words are one picture"
+press = "down"
+evidence = [{ check = "S12.797", look = true, expect = [{ shows = { name = "More in the guide", pt = "Mais no guia", role = "button" } }] }]
+
+[[journey.step]]
+do = "Read its sentence 5"
+only_the_picture = "the menu rolls to the sentence, and its words are one picture"
+press = "down"
+evidence = [{ check = "S12.797", look = true, expect = [{ shows = { name = "More in the guide", pt = "Mais no guia", role = "button" } }] }]
+
+[[journey.step]]
+do = "Read its sentence 6"
+only_the_picture = "the menu rolls to the sentence, and its words are one picture"
+press = "down"
+evidence = [{ check = "S12.797", look = true, expect = [{ shows = { name = "More in the guide", pt = "Mais no guia", role = "button" } }] }]
+
+[[journey.step]]
+do = "Put the help away"
+press = "escape"
+until = [{ hides = { name = "More in the guide", pt = "Mais no guia", role = "button" } }]

@@ -1,0 +1,116 @@
+about = "What Render and Publish say of a file that is out of date"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+prepare = [["save-keys"], ["put", "no-caps"], ["render", "youtube,instagram_reels"], ["export", "youtube,instagram_reels"], ["edit-cut"]]
+every_look = false
+
+[[journey]]
+id = "help-render"
+about = "Reads the help of the render, and the line under a file out of date"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Render"
+click = { starts = "Render · ", pt = "Render · ", role = "tabitem" }
+until = [{ chosen = { starts = "Render · ", pt = "Render · ", role = "tabitem" } }]
+evidence = [{ check = "S12.791" }]
+
+[[journey.step]]
+do = "Show the last render"
+only_the_picture = "the line under its chip comes into view"
+hover = { name = "More in the guide", pt = "Mais no guia", role = "hyperlink" }
+evidence = [{ check = "S12.791", expect = [{ shows = { name = "More in the guide", pt = "Mais no guia", role = "hyperlink" } }] }]
+
+[[journey.step]]
+do = "Open the help of the render"
+click = { name = "Tour this stage", pt = "Tour desta etapa", role = "button" }
+not_in = ["narrow"]
+until = [{ shows = { name = "More in the guide", pt = "Mais no guia", role = "button" } }]
+evidence = [{ check = "S12.791" }]
+
+[[journey.step]]
+do = "Open the help of the render"
+click = { name = "Help", pt = "Ajuda", role = "button" }
+only_in = ["narrow"]
+until = [{ shows = { name = "More in the guide", pt = "Mais no guia", role = "button" } }]
+evidence = [{ check = "S12.791" }]
+
+[[journey.step]]
+do = "Read its sentence 2"
+only_the_picture = "the menu rolls to the sentence, and its words are one picture"
+press = "down"
+evidence = [{ check = "S12.791" }]
+
+[[journey.step]]
+do = "Read its sentence 3"
+only_the_picture = "the menu rolls to the sentence, and its words are one picture"
+press = "down"
+evidence = [{ check = "S12.791" }]
+
+[[journey.step]]
+do = "Put the help away"
+press = "escape"
+until = [{ hides = { name = "More in the guide", pt = "Mais no guia", role = "button" } }]
+
+[[journey]]
+id = "help-publish-render"
+about = "Opens the Guide from the line under a render out of date"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" }
+until = [{ chosen = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Look at the render"
+only_the_picture = "the line under its chip comes into view"
+hover = { name = "More in the guide", pt = "Mais no guia", role = "hyperlink" }
+evidence = [{ check = "S12.793", expect = [{ shows = { name = "More in the guide", pt = "Mais no guia", role = "hyperlink" } }] }]
+
+[[journey.step]]
+do = "Read more of it in the Guide"
+click = { name = "More in the guide", pt = "Mais no guia", role = "hyperlink" }
+until = [{ shows = { name = "Search or ask", role = "edit" } }]
+
+[[journey.step]]
+do = "Look at where it opened"
+only_the_picture = "it comes into view"
+hover = { name = "Appearance", pt = "Aparência", role = "button" }
+evidence = [{ check = "S12.793" }]

@@ -38,14 +38,14 @@ The choice is kept after Bardo restarts, and the key stays saved either way. Wit
 - in [Costs](bardo:go/costs), plan runs cost nothing in dollars; under the month's total, a line says how many ran and what the same text would have cost on the API;
 - Bardo changes route by itself only where you turned a [switch](#switches) on; otherwise a job that the plan's limit stops says so and offers your key for that job.
 
-On the plan, a JSON answer's shape goes on Claude Code's command line (the program takes it no other way), so Bardo uses `claude.exe` for those: with `claude.cmd` they fail and ask for `claude.exe` (**Choose file…**).
+On the plan, a JSON answer's shape goes on Claude Code's command line (the program takes it no other way), so Bardo uses `claude.exe` for those: with `claude.cmd` they fail, ask for `claude.exe` (**Choose file…**) and offer your key for that job. Where the plan's [switch](#switches) is on, they go to your key by themselves, paid in dollars.
 
 <a id="switches"></a>
 ## When a route can't pay
 
 Under **Claude route**, **When a route can't pay** has two switches, one for each direction. Both are off until you turn them on, and neither depends on the other:
 
-- **When the plan's limit is reached, use the API key**: a request your plan refuses goes to your Claude key instead, paid in dollars. Bardo first makes its usual price estimate and budget check; if the budget does not cover it, the job stops and says why.
+- **When the plan's limit is reached, use the API key**: a request your plan refuses (its usage limit, or a JSON answer asked through `claude.cmd`) goes to your Claude key instead, paid in dollars. Bardo first makes its usual price estimate and budget check; if the budget does not cover it, the job stops and says why.
 - **When the API credits run out, use the Claude plan**: a request the API refuses because your key's credit balance is used up is written on your plan instead, at no charge in dollars. The plan must have passed a **Check**.
 
 A switch only ever moves a request that was **refused**: nothing was written and nothing was billed. An answer that got lost on the way is never asked again on the other route, because it may have been billed. The switch covers that request and the rest of its job; the next job starts on the first route again. An API **rate limit** (too many requests in a short time) never switches: it passes by itself.

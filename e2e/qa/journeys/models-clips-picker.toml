@@ -1,0 +1,120 @@
+about = "What each video model offers a scene"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+prepare = [["save-keys"], ["put", "no-caps", "scenes-table", "drafts-first"]]
+cassettes = []
+every_look = false
+
+[[journey]]
+id = "picker"
+about = "Picks the models of the Higgsfield plan for one scene, with their prices"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Clips"
+click = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" }
+until = [{ chosen = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Pick scene 3"
+click = { starts = "3 · Then the", pt = "3 · Then the", role = "listitem" }
+until = [{ chosen = { starts = "3 · Then the", pt = "3 · Then the", role = "listitem" } }]
+
+[[journey.step]]
+do = "Look at what Kling offers"
+only_the_picture = "it comes into view"
+hover = { starts = "Animate · about", pt = "Animate · about", role = "button" }
+evidence = [{ check = "S12.944", expect = [{ hides = { starts = "Animate as a draft", pt = "Animate as a draft", role = "button" } }] }]
+
+[[journey.step]]
+do = "Open the providers of the clip"
+click = { name = "Default (Kling)", role = "button" }
+until = [{ shows = { starts = "Higgsfield plan", pt = "Higgsfield plan", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Pick Higgsfield plan"
+click = { starts = "Higgsfield plan", pt = "Higgsfield plan", role = "menuitem" }
+until = [{ shows = { starts = "Higgsfield plan", pt = "Higgsfield plan", role = "button" } }]
+
+[[journey.step]]
+do = "Open what Kling can be changed for"
+click = { name = "Kling", role = "button" }
+until = [{ shows = { name = "Seedance", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Pick Seedance"
+click = { name = "Seedance", role = "menuitem" }
+until = [{ shows = { name = "Seedance", role = "button" } }]
+
+[[journey.step]]
+do = "Open the variants"
+click = { name = "—", role = "button" }
+until = [{ shows = { name = "Mini", role = "menuitem" } }]
+evidence = [{ check = "S12.955" }]
+
+[[journey.step]]
+do = "Put them away"
+press = "escape"
+until = [{ hides = { name = "Mini", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Look at the draft of Seedance 2.0"
+only_the_picture = "it comes into view"
+hover = { name = "About: Drafts and finals", role = "button" }
+evidence = [
+    { check = "S12.944", expect = [{ shows = { starts = "Animate as a draft", pt = "Animate as a draft", role = "button" } }, { shows = { starts = "Full resolution instead", pt = "Full resolution instead", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Open what — can be changed for"
+click = { name = "—", role = "button" }
+until = [{ shows = { name = "Mini", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Pick Mini"
+click = { name = "Mini", role = "menuitem" }
+until = [{ shows = { name = "Mini", role = "button" } }]
+
+[[journey.step]]
+do = "Look at what Mini costs"
+only_the_picture = "it comes into view"
+hover = { starts = "Animate · about", pt = "Animate · about", role = "button" }
+evidence = [{ check = "S12.955" }]
+
+[[journey.step]]
+do = "Open the models"
+click = { name = "Seedance", role = "button" }
+until = [{ shows = { name = "Wan", role = "menuitem" } }]
+evidence = [{ check = "S12.955" }]
+
+[[journey.step]]
+do = "Pick Wan"
+click = { name = "Wan", role = "menuitem" }
+until = [{ shows = { name = "Happy", role = "button" } }]
+
+[[journey.step]]
+do = "Look at what Wan Happy costs"
+only_the_picture = "it comes into view"
+hover = { starts = "Animate · about", pt = "Animate · about", role = "button" }
+evidence = [
+    { check = "S12.955" },
+    { check = "S12.944", expect = [{ hides = { starts = "Animate as a draft", pt = "Animate as a draft", role = "button" } }] },
+]

@@ -1,0 +1,130 @@
+about = "A motion guide made and approved, and a clip on the Higgsfield plan that follows it"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+prepare = [["save-keys"], ["put", "no-caps", "scenes-table"], ["machine", "sign-in", "higgsfield-plan", "240"]]
+cassettes = ["motion-guide-probe", "motion-guide-probe-check", "higgsfield-plan-session:9", "higgsfield-plan-balance:9", "higgsfield-plan-estimate:9", "higgsfield-plan-upload:3", "higgsfield-plan-clip"]
+every_look = false
+minutes = 20
+
+[[journey]]
+id = "guide"
+about = "Makes the guide of a scene, approves it, animates the scene with it and plays the clip"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Clips"
+click = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" }
+until = [{ chosen = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Pick scene 1"
+click = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" }
+until = [{ chosen = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open the providers of the clip"
+click = { name = "Default (Kling)", role = "button" }
+until = [{ shows = { name = "Higgsfield plan", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Pick the Higgsfield plan"
+click = { name = "Higgsfield plan", role = "menuitem" }
+until = [{ shows = { name = "Higgsfield plan", role = "button" } }]
+
+[[journey.step]]
+do = "Open what Kling can be changed for"
+click = { name = "Kling", role = "button" }
+until = [{ shows = { name = "Seedance", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Pick Seedance"
+click = { name = "Seedance", role = "menuitem" }
+until = [{ shows = { name = "2.0", role = "button" } }, { shows = { starts = "Make a motion guide", pt = "Make a motion guide", role = "button" } }]
+
+[[journey.step]]
+do = "Make the guide"
+within = 60
+click = { starts = "Make a motion guide", pt = "Make a motion guide", role = "button" }
+until = [
+    { shows = { name = "Approve guide", role = "button" } },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+
+[[journey.step]]
+do = "Look at the guide"
+only_the_picture = "it comes into view"
+hover = { name = "Approve guide", role = "button" }
+evidence = [{ check = "S7.393" }]
+
+[[journey.step]]
+do = "Approve it"
+click = { name = "Approve guide", role = "button" }
+until = [{ hides = { name = "Approve guide", role = "button" } }]
+evidence = [{ check = "S7.393" }]
+
+[[journey.step]]
+do = "Animate the scene"
+within = 60
+click = { starts = "Animate · about", pt = "Animate · about", role = "button" }
+until = [
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+    { shows = { name = "Use new clip", role = "button" } },
+]
+evidence = [
+    { check = "S7.393", files = ["{projects}/**/clip-*.mp4"], expect = [{ query = "SELECT COUNT(*) FROM generation WHERE provider = 'higgsfield-plan' AND model LIKE 'seedance_2_0%' AND instructions LIKE '%; motion guide % drawn by rust'", is = "1" }, { asked = "higgsfield-plan-clip", times = 1 }] },
+]
+
+[[journey.step]]
+do = "Use the clip"
+click = { name = "Use new clip", role = "button" }
+until = [{ hides = { name = "Use new clip", role = "button" } }]
+evidence = [{ check = "S7.393" }]
+
+[[journey.step]]
+do = "Open the costs"
+click = { name = "Costs", role = "tabitem" }
+until = [{ chosen = { name = "Costs", role = "tabitem" } }]
+evidence = [{ check = "S7.393" }]
+
+[[journey.step]]
+do = "Go back to the video"
+click = { name = "Videos", role = "tabitem", nth = 1 }
+until = [{ shows = { starts = "Edit · ", pt = "Edit · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the edit"
+click = { starts = "Edit · ", pt = "Edit · ", role = "tabitem" }
+until = [{ shows = { name = "Review & render", role = "button" } }]
+
+[[journey.step]]
+do = "Pick the scene with the clip"
+within = 90
+click = { starts = "Scene 1", pt = "Scene 1", role = "listitem" }
+until = [
+    { chosen = { starts = "Scene 1", pt = "Scene 1", role = "listitem" } },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+
+[[journey.step]]
+do = "Play it"
+click = { name = "Play", role = "button" }
+until = [{ shows = { name = "Pause", role = "button" } }]
+evidence = [{ check = "S7.393", video = true }]

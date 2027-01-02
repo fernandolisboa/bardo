@@ -1,0 +1,158 @@
+about = "The help of the product in use, in a scene, in its clip and in the Guide"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+prepare = [["save-keys"], ["put", "no-caps", "lamp-planned", "lamp-in-use"]]
+
+[[journey]]
+id = "help-product"
+about = "Opens the Guide from the check of the product in a scene and in its clip, then the gates of the render"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the lamp that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the lamp that" },
+    { shows = { name = "The lamp that makes your desk a set", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open the panel"
+click = { name = "Scene details", pt = "Detalhes da cena", role = "button" }
+only_in = ["narrow"]
+until = [{ shows = { name = "It matches", pt = "Está igual", role = "button" } }]
+
+[[journey.step]]
+do = "Put the panel in sight"
+only_the_picture = "the check comes into view"
+hover = { name = "It matches", pt = "Está igual", role = "button" }
+evidence = [{ check = "S12.118", look = true }]
+
+[[journey.step]]
+do = "Ask what the check is"
+click = { name = "About: The product in use", pt = "Sobre: O produto em uso", role = "button" }
+until = [{ shows = { name = "More in the guide", pt = "Mais no guia", role = "hyperlink" } }]
+evidence = [{ check = "S12.118", look = true }]
+
+[[journey.step]]
+do = "Read more of it in the Guide"
+click = { name = "More in the guide", pt = "Mais no guia", role = "hyperlink" }
+until = [{ shows = { name = "Search or ask", role = "edit" } }]
+
+[[journey.step]]
+do = "Look at where it opened"
+only_the_picture = "it comes into view"
+hover = { name = "Appearance", pt = "Aparência", role = "button" }
+evidence = [{ check = "S12.118", look = true }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the lamp that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the lamp that" },
+    { shows = { name = "The lamp that makes your desk a set", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Say that the product matches"
+click = { name = "It matches", pt = "Está igual", role = "button" }
+until = [{ hides = { name = "It matches", pt = "Está igual", role = "button" } }]
+
+[[journey.step]]
+do = "Put the panel away"
+click = { name = "Close the details", pt = "Fechar os detalhes", role = "button" }
+only_in = ["narrow"]
+until = [{ hides = { name = "Close the details", pt = "Fechar os detalhes", role = "button" } }]
+
+[[journey.step]]
+do = "Open Clips"
+click = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" }
+until = [{ chosen = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Pick scene 2"
+click = { starts = "2 · Turn the", pt = "2 · Turn the", role = "listitem" }
+not_in = ["caderno"]
+until = [{ chosen = { starts = "2 · Turn the", pt = "2 · Turn the", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open scene 2"
+click = { starts = "2 · Turn the", pt = "2 · Turn the", role = "listitem" }
+only_in = ["caderno"]
+not_in = ["narrow"]
+until = [{ hides = { starts = "2 · Turn the", pt = "2 · Turn the", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick scene 2 in the table"
+click = { starts = "2 · Turn the", pt = "2 · Turn the", role = "listitem" }
+only_in = ["narrow"]
+not_in = ["bancada", "palco"]
+until = [{ chosen = { starts = "2 · Turn the", pt = "2 · Turn the", role = "listitem" } }]
+
+[[journey.step]]
+do = "Put the check of the clip in sight"
+only_the_picture = "the check comes into view"
+hover = { name = "About: The product in use", pt = "Sobre: O produto em uso", role = "button" }
+evidence = [{ check = "S12.118", look = true }]
+
+[[journey.step]]
+do = "Ask what it is"
+click = { name = "About: The product in use", pt = "Sobre: O produto em uso", role = "button" }
+until = [{ shows = { name = "More in the guide", pt = "Mais no guia", role = "hyperlink" } }]
+evidence = [{ check = "S12.118", look = true }]
+
+[[journey.step]]
+do = "Read more of it in the Guide"
+click = { name = "More in the guide", pt = "Mais no guia", role = "hyperlink" }
+until = [{ shows = { name = "Search or ask", role = "edit" } }]
+
+[[journey.step]]
+do = "Look at where it opened"
+only_the_picture = "it comes into view"
+hover = { name = "Appearance", pt = "Aparência", role = "button" }
+evidence = [{ check = "S12.118", look = true }]
+
+[[journey.step]]
+do = "Ask the Guide for “O que bloqueia e o que avisa”"
+fill = { field = { name = "Search or ask", role = "edit" }, text = "O que bloqueia e o que avisa" }
+only_in = ["pt-BR"]
+until = [
+    { field = { name = "Search or ask", role = "edit" }, is = "O que bloqueia e o que avisa" },
+    { shows = { name = "Review and render › What blocks and what warns", pt = "Revisão e render › O que bloqueia e o que avisa", role = "listitem" } },
+]
+
+[[journey.step]]
+do = "Ask the Guide for “What blocks and what warns”"
+fill = { field = { name = "Search or ask", role = "edit" }, text = "What blocks and what warns" }
+not_in = ["pt-BR"]
+until = [
+    { field = { name = "Search or ask", role = "edit" }, is = "What blocks and what warns" },
+    { shows = { name = "Review and render › What blocks and what warns", pt = "Revisão e render › O que bloqueia e o que avisa", role = "listitem" } },
+]
+
+[[journey.step]]
+do = "Open “What blocks and what warns”"
+only_the_picture = "the page is a text"
+click = { name = "Review and render › What blocks and what warns", pt = "Revisão e render › O que bloqueia e o que avisa", role = "listitem" }
+evidence = [{ check = "S12.118", look = true }]

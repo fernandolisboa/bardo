@@ -1,0 +1,477 @@
+about = "What the help of each stage says: brief, script, narration, capture, video settings"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+prepare = [["save-keys"], ["put", "no-caps"]]
+cassettes = ["elevenlabs-music"]
+every_look = false
+
+[[journey]]
+id = "help-brief"
+about = "Reads the help of an ad's brief, before and after it is confirmed"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the lamp that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the lamp that" },
+    { shows = { name = "The lamp that makes your desk a set", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look at the stage"
+only_the_picture = "the stage is where the ad opened"
+hover = { starts = "Brief", pt = "Brief", role = "tabitem" }
+evidence = [{ check = "S12.787" }]
+
+[[journey.step]]
+do = "Open the help of the brief"
+click = { name = "Tour this stage", pt = "Tour desta etapa", role = "button" }
+not_in = ["narrow"]
+until = [{ shows = { name = "More in the guide", pt = "Mais no guia", role = "button" } }]
+evidence = [{ check = "S12.787" }]
+
+[[journey.step]]
+do = "Open the help of the brief"
+click = { name = "Help", pt = "Ajuda", role = "button" }
+only_in = ["narrow"]
+until = [{ shows = { name = "More in the guide", pt = "Mais no guia", role = "button" } }]
+evidence = [{ check = "S12.787" }]
+
+[[journey.step]]
+do = "Read its sentence 2"
+only_the_picture = "the menu rolls to the sentence, and its words are one picture"
+press = "down"
+evidence = [{ check = "S12.787" }]
+
+[[journey.step]]
+do = "Read its sentence 3"
+only_the_picture = "the menu rolls to the sentence, and its words are one picture"
+press = "down"
+evidence = [{ check = "S12.787" }]
+
+[[journey.step]]
+do = "Read its sentence 4"
+only_the_picture = "the menu rolls to the sentence, and its words are one picture"
+press = "down"
+evidence = [{ check = "S12.787" }]
+
+[[journey.step]]
+do = "Put the help away"
+press = "escape"
+until = [{ hides = { name = "More in the guide", pt = "Mais no guia", role = "button" } }]
+
+[[journey.step]]
+do = "Pick 15 seconds"
+click = { name = "15 seconds", role = "button" }
+until = [{ chosen = { name = "15 seconds", role = "button" } }]
+evidence = [{ check = "S12.787" }]
+
+[[journey.step]]
+do = "Pick 30 seconds again"
+click = { name = "30 seconds", role = "button" }
+until = [{ chosen = { name = "30 seconds", role = "button" } }]
+evidence = [{ check = "S12.787" }]
+
+[[journey.step]]
+do = "Confirm the brief"
+click = { name = "Confirm the brief", pt = "Confirmar o briefing", role = "button" }
+until = [
+    { hides = { name = "Confirm the brief", pt = "Confirmar o briefing", role = "button" } },
+    { query = "SELECT confirmed_at IS NOT NULL FROM ad_brief", is = "1" },
+]
+
+[[journey.step]]
+do = "Open the help of the confirmed brief"
+click = { name = "Tour this stage", pt = "Tour desta etapa", role = "button" }
+not_in = ["narrow"]
+until = [{ shows = { name = "More in the guide", pt = "Mais no guia", role = "button" } }]
+evidence = [{ check = "S12.787", expect = [{ hides = { name = "Confirm the brief", pt = "Confirmar o briefing", role = "button" } }] }]
+
+[[journey.step]]
+do = "Open the help of the confirmed brief"
+click = { name = "Help", pt = "Ajuda", role = "button" }
+only_in = ["narrow"]
+until = [{ shows = { name = "More in the guide", pt = "Mais no guia", role = "button" } }]
+evidence = [{ check = "S12.787", expect = [{ hides = { name = "Confirm the brief", pt = "Confirmar o briefing", role = "button" } }] }]
+
+[[journey.step]]
+do = "Read its sentence 2"
+only_the_picture = "the menu rolls to the sentence, and its words are one picture"
+press = "down"
+evidence = [{ check = "S12.787", expect = [{ hides = { name = "Confirm the brief", pt = "Confirmar o briefing", role = "button" } }] }]
+
+[[journey.step]]
+do = "Read its sentence 3"
+only_the_picture = "the menu rolls to the sentence, and its words are one picture"
+press = "down"
+evidence = [{ check = "S12.787", expect = [{ hides = { name = "Confirm the brief", pt = "Confirmar o briefing", role = "button" } }] }]
+
+[[journey.step]]
+do = "Put the help away"
+press = "escape"
+until = [{ hides = { name = "More in the guide", pt = "Mais no guia", role = "button" } }]
+
+[[journey.step]]
+do = "Look at the line under Length"
+only_the_picture = "it comes into view"
+hover = { name = "30 seconds", role = "button" }
+evidence = [{ check = "S12.787" }]
+
+[[journey]]
+id = "help-script"
+about = "Looks for what keeps its button on the script, the music and the other languages"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Script"
+click = { starts = "Script · ", pt = "Roteiro · ", role = "tabitem" }
+until = [{ chosen = { starts = "Script · ", pt = "Roteiro · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Look at the check against the dossier"
+only_the_picture = "it comes into view"
+hover = { name = "About: The dossier check", role = "button" }
+evidence = [{ check = "S12.788" }]
+
+[[journey.step]]
+do = "Look at the version to write again"
+only_the_picture = "it comes into view"
+hover = { name = "About: A new version to review", role = "button" }
+evidence = [{ check = "S12.788" }]
+
+[[journey.step]]
+do = "Open the music"
+click = { name = "Music", role = "button" }
+until = [{ shows = { name = "About: Music from the prompt", role = "button" } }]
+evidence = [{ check = "S12.788" }]
+
+[[journey.step]]
+do = "Make the music"
+click = { starts = "Generate music", pt = "Generate music", role = "button" }
+until = [
+    { shows = { name = "Use this track", role = "button" } },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+    { asked = "elevenlabs-music", times = 1 },
+]
+evidence = [{ check = "S12.788", expect = [{ shows = { name = "Use this track", role = "button" } }] }]
+
+[[journey.step]]
+do = "Open the other languages"
+click = { name = "Other languages", role = "button" }
+until = [{ shows = { name = "About: Versions in other languages", role = "button" } }]
+evidence = [{ check = "S12.788" }]
+
+[[journey.step]]
+do = "Open the help of the other languages"
+click = { name = "Tour this stage", pt = "Tour desta etapa", role = "button" }
+not_in = ["narrow"]
+until = [{ shows = { name = "More in the guide", pt = "Mais no guia", role = "button" } }]
+evidence = [{ check = "S12.788" }]
+
+[[journey.step]]
+do = "Open the help of the other languages"
+click = { name = "Help", pt = "Ajuda", role = "button" }
+only_in = ["narrow"]
+until = [{ shows = { name = "More in the guide", pt = "Mais no guia", role = "button" } }]
+evidence = [{ check = "S12.788" }]
+
+[[journey.step]]
+do = "Put the help away"
+press = "escape"
+until = [{ hides = { name = "More in the guide", pt = "Mais no guia", role = "button" } }]
+
+[[journey]]
+id = "help-narration"
+about = "Reads the help of the narration, then changes the script it was read from"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Narration"
+click = { starts = "Narration · ", pt = "Narração · ", role = "tabitem" }
+until = [{ chosen = { starts = "Narration · ", pt = "Narração · ", role = "tabitem" } }]
+evidence = [{ check = "S12.789" }]
+
+[[journey.step]]
+do = "Open the help of the narration"
+click = { name = "Tour this stage", pt = "Tour desta etapa", role = "button" }
+not_in = ["narrow"]
+until = [{ shows = { name = "More in the guide", pt = "Mais no guia", role = "button" } }]
+evidence = [{ check = "S12.789" }]
+
+[[journey.step]]
+do = "Open the help of the narration"
+click = { name = "Help", pt = "Ajuda", role = "button" }
+only_in = ["narrow"]
+until = [{ shows = { name = "More in the guide", pt = "Mais no guia", role = "button" } }]
+evidence = [{ check = "S12.789" }]
+
+[[journey.step]]
+do = "Read its sentence 2"
+only_the_picture = "the menu rolls to the sentence, and its words are one picture"
+press = "down"
+evidence = [{ check = "S12.789" }]
+
+[[journey.step]]
+do = "Put the help away"
+press = "escape"
+until = [{ hides = { name = "More in the guide", pt = "Mais no guia", role = "button" } }]
+
+[[journey.step]]
+do = "Open Script"
+click = { starts = "Script · ", pt = "Roteiro · ", role = "tabitem" }
+until = [{ chosen = { starts = "Script · ", pt = "Roteiro · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Write another first sentence"
+fill = { field = { name = "Script", role = "edit" }, text = "In 1977 a probe left Earth." }
+until = [{ shows = { name = "Script · not saved", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Save the script"
+click = { name = "Save", role = "button" }
+until = [{ hides = { name = "Script · not saved", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Go back to the narration"
+click = { name = "Narration · Out of date", role = "tabitem" }
+until = [{ chosen = { name = "Narration · Out of date", role = "tabitem" } }]
+evidence = [
+    { check = "S12.789", expect = [{ shows = { name = "More in the guide", pt = "Mais no guia", role = "hyperlink" } }] },
+    { check = "S7.15", expect = [{ shows = { name = "More in the guide", pt = "Mais no guia", role = "hyperlink" } }] },
+]
+
+[[journey.step]]
+do = "Look at the ways to make another"
+only_the_picture = "it comes into view"
+hover = { name = "About: Importing it", role = "button" }
+evidence = [{ check = "S12.789" }]
+
+[[journey.step]]
+do = "Read more of it in the Guide"
+click = { name = "More in the guide", pt = "Mais no guia", role = "hyperlink" }
+until = [{ shows = { name = "Search or ask", role = "edit" } }]
+
+[[journey.step]]
+do = "Look at where it opened"
+only_the_picture = "it comes into view"
+hover = { name = "Appearance", pt = "Aparência", role = "button" }
+evidence = [{ check = "S12.789" }]
+
+[[journey]]
+id = "help-settings"
+about = "Goes through the first four settings of a video with the keyboard"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the settings of the video"
+click = { name = "Edit", role = "button", nth = 1 }
+until = [{ shows = { name = "Narrator", role = "combobox" } }]
+
+[[journey.step]]
+do = "Open the narrators"
+click = { name = "Narrator", role = "combobox" }
+until = [{ shows = { name = "Narrators", role = "edit" } }]
+
+[[journey.step]]
+do = "Keep the one it has"
+press = "escape"
+until = [{ hides = { name = "Narrators", role = "edit" } }]
+evidence = [{ check = "S12.796", video = true, expect = [{ shows = { name = "More in the guide", pt = "Mais no guia", role = "hyperlink" } }] }]
+
+[[journey.step]]
+do = "Go on to Format"
+only_the_picture = "the line under the four changes its words"
+press = "tab"
+evidence = [{ check = "S12.796", video = true, expect = [{ shows = { name = "More in the guide", pt = "Mais no guia", role = "hyperlink" } }] }]
+
+[[journey.step]]
+do = "Go on to Length"
+only_the_picture = "the line under the four changes its words"
+press = "tab"
+evidence = [{ check = "S12.796", video = true, expect = [{ shows = { name = "More in the guide", pt = "Mais no guia", role = "hyperlink" } }] }]
+
+[[journey.step]]
+do = "Go on to Visual style"
+only_the_picture = "the line under the four changes its words"
+press = "tab"
+evidence = [{ check = "S12.796", video = true, expect = [{ shows = { name = "More in the guide", pt = "Mais no guia", role = "hyperlink" } }] }]
+
+[[journey.step]]
+do = "Look at the production mode"
+only_the_picture = "it comes into view"
+hover = { name = "About: How it is produced, and what it will cost", role = "button" }
+evidence = [{ check = "S12.796" }]
+
+[[journey.step]]
+do = "Close the settings"
+press = "escape"
+until = [{ hides = { name = "Narrator", role = "combobox" } }]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Put a plan in the ad"
+harness = ["put", "lamp-planned", "lamp-pictures", "scenes-table"]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+
+[[journey]]
+id = "help-script-ad"
+about = "Looks at the check of the claims on the script of an ad"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the lamp that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the lamp that" },
+    { shows = { name = "The lamp that makes your desk a set", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Script"
+click = { starts = "Script · ", pt = "Roteiro · ", role = "tabitem" }
+until = [{ chosen = { starts = "Script · ", pt = "Roteiro · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Look at the check of the claims"
+only_the_picture = "it comes into view"
+hover = { name = "About: The claims check", role = "button" }
+evidence = [{ check = "S12.788" }]
+
+[[journey]]
+id = "help-end-card"
+about = "Reads the help of an end card, and of its second line"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the lamp that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the lamp that" },
+    { shows = { name = "The lamp that makes your desk a set", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Pick scene 5"
+click = { starts = "5 · Get yours", pt = "5 · Get yours", role = "listitem" }
+until = [{ chosen = { starts = "5 · Get yours", pt = "5 · Get yours", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open the help of the end card"
+click = { name = "Tour this stage", pt = "Tour desta etapa", role = "button" }
+not_in = ["narrow"]
+until = [{ shows = { name = "More in the guide", pt = "Mais no guia", role = "button" } }]
+evidence = [{ check = "S12.796" }]
+
+[[journey.step]]
+do = "Open the help of the end card"
+click = { name = "Help", pt = "Ajuda", role = "button" }
+only_in = ["narrow"]
+until = [{ shows = { name = "More in the guide", pt = "Mais no guia", role = "button" } }]
+evidence = [{ check = "S12.796" }]
+
+[[journey.step]]
+do = "Put the help away"
+press = "escape"
+until = [{ hides = { name = "More in the guide", pt = "Mais no guia", role = "button" } }]
+
+[[journey.step]]
+do = "Click into the second line"
+only_the_picture = "its hint comes under the field"
+click = { starts = "Second line", pt = "Second line", role = "edit" }
+evidence = [{ check = "S12.796" }]

@@ -54,6 +54,23 @@ as versões anteriores estão só no `CHANGELOG.md`.
 - **Cada referência deixada de fora de um clipe guarda o motivo** (#1036):
   **Referências** perdia o motivo de um clipe que começa ou termina num
   quadro exato, e os nomes que vinham depois.
+- **Um objeto recorrente vai com o clipe como objeto** (#1049): a imagem
+  de um objeto recorrente era enviada ao modelo do clipe como a
+  referência de uma pessoa, e assim aparecia em **Referências**. Agora
+  vai como o que é, também nas cenas já desenhadas.
+- **Um clipe à espera da sua revisão diz quando é rascunho** (#1049): só
+  o clipe em uso tinha a marca **Rascunho**. A linha com os preços de um
+  rascunho não passa mais da borda do painel, nem a pergunta da conferência
+  do produto num clipe, que deixava o ⓘ fora de alcance.
+- **Três textos que diziam outra coisa** (#1049): de uma mixagem abaixo do
+  alvo de uma rede se dizia que estava acima, e agora a revisão diz quanto
+  o render a muda. Um botão não diz mais "até menos de US$ 0,01". Um
+  cartão final ainda sem imagem não diz mais que a imagem mostra um
+  desenho antigo, e uma imagem desatualizada não está mais "ainda não
+  composta".
+- **Uma chave que falta diz de que modelo é** (#1049): sem a chave da
+  OpenAI, **Gerar imagens** num modelo da OpenAI dizia que ela era do modelo
+  que escreve cenas; agora diz que é do modelo de imagem.
 
 ### Cortes
 
@@ -530,6 +547,9 @@ as versões anteriores estão só no `CHANGELOG.md`.
 - **Esc fecha a lista de projetos depois de importar** (#1048): quando uma
   importação começava pela lista, o teclado ficava sem lugar e o Esc não
   fazia nada. Agora a busca da lista recebe o teclado.
+- **O post de outra rede abre do começo em Publicação** (#1049): ele abria
+  na altura em que o anterior tinha ficado, com **Revisar envio** fora da
+  vista.
 - **O texto que você não salvou fica guardado em todas as etapas** (#953):
   os prompts de uma cena, o prompt de uma tomada, o briefing, o cartão
   final e os textos para o gerenciador de um anúncio, o post de cada rede,
@@ -889,6 +909,12 @@ as versões anteriores estão só no `CHANGELOG.md`.
   escolhido, então também faz pontes entre cortes. Eles sempre fazem som,
   sem custo a mais, e o corte e o render o deixam de fora. A chave do Kling que você salvou
   funciona como está, e todo modelo que você já escolheu fica.
+- **Plano Claude pelo `claude.cmd`** (#1049): um plano de cenas, ou
+  outra tarefa que precisa de uma resposta estruturada, falhava dizendo
+  que a chave foi recusada. Agora diz para escolher o `claude.exe`, e
+  oferece rodar com a sua chave de API. Com **Quando o limite do plano
+  for atingido, usar a chave de API** ligado, vai sozinho para a chave,
+  depois da checagem de orçamento de sempre.
 
 ### Aparência
 
@@ -1199,6 +1225,10 @@ as versões anteriores estão só no `CHANGELOG.md`.
   Pergunte ao Bardo enquanto outra coisa responde.
 - **Ctrl+K** com o seletor de projetos ou o painel Aparência aberto fecha o
   que estava aberto, em vez de deixá-lo atrás da lista (#870).
+- **O teclado não perde mais o lugar no menu de ajuda** (#1049): numa
+  etapa que explica muita coisa, descer pelas frases podia deixar o *Mais
+  no guia* escolhido logo abaixo da borda, e Tab nem movia as frases. O
+  que está escolhido agora sempre aparece.
 - **Um clique em Buscar ou ir para sempre abre a linha clicada** (#533):
   um clique logo depois da última letra digitada podia abrir a primeira
   linha da lista no lugar dela.

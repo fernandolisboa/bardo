@@ -34,6 +34,12 @@ fn main() {
         .ok()
         .and_then(|exe| exe.parent().map(Path::to_path_buf))
         .unwrap_or_else(|| PathBuf::from("."));
+    play(&here, &args);
+}
+
+/// Answers `args` from the files in `here`. The QA run's own program plays
+/// it too, behind a `claude.cmd` (`bardo-e2e stand-in`).
+pub fn play(here: &Path, args: &[String]) {
     let log = here.join("log");
     if args.first().map(String::as_str) == Some("--standin-child") {
         let _ = std::fs::create_dir_all(&log);

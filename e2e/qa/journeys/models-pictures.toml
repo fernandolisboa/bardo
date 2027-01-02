@@ -1,0 +1,366 @@
+about = "Pictures on a model of the channel, of Settings and of the video"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+prepare = [["save-keys"], ["put", "no-caps", "scenes-table", "plan-ten", "ship-planned"]]
+cassettes = ["scenes-plan", "gemini-pictures-pro", "gemini-pictures-nano-banana-3", "openai-pictures", "scenes-picture-sunburst-references"]
+every_look = false
+minutes = 20
+
+[[journey]]
+id = "two-channels"
+about = "Draws the videos of two channels, one of them on a picture model of its own"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", role = "tabitem", nth = 1 }
+until = [{ chosen = { name = "Settings", role = "tabitem", nth = 1 } }]
+
+[[journey.step]]
+do = "Open Who does the work"
+click = { name = "Who does the work", role = "listitem" }
+until = [{ chosen = { name = "Who does the work", role = "listitem" } }]
+
+[[journey.step]]
+do = "Look at the picture model they start from"
+only_the_picture = "it comes into view"
+hover = { starts = "Picture model", pt = "Picture model", role = "button" }
+evidence = [{ check = "S7.357" }]
+
+[[journey.step]]
+do = "Open the channels"
+click = { name = "Channels and accounts", role = "tabitem" }
+until = [{ chosen = { name = "Channels and accounts", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open its picture models"
+click = { starts = "Picture model", pt = "Picture model", role = "button" }
+until = [{ shows = { starts = "Nano Banana Pro", pt = "Nano Banana Pro", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Pick Nano Banana Pro"
+click = { starts = "Nano Banana Pro", pt = "Nano Banana Pro", role = "menuitem" }
+until = [{ shows = { starts = "Picture model: Nano Banana Pro", pt = "Picture model: Nano Banana Pro", role = "button" } }]
+
+[[journey.step]]
+do = "Save the channel"
+click = { name = "Save changes", role = "button" }
+until = [{ off = { name = "Save changes", role = "button" } }]
+evidence = [{ check = "S7.357" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the cosmonaut"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the cosmonaut" },
+    { shows = { name = "The cosmonaut who was erased", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "See whose video it is"
+click = { name = "Edit", role = "button", nth = 1 }
+until = [{ shows = { starts = "Pictures:", pt = "Pictures:", role = "button" } }]
+evidence = [{ check = "S7.357" }]
+
+[[journey.step]]
+do = "Close its settings"
+press = "escape"
+until = [{ hides = { starts = "Pictures:", pt = "Pictures:", role = "button" } }]
+
+[[journey.step]]
+do = "Draw its images"
+within = 40
+click = { starts = "Generate 8 images", pt = "Generate 8 images", role = "button" }
+until = [
+    { query = "SELECT COUNT(*) FROM generation WHERE model LIKE 'gemini-3-pro-image'", is = "8" },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+    { hides = { starts = "Generate 8 images", pt = "Generate 8 images", role = "button" } },
+]
+evidence = [
+    { check = "S7.357", expect = [{ query = "SELECT COUNT(*) FROM cost_record WHERE model LIKE 'gemini-3-pro-image'", is = "8" }, { query = "SELECT COUNT(*) FROM cost_record WHERE model LIKE 'gemini-nano-banana-3'", is = "0" }] },
+]
+
+[[journey.step]]
+do = "Look at how it was made"
+only_the_picture = "the details are a text"
+click = { name = "Generation details", role = "button" }
+evidence = [{ check = "S7.357" }]
+
+[[journey.step]]
+do = "Put the details away"
+only_the_picture = "the details go"
+press = "escape"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "o navio"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "o navio" },
+    { shows = { name = "O navio que sumiu duas vezes", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "See whose video it is"
+click = { name = "Edit", role = "button", nth = 1 }
+until = [{ shows = { starts = "Pictures:", pt = "Pictures:", role = "button" } }]
+evidence = [{ check = "S7.357" }]
+
+[[journey.step]]
+do = "Close its settings"
+press = "escape"
+until = [{ hides = { starts = "Pictures:", pt = "Pictures:", role = "button" } }]
+
+[[journey.step]]
+do = "Draw its images"
+within = 30
+click = { starts = "Generate 2 images", pt = "Generate 2 images", role = "button" }
+until = [
+    { query = "SELECT COUNT(*) FROM generation WHERE model LIKE 'gemini-nano-banana-3'", is = "2" },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+    { hides = { starts = "Generate 2 images", pt = "Generate 2 images", role = "button" } },
+]
+evidence = [
+    { check = "S7.357", expect = [{ query = "SELECT COUNT(*) FROM cost_record WHERE model LIKE 'gemini-3-pro-image'", is = "8" }, { query = "SELECT COUNT(*) FROM cost_record WHERE model LIKE 'gemini-nano-banana-3'", is = "2" }] },
+]
+
+[[journey.step]]
+do = "Look at how it was made"
+only_the_picture = "the details are a text"
+click = { name = "Generation details", role = "button" }
+evidence = [{ check = "S7.357" }]
+
+[[journey.step]]
+do = "Put the details away"
+only_the_picture = "the details go"
+press = "escape"
+
+[[journey]]
+id = "sunburst"
+about = "Draws a video with a person in it on GPT Image 2.6 Sunburst"
+
+[[journey.step]]
+do = "Open the channels"
+click = { name = "Channels and accounts", role = "tabitem" }
+until = [{ chosen = { name = "Channels and accounts", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Pick Space Archives"
+click = { name = "Space Archives", role = "listitem" }
+until = [{ chosen = { name = "Space Archives", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open its picture models"
+click = { starts = "Picture model", pt = "Picture model", role = "button" }
+until = [{ shows = { starts = "GPT Image 2.6 Sunburst Standard", pt = "GPT Image 2.6 Sunburst Standard", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Pick GPT Image 2.6 Sunburst Standard"
+click = { starts = "GPT Image 2.6 Sunburst Standard", pt = "GPT Image 2.6 Sunburst Standard", role = "menuitem" }
+until = [
+    { shows = { starts = "Picture model: GPT Image 2.6 Sunburst Standard", pt = "Picture model: GPT Image 2.6 Sunburst Standard", role = "button" } },
+]
+
+[[journey.step]]
+do = "Save the channel"
+click = { name = "Save changes", role = "button" }
+until = [{ off = { name = "Save changes", role = "button" } }]
+evidence = [{ check = "S7.356" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Plan again"
+click = { starts = "Plan again", pt = "Plan again", role = "button" }
+until = [{ shows = { starts = "Plan again and discard the files", pt = "Plan again and discard the files", role = "button" } }]
+
+[[journey.step]]
+do = "Say yes"
+within = 20
+click = { starts = "Plan again and discard the files", pt = "Plan again and discard the files", role = "button" }
+until = [
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+    { shows = { starts = "Generate 7 images", pt = "Generate 7 images", role = "button" } },
+]
+
+[[journey.step]]
+do = "Draw the images"
+within = 40
+click = { starts = "Generate 7 images", pt = "Generate 7 images", role = "button" }
+until = [
+    { query = "SELECT COUNT(*) FROM cost_record WHERE model LIKE 'gpt-image-2.6-sunburst/medium'", is = "7" },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+    { hides = { starts = "Generate 7 images", pt = "Generate 7 images", role = "button" } },
+]
+evidence = [
+    { check = "S7.356", expect = [{ query = "SELECT COUNT(*) FROM cost_record WHERE model LIKE 'gpt-image-2.6-sunburst/medium'", is = "7" }, { query = "SELECT (SELECT MIN(rowid) FROM generation WHERE model LIKE 'gpt-image%' AND prompt LIKE 'A reference portrait%') < (SELECT MIN(rowid) FROM generation WHERE model LIKE 'gpt-image%' AND prompt LIKE 'the engineer%')", is = "1" }, { asked = "openai-pictures", times = 3 }, { asked = "scenes-picture-sunburst-references", times = 4 }] },
+]
+
+[[journey.step]]
+do = "Look at how it was made"
+only_the_picture = "the details are a text"
+click = { name = "Generation details", role = "button" }
+evidence = [{ check = "S7.356" }]
+
+[[journey.step]]
+do = "Put the details away"
+only_the_picture = "the details go"
+press = "escape"
+
+[[journey.step]]
+do = "Pick scene 4"
+click = { starts = "4 · Engineers", pt = "4 · Engineers", role = "listitem" }
+until = [{ chosen = { starts = "4 · Engineers", pt = "4 · Engineers", role = "listitem" } }]
+
+[[journey.step]]
+do = "Look at the person in it"
+only_the_picture = "it comes into view"
+hover = { starts = "Draw portrait again", pt = "Draw portrait again", role = "button" }
+evidence = [{ check = "S7.356" }]
+
+[[journey]]
+id = "own-picture-model"
+about = "Picks another picture model for a drawn video, and draws one scene again"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the settings of the video"
+click = { name = "Edit", role = "button", nth = 1 }
+until = [{ shows = { starts = "Pictures:", pt = "Pictures:", role = "button" } }]
+
+[[journey.step]]
+do = "Open the picture models"
+click = { starts = "Pictures:", pt = "Pictures:", role = "button" }
+until = [{ shows = { starts = "Nano Banana Pro", pt = "Nano Banana Pro", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Pick Nano Banana Pro"
+click = { starts = "Nano Banana Pro", pt = "Nano Banana Pro", role = "menuitem" }
+until = [{ shows = { starts = "Pictures: Nano Banana Pro", pt = "Pictures: Nano Banana Pro", role = "button" } }]
+evidence = [{ check = "Q607.02" }]
+
+[[journey.step]]
+do = "Read what a change applies to"
+only_the_picture = "it comes into view"
+hover = { starts = "Motion guides:", pt = "Motion guides:", role = "button" }
+evidence = [{ check = "Q607.02" }]
+
+[[journey.step]]
+do = "Close the settings"
+press = "escape"
+until = [{ hides = { starts = "Pictures:", pt = "Pictures:", role = "button" } }]
+
+[[journey.step]]
+do = "Pick scene 2"
+click = { starts = "2 · It crossed", pt = "2 · It crossed", role = "listitem" }
+until = [{ chosen = { starts = "2 · It crossed", pt = "2 · It crossed", role = "listitem" } }]
+
+[[journey.step]]
+do = "Draw it again"
+within = 20
+click = { starts = "Draw again · about", pt = "Desenhar de novo · cerca de", role = "button" }
+until = [
+    { query = "SELECT COUNT(*) FROM generation WHERE model LIKE 'gemini-3-pro-image'", is = "9" },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+    { shows = { name = "Use new image", pt = "Usar a nova imagem", role = "button" } },
+]
+evidence = [
+    { check = "Q607.02", expect = [{ query = "SELECT COUNT(*) FROM generation WHERE model LIKE 'gemini-3-pro-image'", is = "9" }, { query = "SELECT COUNT(*) FROM generation WHERE model LIKE 'gpt-image-2.6-sunburst%'", is = "7" }] },
+]
+
+[[journey.step]]
+do = "Use it"
+click = { name = "Use new image", pt = "Usar a nova imagem", role = "button" }
+until = [{ hides = { name = "Use new image", pt = "Usar a nova imagem", role = "button" } }]
+
+[[journey.step]]
+do = "Look at how it was made"
+only_the_picture = "the details are a text"
+click = { name = "Generation details", role = "button" }
+evidence = [{ check = "Q607.02" }]
+
+[[journey.step]]
+do = "Put the details away"
+only_the_picture = "the details go"
+press = "escape"
+
+[[journey.step]]
+do = "Pick scene 3"
+click = { starts = "3 · Then the", pt = "3 · Then the", role = "listitem" }
+until = [{ chosen = { starts = "3 · Then the", pt = "3 · Then the", role = "listitem" } }]
+
+[[journey.step]]
+do = "Look at how it was made"
+only_the_picture = "the details are a text"
+click = { name = "Generation details", role = "button" }
+evidence = [{ check = "Q607.02" }]
+
+[[journey.step]]
+do = "Put the details away"
+only_the_picture = "the details go"
+press = "escape"
