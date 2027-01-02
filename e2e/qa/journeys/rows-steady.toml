@@ -1,7 +1,7 @@
 about = "A project of hundreds of videos, whose rows keep their place while the stages are read"
 seed = "showcase"
 window = { width = 1260, height = 780 }
-prepare = [["change", "UPDATE user_profile SET offer_screen_tours = 0"], ["seed-library"], ["change", "DELETE FROM video_project WHERE title GLOB '*, part [2-9]'"]]
+prepare = [["change", "UPDATE user_profile SET offer_screen_tours = 0"], ["seed-library"]]
 minutes = 5
 
 [[journey]]
@@ -25,14 +25,13 @@ until = [
     { hides = { name = "Search or go to…", role = "edit" } },
     { shows = { name = "New video", role = "button" } },
 ]
-evidence = [{ check = "Q1058.01", video = true }]
 
 [[journey.step]]
 do = "Click a row at once"
-click = { name = "The night they closed the drowned village, part 1", role = "button" }
+click = { name = "Who remembers the salt road, part 1", role = "button" }
 until = [
     { shows = { name = "All videos", role = "button" } },
-    { query = "SELECT title FROM video_project ORDER BY opened_at DESC LIMIT 1", is = "The night they closed the drowned village, part 1" },
+    { query = "SELECT title FROM video_project ORDER BY opened_at DESC LIMIT 1", is = "Who remembers the salt road, part 1" },
 ]
 evidence = [{ check = "Q1058.01", video = true, since = 1 }]
 
@@ -82,14 +81,13 @@ until = [
     { hides = { name = "Search or go to…", role = "edit" } },
     { shows = { name = "New video", role = "button" } },
 ]
-evidence = [{ check = "Q1058.01", video = true }]
 
 [[journey.step]]
 do = "Click a row at once"
-click = { name = "Who remembers the salt road, part 1", role = "button" }
+click = { name = "The probe that never came back", role = "button" }
 until = [
     { shows = { name = "All videos", role = "button" } },
-    { query = "SELECT title FROM video_project ORDER BY opened_at DESC LIMIT 1", is = "Who remembers the salt road, part 1" },
+    { query = "SELECT title FROM video_project ORDER BY opened_at DESC LIMIT 1", is = "The probe that never came back" },
 ]
 evidence = [{ check = "Q1058.01", video = true, since = 1 }]
 

@@ -31,13 +31,13 @@ do = "Open Videos"
 click = { name = "Videos", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
 until = [
     { hides = { name = "Search or go to…", role = "edit" } },
-    { shows = { name = "Continue", role = "button", nth = 7 } },
+    { shows = { starts = "Continue", pt = "Continuar", role = "button", nth = 7 } },
 ]
 evidence = [{ check = "Q1058.02", look = true }]
 
 [[journey.step]]
 do = "Point at the button of the clips"
-hover = { name = "Continue", role = "button", nth = 6 }
+hover = { starts = "Continue", pt = "Continuar", role = "button", nth = 6 }
 until = [{ shows = { role = "tooltip" } }]
 evidence = [{ check = "Q1058.02", look = true }]
 
@@ -64,7 +64,7 @@ evidence = [{ check = "Q1058.02", look = true }]
 [[journey.step]]
 do = "Point at it there too"
 not_in = ["narrow"]
-hover = { name = "Continue", role = "button", nth = 6 }
+hover = { starts = "Continue", pt = "Continuar", role = "button", nth = 6 }
 until = [{ shows = { role = "tooltip" } }]
 evidence = [{ check = "Q1058.02", look = true }]
 

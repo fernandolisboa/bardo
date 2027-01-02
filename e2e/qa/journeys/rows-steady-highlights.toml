@@ -9,6 +9,32 @@ id = "no-pictures-yet"
 about = "Opens Highlights with no small picture made, then with a file moved away"
 
 [[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Videos”"
+not_in = ["pt-BR"]
+type = "Videos"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Videos" }]
+
+[[journey.step]]
+do = "Write “Vídeos”"
+only_in = ["pt-BR"]
+type = "Vídeos"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Vídeos" }]
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { name = "New video", role = "button" } },
+    { file = "{local}/cache/miniatures/*" },
+]
+
+[[journey.step]]
 do = "Close Bardo"
 bardo = "close"
 until = [{ closed = true }]

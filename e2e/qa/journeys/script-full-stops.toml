@@ -139,11 +139,18 @@ until = [{ file = "{exports}/cut-scenes.txt" }]
 evidence = [{ check = "Q1050.02", files = ["{exports}/cut-scenes.txt"] }]
 
 [[journey.step]]
+do = "Pick a finish, which saves the cut"
+click = { name = "Neutral", role = "radiobutton" }
+until = [
+    { query = "SELECT group_concat(text, ' | ') FROM (SELECT text FROM timeline_caption WHERE project_id = (SELECT id FROM video_project WHERE title = 'The cosmonaut who was erased') ORDER BY position)", is = "It is worth US$ 5 today. | Dr. Amelia Voss kept one. | She met J. Hall at 5 p.m. | Then she left." },
+]
+
+[[journey.step]]
 do = "Read the captions"
 harness = ["machine", "rows", "{exports}/cut-captions.txt", "SELECT position + 1 AS caption, start_ns / 1000000 AS start_ms, end_ns / 1000000 AS end_ms, text FROM timeline_caption WHERE project_id = (SELECT id FROM video_project WHERE title = 'The cosmonaut who was erased') ORDER BY position"]
 until = [{ file = "{exports}/cut-captions.txt" }]
 evidence = [
-    { check = "Q1050.02", files = ["{exports}/cut-captions.txt"], expect = [{ query = "SELECT count(*) FROM timeline_caption WHERE project_id = (SELECT id FROM video_project WHERE title = 'The cosmonaut who was erased') AND (text LIKE '%Dr.' OR text LIKE '%J.')", is = "0" }] },
+    { check = "Q1050.02", files = ["{exports}/cut-captions.txt"], expect = [{ query = "SELECT group_concat(text, ' | ') FROM (SELECT text FROM timeline_caption WHERE project_id = (SELECT id FROM video_project WHERE title = 'The cosmonaut who was erased') ORDER BY position)", is = "It is worth US$ 5 today. | Dr. Amelia Voss kept one. | She met J. Hall at 5 p.m. | Then she left." }] },
 ]
 
 [[journey]]

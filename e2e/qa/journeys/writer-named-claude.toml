@@ -1,9 +1,102 @@
-about = "The same texts back on Claude, which Settings had first"
+about = "The same texts back on Claude, after OpenAI was picked"
 seed = "showcase"
 window = { width = 1260, height = 780 }
-prepare = [["save-keys", "but", "claude"], ["change", "UPDATE user_profile SET offer_screen_tours = 0"], ["put", "wide-drawn", "long-rendered", "long-narrated", "no-caps"], ["change", "DELETE FROM chapters; DELETE FROM video_metadata; DELETE FROM budget; DELETE FROM project_budget"], ["change", "UPDATE user_profile SET text_provider = 'openai', research_provider = 'openai'"], ["change", "UPDATE user_profile SET text_provider = 'claude', research_provider = 'claude'"]]
+prepare = [["save-keys", "but", "claude"], ["change", "UPDATE user_profile SET offer_screen_tours = 0"], ["put", "wide-drawn", "long-rendered", "long-narrated", "no-caps"], ["change", "DELETE FROM chapters; DELETE FROM video_metadata; DELETE FROM budget; DELETE FROM project_budget"], ["change", "UPDATE user_profile SET text_provider = 'openai', research_provider = 'openai'"]]
 every_look = false
-minutes = 8
+minutes = 9
+
+[[journey]]
+id = "claude-names-back"
+about = "Reads a text with OpenAI picked, picks Claude in Settings and reads it again"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Who really built”"
+type = "Who really built"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Who really built" },
+    { shows = { name = "Who really built the first rocket", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “Who really built the first rocket”"
+click = { name = "Who really built the first rocket", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Generate script", pt = "Gerar roteiro", role = "button" } },
+]
+
+[[journey.step]]
+do = "Read who writes the script with OpenAI picked"
+click = { name = "About: Generate, then edit", pt = "Sobre: Gere e depois edite", role = "button" }
+until = [{ shows = { role = "pane" } }]
+evidence = [{ check = "Q1055.01" }]
+
+[[journey.step]]
+do = "Close it"
+press = "escape"
+until = [{ hides = { role = "pane" } }]
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", role = "tabitem", nth = 1 }
+until = [{ chosen = { name = "Settings", role = "tabitem", nth = 1 } }]
+
+[[journey.step]]
+do = "Open Who does the work"
+click = { name = "Who does the work", role = "listitem" }
+until = [{ chosen = { name = "Who does the work", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick Claude for Text"
+click = { name = "Claude", within = { name = "Text", role = "group" }, role = "button" }
+until = [{ chosen = { name = "Claude", within = { name = "Text", role = "group" }, role = "button" } }]
+evidence = [{ check = "Q1055.01" }]
+
+[[journey.step]]
+do = "Pick Claude for Research on the web"
+click = { name = "Claude", within = { name = "Research on the web", role = "group" }, role = "button" }
+until = [
+    { chosen = { name = "Claude", within = { name = "Research on the web", role = "group" }, role = "button" } },
+    { query = "SELECT text_provider || ' ' || research_provider FROM user_profile", is = "claude claude" },
+]
+evidence = [{ check = "Q1055.01" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Who really built”"
+type = "Who really built"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Who really built" },
+    { shows = { name = "Who really built the first rocket", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “Who really built the first rocket”"
+click = { name = "Who really built the first rocket", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Generate script", pt = "Gerar roteiro", role = "button" } },
+]
+
+[[journey.step]]
+do = "Read who writes it now"
+click = { name = "About: Generate, then edit", pt = "Sobre: Gere e depois edite", role = "button" }
+until = [{ shows = { role = "pane" } }]
+evidence = [{ check = "Q1055.01" }]
+
+[[journey.step]]
+do = "Close it"
+press = "escape"
+until = [{ hides = { role = "pane" } }]
 
 [[journey]]
 id = "claude-names-script-and-scenes"

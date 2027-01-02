@@ -180,7 +180,7 @@ until = [
     { query = "SELECT count(*) FROM job WHERE state IN ('queued','running')", is = "0" },
 ]
 evidence = [
-    { check = "Q1050.02", expect = [{ query = "SELECT group_concat(image_file, ' ') FROM scene JOIN scene_plan ON scene_plan.id = plan_id WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')", is = "scene-1.png scene-2.png scene-3.png scene-4.png scene-5.png" }] },
+    { check = "Q1050.02", expect = [{ query = "SELECT group_concat(image_file, ' ') FROM scene JOIN scene_plan ON scene_plan.id = plan_id WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')", is = "scene-1.png scene-2.png scene-3.png scene-4.png scene-5.png" }, { query = "SELECT group_concat(text, ' | ') FROM (SELECT scene.text FROM scene JOIN scene_plan ON scene_plan.id = plan_id WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back') ORDER BY position)", is = "In 1977 a small probe left Earth on a mission nobody expected to last. | It crossed the orbit of Mars within a year. | When the signal failed, Dr. | Whitfield listened every night for a voice from the dark. | Decades later, one quiet morning, the antennas heard it again." }] },
 ]
 
 [[journey.step]]

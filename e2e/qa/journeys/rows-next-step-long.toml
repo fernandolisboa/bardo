@@ -1,7 +1,7 @@
 about = "A next step whose words take two lines, beside its price"
 seed = "showcase"
 window = { width = 1260, height = 780 }
-prepare = [["save-keys"], ["change", "UPDATE user_profile SET offer_screen_tours = 0"], ["put", "custom-to-write", "no-caps"], ["change", "DELETE FROM publication WHERE project_id IN (SELECT id FROM video_project WHERE title IN ('The cosmonaut who was erased', 'The station that fell on Australia', 'Who really built the first rocket'))"]]
+prepare = [["save-keys"], ["change", "UPDATE user_profile SET offer_screen_tours = 0"], ["put", "custom-in-cut", "no-caps"], ["change", "DELETE FROM publication WHERE project_id IN (SELECT id FROM video_project WHERE title IN ('The cosmonaut who was erased', 'The station that fell on Australia', 'Who really built the first rocket'))"], ["change", "UPDATE scene SET custom = replace(custom, '\"word\": \"map\"', '\"word\": \"chart\"') WHERE custom LIKE '%in_use%'"]]
 every_look = false
 minutes = 3
 
@@ -31,7 +31,7 @@ do = "Open Videos"
 click = { name = "Videos", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
 until = [
     { hides = { name = "Search or go to…", role = "edit" } },
-    { shows = { name = "Continue", role = "button", nth = 7 } },
+    { shows = { starts = "Continue", pt = "Continuar", role = "button", nth = 7 } },
 ]
 evidence = [{ check = "Q1058.02", look = true }]
 

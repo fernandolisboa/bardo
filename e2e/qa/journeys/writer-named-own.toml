@@ -1,9 +1,9 @@
-about = "One video writes with Gemini while Settings has Claude, and OpenAI researches"
+about = "Two videos write with Gemini while Settings has Claude, and OpenAI researches"
 seed = "showcase"
 window = { width = 1260, height = 780 }
-prepare = [["save-keys"], ["change", "UPDATE user_profile SET offer_screen_tours = 0, research_provider = 'openai'"], ["put", "long-narrated", "no-caps"], ["change", "UPDATE video_project SET own_text_provider = 'google', own_text_model = 'gemini-4-neon' WHERE title = 'The station that fell on Australia'"]]
+prepare = [["save-keys"], ["change", "UPDATE user_profile SET offer_screen_tours = 0, research_provider = 'openai'"], ["put", "wide-drawn", "long-rendered", "long-narrated", "no-caps"], ["change", "DELETE FROM chapters; DELETE FROM video_metadata; DELETE FROM budget; DELETE FROM project_budget"], ["change", "UPDATE video_project SET own_text_provider = 'google', own_text_model = 'gemini-4-neon' WHERE title IN ('The station that fell on Australia', 'The cosmonaut who was erased')"]]
 every_look = false
-minutes = 4
+minutes = 5
 
 [[journey]]
 id = "its-stages"
@@ -172,6 +172,75 @@ evidence = [{ check = "Q1055.02" }]
 do = "Leave the tour"
 press = "escape"
 until = [{ hides = { name = "Next", pt = "Próximo", role = "button" } }]
+
+[[journey]]
+id = "its-posts"
+about = "Reads who writes the posts, the chapters and the thumbnail of a finished one that has Gemini"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The cosmonaut who was”"
+type = "The cosmonaut who was"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "The cosmonaut who was" },
+    { shows = { name = "The cosmonaut who was erased", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “The cosmonaut who was erased”"
+click = { name = "The cosmonaut who was erased", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Script · ", pt = "Roteiro · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open its Publish"
+click = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" }
+until = [{ shows = { starts = "Write metadata", pt = "Escrever metadados", role = "button" } }]
+
+[[journey.step]]
+do = "Look at its empty metadata"
+only_the_picture = "the pointer lights what it is over"
+hover = { starts = "Write metadata", pt = "Escrever metadados", role = "button" }
+evidence = [{ check = "Q1055.02" }]
+
+[[journey.step]]
+do = "Read who writes its metadata"
+click = { name = "About: Metadata and its limits", pt = "Sobre: Metadados e seus limites", role = "button" }
+until = [{ shows = { role = "pane" } }]
+evidence = [{ check = "Q1055.02" }]
+
+[[journey.step]]
+do = "Close it"
+press = "escape"
+until = [{ hides = { role = "pane" } }]
+
+[[journey.step]]
+do = "Read who writes its chapters"
+click = { name = "About: Chapters", pt = "Sobre: Capítulos", role = "button" }
+until = [{ shows = { role = "pane" } }]
+evidence = [{ check = "Q1055.02" }]
+
+[[journey.step]]
+do = "Close it"
+press = "escape"
+until = [{ hides = { role = "pane" } }]
+
+[[journey.step]]
+do = "Read who writes its thumbnail"
+click = { name = "About: Thumbnail", pt = "Sobre: Miniatura", role = "button" }
+until = [{ shows = { role = "pane" } }]
+evidence = [{ check = "Q1055.02" }]
+
+[[journey.step]]
+do = "Close it"
+press = "escape"
+until = [{ hides = { role = "pane" } }]
 
 [[journey]]
 id = "the-others"

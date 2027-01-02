@@ -24541,7 +24541,7 @@ evidence = ["screen", "video"]
 
 [[check]]
 id = "Q1058.02"
-text = "On **Videos**, every video in progress says its whole next step beside what it costs: a priced step has its price beside **Continue** and never under it, and clips that are drafts first show two amounts (~$1.40 + ~$3.00), with the words in the tooltip of the button. No price is cut; a line that ends in … says the whole of itself to the pointer. In both languages, in the three interface styles, at 1260 x 780, 640 x 600 and 1900 x 1000. Published videos and **Also in progress** on Overview look as they did."
+text = "On **Videos**, every video in progress says its whole next step beside what it costs: a priced step has its price beside **Continue** and never under it, and clips that are drafts first show two amounts (~$1.40 + ~$3.00), with the words in the tooltip of the button. No price is cut, and no step is: the longest, *look at the custom scenes whose words changed*, reads whole. In both languages, in the three interface styles, at 1260 x 780, 640 x 600 and 1900 x 1000. Published videos and **Also in progress** on Overview look as they did."
 place = "Videos, Overview"
 route = "journey"
 ticket = 1079
