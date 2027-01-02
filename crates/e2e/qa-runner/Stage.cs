@@ -67,6 +67,9 @@ sealed class Stage(string program, string repository, string cassettes, string w
             one.Kill(true);
             one.WaitForExit(15_000);
         }
+        // A journey that stopped in another time zone moves the hours of the next.
+        TimeZoneInfo.ClearCachedData();
+        if (TimeZoneInfo.Local.BaseUtcOffset != TimeSpan.Zero) Harness(["timezone", "UTC"]);
         // Models a journey that stopped left aside go back.
         if (Directory.Exists(Models + "-aside"))
         {
