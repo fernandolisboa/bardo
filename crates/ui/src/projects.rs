@@ -2508,6 +2508,18 @@ impl ProjectsScreen {
         }
     }
 
+    /// The queue as the screen last read it.
+    #[cfg(test)]
+    pub(crate) fn revision_for_tests(&self) -> u64 {
+        self.revision
+    }
+
+    /// A job was cancelled or run again just now: what shows of it says so
+    /// at once.
+    pub(crate) fn read_jobs(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.poll(window, cx);
+    }
+
     fn poll(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if self.unsaved.is_due() {
             let said = self.error;

@@ -19,8 +19,8 @@ use gpui_kit::component::input::{
 use gpui_kit::component::{Sizable as _, Size};
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    App, Div, Entity, Font, Hsla, LineFragment, MouseButton, Pixels, Rems, SharedString, Window,
-    canvas, div,
+    App, Div, Entity, Font, Hsla, LineFragment, MouseButton, MouseDownEvent, Pixels, Rems,
+    SharedString, Window, canvas, div,
 };
 
 use super::spoken::label;
@@ -48,6 +48,7 @@ pub fn input(state: &Entity<InputState>) -> LineInput {
         input,
         name: None,
         disabled: false,
+        read_only: false,
     }
 }
 
@@ -58,13 +59,27 @@ pub struct LineInput {
     input: Input,
     name: Option<SharedString>,
     disabled: bool,
+    read_only: bool,
 }
 
-/// The ground of a field that takes no typing under high contrast: the
-/// library's is a gray too close to the words' own.
-fn off_ground(disabled: bool, cx: &App) -> Option<Hsla> {
+/// The ground of a field that takes no typing. Of one that is off, only
+/// under high contrast: the library's is a gray too close to the words' own.
+fn off_ground(disabled: bool, read_only: bool, cx: &App) -> Option<Hsla> {
     let high = look(cx).theme.family() == ThemeFamily::HighContrast;
-    (disabled && high).then(|| tokens().sunken)
+    (read_only || disabled && high).then(|| tokens().sunken)
+}
+
+/// Where a press at `x`, on a one-line field but beside its words, puts the
+/// caret: the place between two letters nearest to it.
+fn nearest_place(state: &InputState, x: Pixels) -> Option<usize> {
+    let text = state.value();
+    let ends = text.char_indices().map(|(at, _)| at).chain([text.len()]);
+    ends.filter_map(|at| {
+        let place = state.range_to_bounds(&(at..at))?.left();
+        Some((at, f32::from(place - x).abs()))
+    })
+    .min_by(|(_, a), (_, b)| a.total_cmp(b))
+    .map(|(at, _)| at)
 }
 
 impl LineInput {
@@ -78,6 +93,13 @@ impl LineInput {
     /// Takes no typing, and looks it.
     pub fn disabled(mut self, disabled: bool) -> Self {
         self.disabled = disabled;
+        self
+    }
+
+    /// Takes no typing, while its words are still there to read, to select
+    /// and to copy: what is not changed here, rather than not now.
+    pub fn read_only(mut self, read_only: bool) -> Self {
+        self.read_only = read_only;
         self
     }
 
@@ -103,18 +125,31 @@ impl LineInput {
 impl RenderOnce for LineInput {
     fn render(self, _: &mut Window, cx: &mut App) -> impl IntoElement {
         let state = self.state.clone();
-        let ground = off_ground(self.disabled, cx);
+        let ground = off_ground(self.disabled, self.read_only, cx);
         let name = self.name.or_else(label);
         #[cfg(test)]
         super::spoken::must_be_called(
             name.is_some() || !self.state.read(cx).presentation().placeholder().is_empty(),
         );
-        let field = pressed_anywhere(self.disabled, move |window, cx| {
-            state.update(cx, |state, cx| state.focus(window, cx));
+        let field = pressed_anywhere(self.disabled, move |press, window, cx| {
+            state.update(cx, |state, cx| {
+                // The library places the caret for a press on the words
+                // alone: beside them it stayed where it was, at the end.
+                let beside = !state.input_bounds().contains(&press.position);
+                let places = press.click_count == 1 && !press.modifiers.shift;
+                if beside
+                    && places
+                    && let Some(at) = nearest_place(state, press.position.x)
+                {
+                    state.set_selected_range(at..at, cx);
+                }
+                state.focus(window, cx);
+            });
         })
         .child(
             self.input
                 .disabled(self.disabled)
+                .readonly(self.read_only)
                 .when_some(name, |input, name| input.aria_label(name))
                 .when_some(ground, |input, ground| input.bg(ground)),
         );
@@ -129,6 +164,7 @@ pub fn text_area(state: &Entity<TextareaState>) -> AreaInput {
         state: state.clone(),
         name: None,
         disabled: false,
+        read_only: false,
     }
 }
 
@@ -158,6 +194,7 @@ pub struct AreaInput {
     state: Entity<TextareaState>,
     name: Option<SharedString>,
     disabled: bool,
+    read_only: bool,
 }
 
 impl AreaInput {
@@ -170,6 +207,13 @@ impl AreaInput {
     /// Takes no typing, and looks it.
     pub fn disabled(mut self, disabled: bool) -> Self {
         self.disabled = disabled;
+        self
+    }
+
+    /// Takes no typing, while its words are still there to read, to select
+    /// and to copy: what is not changed here, rather than not now.
+    pub fn read_only(mut self, read_only: bool) -> Self {
+        self.read_only = read_only;
         self
     }
 }
@@ -204,6 +248,7 @@ impl RenderOnce for AreaInput {
             .rounded(t.radius)
             .aria_label(name)
             .disabled(self.disabled)
+            .readonly(self.read_only)
             .token(|token, _, cx| {
                 let t = &look(cx).tokens;
                 div()
@@ -213,11 +258,12 @@ impl RenderOnce for AreaInput {
                     .when(token.is_selected(), |word| word.bg(cx.theme().selection))
                     .child(token.token().label().clone())
             })
-            .when_some(off_ground(self.disabled, cx), |area, ground| {
-                area.bg(ground)
-            });
+            .when_some(
+                off_ground(self.disabled, self.read_only, cx),
+                |area, ground| area.bg(ground),
+            );
         let (pressed, wrapped) = (self.state.clone(), self.state.clone());
-        let field = pressed_anywhere(self.disabled, move |window, cx| {
+        let field = pressed_anywhere(self.disabled, move |_, window, cx| {
             pressed.update(cx, |state, cx| state.focus(window, cx));
         })
         .relative()
@@ -242,9 +288,12 @@ impl RenderOnce for AreaInput {
 
 /// The box around a field: a press on any part of it runs `focus`, after
 /// the library's frame has taken the press for itself.
-fn pressed_anywhere(disabled: bool, focus: impl Fn(&mut Window, &mut App) + 'static) -> Div {
+fn pressed_anywhere(
+    disabled: bool,
+    focus: impl Fn(&MouseDownEvent, &mut Window, &mut App) + 'static,
+) -> Div {
     div().w_full().when(!disabled, |field| {
-        field.on_mouse_down(MouseButton::Left, move |_, window, cx| focus(window, cx))
+        field.on_mouse_down(MouseButton::Left, focus)
     })
 }
 
@@ -360,6 +409,7 @@ mod tests {
         area: Entity<TextareaState>,
         empty: Entity<TextareaState>,
         width: f32,
+        read_only: bool,
     }
 
     impl Render for Fields {
@@ -370,11 +420,19 @@ mod tests {
                 .gap_4()
                 .child(measured(
                     "line",
-                    wide(input(&self.line).called("Line").into_any_element()),
+                    wide(
+                        (input(&self.line).called("Line"))
+                            .read_only(self.read_only)
+                            .into_any_element(),
+                    ),
                 ))
                 .child(measured(
                     "area",
-                    wide(text_area(&self.area).called("Area").into_any_element()),
+                    wide(
+                        (text_area(&self.area).called("Area"))
+                            .read_only(self.read_only)
+                            .into_any_element(),
+                    ),
                 ))
                 .child(measured(
                     "empty",
@@ -398,6 +456,7 @@ mod tests {
                     .placeholder(LONG)
             }),
             width: 300.,
+            read_only: false,
         })
     }
 
@@ -448,6 +507,63 @@ mod tests {
         });
         assert!(line.contains('1') && !line.contains('2'), "{line}");
         assert!(area.contains('2') && !area.contains('1'), "{area}");
+    }
+
+    /// Issue #1078: within a few pixels of a field's left edge the caret
+    /// stayed at the end of its words.
+    #[gpui_kit::test]
+    fn a_press_beside_the_words_puts_the_caret_by_it(cx: &mut TestAppContext) {
+        let (fields, cx) = fields(cx);
+        cx.update(|window, cx| window.draw(cx).clear(cx));
+        let words = fields.read_with(cx, |fields, cx| {
+            let line = fields.line.read(cx);
+            let (first, second) = (line.range_to_bounds(&(0..1)), line.range_to_bounds(&(1..2)));
+            (first.unwrap().left(), second.unwrap().left())
+        });
+        let (left, top) = (fixed(read("line.left")), fixed(read("line.top")));
+        let height = fixed(read("line"));
+        let right = left + scaled(300.).to_pixels(tokens().rem);
+        let middle = top + height / 2.;
+        let mut press = |x: Pixels, y: Pixels| {
+            cx.simulate_click(point(x, y), Modifiers::default());
+            fields.read_with(cx, |fields, cx| fields.line.read(cx).cursor())
+        };
+        assert_eq!(press(left + fixed(3.), middle), 0, "at the left edge");
+        assert_eq!(press(right - fixed(3.), middle), 8, "at the right edge");
+        // Over the words' line, still on the field.
+        assert_eq!(press(words.1, top + fixed(2.)), 1, "above the words");
+        assert_eq!(press(words.0, top + fixed(2.)), 0, "above the first");
+    }
+
+    /// Issue #1078: what is read only takes no typing, and the app can
+    /// still fill it.
+    #[gpui_kit::test]
+    fn a_read_only_field_keeps_its_words(cx: &mut TestAppContext) {
+        let (fields, cx) = fields(cx);
+        fields.update(cx, |fields, cx| {
+            fields.read_only = true;
+            cx.notify();
+        });
+        cx.update(|window, cx| window.draw(cx).clear(cx));
+        for key in ["line", "area"] {
+            let middle = fixed(read(&format!("{key}.top")) + 12.);
+            let at = point(fixed(read(&format!("{key}.left")) + 30.), middle);
+            cx.simulate_click(at, Modifiers::default());
+            cx.simulate_input("1");
+        }
+        let words = |cx: &mut gpui_kit::VisualTestContext| {
+            fields.read_with(cx, |fields, cx| {
+                (fields.line.read(cx).value(), fields.area.read(cx).value())
+            })
+        };
+        assert_eq!(words(cx), ("Archives".into(), "Archives".into()));
+        cx.update(|window, cx| {
+            let fields = fields.read(cx);
+            let (line, area) = (fields.line.clone(), fields.area.clone());
+            line.update(cx, |line, cx| line.set_value("New", window, cx));
+            area.update(cx, |area, cx| area.set_value("New", window, cx));
+        });
+        assert_eq!(words(cx), ("New".into(), "New".into()));
     }
 
     /// Issue #867: a placeholder longer than its field wraps, and follows

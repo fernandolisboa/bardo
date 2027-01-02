@@ -376,6 +376,9 @@ as versões anteriores estão só no `CHANGELOG.md`.
   onda: escolher uma toca a partir dela e mostra a nota.
 - **Só uma coisa toca por vez** (#904): começar uma amostra de voz, uma
   faixa, uma prévia ou a narração pausa o que tocava antes.
+- **Uma voz que o Eleven v4 recusa é dita** (#1078): a narração falhava com
+  "uma resposta que o Bardo não entende". Agora diz que o modelo não aceita
+  esta voz, e para escolher outra voz ou outro modelo.
 
 ### Cenas
 
@@ -805,6 +808,22 @@ as versões anteriores estão só no `CHANGELOG.md`.
   criar outra no lugar antigo e salvar ali. Agora ela espera a pasta; uma
   imagem ou uma voz já paga fica guardada e vai para a pasta quando ela
   volta.
+- **O formulário de uma cópia vinculada não recebe texto** (#1078): os
+  campos de um narrador, produto, lugar, personagem, objeto, estilo ou
+  modelo que segue o de outro projeto recebiam palavras que nunca poderiam
+  ser salvas. Agora são só de leitura, e ainda dá para selecionar e copiar
+  o texto. **Desvincular** torna a cópia sua, para mudar.
+- **Um item vindo de um arquivo ganha um nome só dele** (#1078): um
+  narrador, produto ou estilo aberto de um arquivo ficava com o nome de um
+  global que o projeto já listava, e os dois pareciam o mesmo. Agora ganha
+  **(importada)** depois do nome.
+- **O que uma ação disse some com a próxima** (#1078): "Salvo" ou
+  "importado" continuava na tela depois que outra coisa era feita ali, e
+  parecia ser sobre ela. Vale para Narradores, Produtos, Mundo, Estilos e
+  Modelos de prompt.
+- **O Tab fica no seletor de projetos** (#1078): com o seletor aberto,
+  Shift+Tab na busca levava o teclado para a página atrás dele. Tab e
+  Shift+Tab agora dão a volta dentro dele até ele fechar.
 
 ### Tarefas
 
@@ -842,6 +861,10 @@ as versões anteriores estão só no `CHANGELOG.md`.
 - **Uma tarefa cancelada não mostra mais um custo que foi devolvido**
   (#1039, #1073): quando o provedor cancelava um clipe ou uma ponte antes de
   começar, o custo saía de Custos, mas a linha em Tarefas mantinha o valor.
+- **Uma checagem de roteiro cancelada para de dizer que está lendo**
+  (#1078): o cartão dizia **Lendo o roteiro…** por um instante depois que a
+  tarefa era cancelada em Tarefas. Agora a página do vídeo acompanha na
+  hora.
 
 ### Configurações
 
@@ -1443,6 +1466,14 @@ as versões anteriores estão só no `CHANGELOG.md`.
   botão. A lista de **Cortes** andava do mesmo jeito quando a primeira
   imagem chegava ou um arquivo não era encontrado, e não anda mais: o
   estado de cada vídeo tem ali uma linha própria.
+- **Um clique na borda de um campo põe o cursor ali** (#1078): um clique a
+  poucos pixels da borda esquerda de um campo de uma linha o colocava
+  depois da última letra. Agora ele vai para antes da primeira, e na borda
+  direita, para depois da última.
+- **Nada é cortado numa janela de 640 px em mais três lugares** (#1078): o
+  nome do lugar de uma cena, a idade da versão de um modelo de prompt e o
+  motivo ao lado do **Salvar** dele, e a última opção do **Tipo** de um
+  produto, que ficava sozinha numa segunda linha.
 
 ### Cenas compostas
 

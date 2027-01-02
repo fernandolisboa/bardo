@@ -1380,7 +1380,7 @@ evidence = ["screen", "state", "file"]
 [[check]]
 id = "S7.07"
 group = "S7-02"
-text = "**Import from file…** with that file creates `<name> (imported)`. With none of the project's own of that name here it keeps its own name. A package edited to `\"version\": 2` is refused with a message asking to update Bardo."
+text = "**Import from file…** with that file creates `<name> (imported)`. With no narrator of that name in the list, neither the project's own nor a global one it uses, it keeps its own name. A package edited to `\"version\": 2` is refused with a message asking to update Bardo."
 place = "Narrators"
 route = "journey"
 ticket = 1038
@@ -9605,7 +9605,7 @@ evidence = ["screen", "file"]
 [[check]]
 id = "S12.215"
 group = "S12-28"
-text = "In project B, Narrators › *Import from another project* lists A's narrator (and archived projects' ones, marked *(archived)*). *Linked copy* adds it tagged *Linked*, with *Follows <name> from A*; Save and the look controls are disabled, and any edit says a linked copy can't be changed here."
+text = "In project B, Narrators › *Import from another project* lists A's narrator (and archived projects' ones, marked *(archived)*). *Linked copy* adds it tagged *Linked*, with *Follows <name> from A*; Save and the look controls are disabled, the form's fields take no text, and the bar says a linked copy can't be changed here."
 place = "Global library"
 route = "journey"
 ticket = 1039
@@ -24733,7 +24733,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q732.02"
-text = "Eleven v4 refuses the voice (a professional clone not trained for it), on a recording: the job fails and its *Details* hold ElevenLabs' reason, nothing is added to Costs, and the narration in place stays. Bardo does not read it with Multilingual v2 by itself."
+text = "Eleven v4 refuses the voice (a professional clone not trained for it), on a recording: the job fails saying that the model that reads does not take this voice and to pick another voice or another model, its *Details* hold ElevenLabs' reason, nothing is added to Costs, and the narration in place stays. Bardo does not read it with Multilingual v2 by itself."
 place = "Narration, Jobs, Costs"
 route = "journey"
 ticket = 1038

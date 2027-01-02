@@ -460,15 +460,27 @@ impl ProductsScreen {
         }
     }
 
+    /// What the last action said goes, wherever it stands: another begins
+    /// (#1078).
+    fn quiet(&mut self, cx: &mut Context<Self>) {
+        self.notice = None;
+        self.picture_notice = None;
+        sharing::hush(&self.sharing, &self.import, cx);
+    }
+
     /// A sharing change: the list re-reads, and shows an arrived item.
     fn shared_changed(&mut self, event: SharingEvent, window: &mut Window, cx: &mut Context<Self>) {
         match event {
+            SharingEvent::Acted => self.quiet(cx),
             SharingEvent::Changed => self.reload(window, cx),
             SharingEvent::Show(LibraryItem::Product(id)) => {
                 self.reload_list(cx);
                 self.come_to(id, window, cx);
             }
             SharingEvent::Show(_) => self.reload(window, cx),
+        }
+        if event != SharingEvent::Acted && !self.leaving.asks() {
+            sharing::heard(&self.sharing, &self.import, cx);
         }
     }
 
@@ -599,6 +611,7 @@ impl ProductsScreen {
         if !matches!(self.notice, Some(Notice::Error(_)) | None) {
             self.notice = None;
         }
+        sharing::hush_done(&self.sharing, &self.import, cx);
         self.confirm_delete = false;
         // A save's uses or a copy's name were asked about other text.
         self.confirm = None;
@@ -713,6 +726,7 @@ impl ProductsScreen {
         self.angles_pending = true;
         self.filled = None;
         self.reset_feedback();
+        self.import.update(cx, |import, cx| import.hush(cx));
         self.fill(&ProductDraft::default(), window, cx);
         self.pictures_pending = true;
         self.sharing
@@ -735,6 +749,7 @@ impl ProductsScreen {
         self.sheet_pending = true;
         self.angles_pending = true;
         self.reset_feedback();
+        self.import.update(cx, |import, cx| import.hush(cx));
         self.fill(&draft, window, cx);
         self.pictures_pending = true;
         cx.notify();
@@ -755,6 +770,7 @@ impl ProductsScreen {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> bool {
+        self.quiet(cx);
         if !confirmed {
             self.leaving.forget();
         }
@@ -870,6 +886,7 @@ impl ProductsScreen {
     }
 
     fn duplicate(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.quiet(cx);
         let Some(id) = self.editing else {
             return;
         };
@@ -892,6 +909,7 @@ impl ProductsScreen {
     }
 
     fn set_archived(&mut self, archived: bool, cx: &mut Context<Self>) {
+        self.quiet(cx);
         let Some(id) = self.editing else {
             return;
         };
@@ -938,6 +956,7 @@ impl ProductsScreen {
 
     /// Opens *Bring into the project* for the edited global product.
     fn start_bring(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.quiet(cx);
         let Some(product) = self.edited_product() else {
             return;
         };
@@ -1020,6 +1039,7 @@ impl ProductsScreen {
 
     /// Asks for the picture the rights card is about, then imports it.
     fn choose_picture(&mut self, cx: &mut Context<Self>) {
+        self.quiet(cx);
         let (Some(product), Some((target, confirmed))) = (self.editing, self.importing) else {
             return;
         };
@@ -1108,6 +1128,7 @@ impl ProductsScreen {
     }
 
     fn remove_image(&mut self, image: ProductImageId, cx: &mut Context<Self>) {
+        self.quiet(cx);
         let Some(product) = self.editing else {
             return;
         };
@@ -1121,6 +1142,7 @@ impl ProductsScreen {
     }
 
     fn remove_logo(&mut self, cx: &mut Context<Self>) {
+        self.quiet(cx);
         let Some(product) = self.editing else {
             return;
         };
@@ -1938,7 +1960,7 @@ impl ProductsScreen {
                 None,
                 run(|this, _, cx| {
                     this.confirm_delete = true;
-                    this.notice = None;
+                    this.quiet(cx);
                     cx.notify();
                 }),
             ));
@@ -1964,24 +1986,34 @@ impl ProductsScreen {
         let bring = self.render_bring(cx);
         let more = self.more(cx);
         let on_facts = kit::holds_focus(&self.facts, window, cx);
-        let kind = kit::segmented(
-            "product-kind",
-            ProductKind::ALL.map(|kind| tr(self.bardo.read(cx), Text::ProductKindName(kind))),
-            ProductKind::ALL
-                .into_iter()
-                .position(|kind| kind == self.kind),
-            cx.listener(|this, picked: &usize, _, cx| {
-                if let Some(kind) = ProductKind::ALL.get(*picked) {
-                    this.kind = *kind;
-                    this.touched(cx);
-                }
-            }),
-            cx,
-        );
+        // A linked copy is its original's: nothing typed here is saved.
+        let linked = self.sharing.read(cx).is_linked();
+        let kinds = ProductKind::ALL.map(|kind| {
+            kit::Segment::from(tr(self.bardo.read(cx), Text::ProductKindName(kind)))
+                .disabled(linked)
+        });
+        let picked = ProductKind::ALL
+            .into_iter()
+            .position(|kind| kind == self.kind);
+        let pick = cx.listener(|this, picked: &usize, _, cx| {
+            if let Some(kind) = ProductKind::ALL.get(*picked) {
+                this.kind = *kind;
+                this.touched(cx);
+            }
+        });
+        // One line does not hold the four in a narrow window: a list,
+        // instead of the last one alone under the others.
+        let kind = if crate::layout::window_class(cx) == bardo_app::WindowClass::Narrow {
+            kit::choices_in_columns("product-kind", kinds, picked, 1, pick, cx)
+        } else {
+            kit::segmented("product-kind", kinds, picked, pick, cx)
+        };
         let ownership = kit::segmented(
             "product-ownership",
-            ProductOwnership::ALL
-                .map(|owner| tr(self.bardo.read(cx), Text::ProductOwnershipName(owner))),
+            ProductOwnership::ALL.map(|owner| {
+                kit::Segment::from(tr(self.bardo.read(cx), Text::ProductOwnershipName(owner)))
+                    .disabled(linked)
+            }),
             ProductOwnership::ALL
                 .into_iter()
                 .position(|owner| owner == self.ownership),
@@ -2087,7 +2119,11 @@ impl ProductsScreen {
         let read = split_facts(&self.facts.read(cx).value()).len();
         let facts = v_flex()
             .gap_1()
-            .child(kit::text_area(&self.facts).called(tr(bardo, Text::ProductFacts)))
+            .child(
+                kit::text_area(&self.facts)
+                    .called(tr(bardo, Text::ProductFacts))
+                    .read_only(linked),
+            )
             .child(kit::field_note(
                 SharedString::from(
                     bardo.text_with(Text::ProductFactsCount, &[("n", &read.to_string())]),
@@ -2097,8 +2133,11 @@ impl ProductsScreen {
         let groups = vec![
             FormGroup::unnamed()
                 .field(
-                    FormField::new(tr(bardo, Text::ProductName), kit::input(&self.name))
-                        .error(error_for(NAME_ERRORS)),
+                    FormField::new(
+                        tr(bardo, Text::ProductName),
+                        kit::input(&self.name).read_only(linked),
+                    )
+                    .error(error_for(NAME_ERRORS)),
                 )
                 .field(
                     // A choice holds no focus: its hint stays.
@@ -2116,31 +2155,37 @@ impl ProductsScreen {
                 .field(
                     FormField::new(
                         tr(bardo, Text::ProductDescription),
-                        kit::text_area(&self.description),
+                        kit::text_area(&self.description).read_only(linked),
                     )
                     .error(error_for(DESCRIPTION_ERRORS)),
                 )
                 .field(
                     FormField::new(
                         tr(bardo, Text::ProductAudience),
-                        kit::text_area(&self.audience),
+                        kit::text_area(&self.audience).read_only(linked),
                     )
                     .error(error_for(AUDIENCE_ERRORS)),
                 )
                 .anchor(TourAnchor::Control(Control::ProductBrief)),
             FormGroup::new(tr(bardo, Text::FormGroupOffer))
                 .field(
-                    FormField::new(tr(bardo, Text::ProductOffer), kit::input(&self.offer))
-                        .error(error_for(OFFER_ERRORS)),
+                    FormField::new(
+                        tr(bardo, Text::ProductOffer),
+                        kit::input(&self.offer).read_only(linked),
+                    )
+                    .error(error_for(OFFER_ERRORS)),
                 )
                 .field(
-                    FormField::new(tr(bardo, Text::ProductLink), kit::input(&self.link))
-                        .error(error_for(LINK_ERRORS)),
+                    FormField::new(
+                        tr(bardo, Text::ProductLink),
+                        kit::input(&self.link).read_only(linked),
+                    )
+                    .error(error_for(LINK_ERRORS)),
                 )
                 .field(
                     FormField::new(
                         tr(bardo, Text::ProductCallToAction),
-                        kit::input(&self.call_to_action),
+                        kit::input(&self.call_to_action).read_only(linked),
                     )
                     .error(error_for(CALL_TO_ACTION_ERRORS)),
                 ),
@@ -2176,14 +2221,14 @@ impl ProductsScreen {
                 .field(
                     FormField::new(
                         tr(bardo, Text::ProductMustSay),
-                        kit::text_area(&self.must_say),
+                        kit::text_area(&self.must_say).read_only(linked),
                     )
                     .error(error_for(MUST_SAY_ERRORS)),
                 )
                 .field(
                     FormField::new(
                         tr(bardo, Text::ProductNeverSay),
-                        kit::text_area(&self.never_say),
+                        kit::text_area(&self.never_say).read_only(linked),
                     )
                     .error(error_for(NEVER_SAY_ERRORS)),
                 )
@@ -2196,6 +2241,7 @@ impl ProductsScreen {
             label: tr(bardo, main.label(action)),
             bar,
             note: tr(bardo, bar.note(self.editing.is_none())),
+            in_page: false,
         };
         let bar = kit::record_bar(
             confirm.into_iter().chain(delete).collect(),
@@ -2712,3 +2758,5 @@ mod narrow_tests {
 
 #[cfg(test)]
 mod form_tests;
+#[cfg(test)]
+mod notice_tests;

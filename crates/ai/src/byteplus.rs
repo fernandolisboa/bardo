@@ -696,9 +696,9 @@ fn failure_check(part: &str, failure: ProviderFailure) -> KeyCheck {
         ProviderFailureKind::Unreachable | ProviderFailureKind::AnswerLost => {
             KeyCheckOutcome::Unreachable
         }
-        ProviderFailureKind::Unexpected | ProviderFailureKind::Declined => {
-            KeyCheckOutcome::Unexpected
-        }
+        ProviderFailureKind::Unexpected
+        | ProviderFailureKind::Declined
+        | ProviderFailureKind::VoiceNotTaken => KeyCheckOutcome::Unexpected,
     };
     KeyCheck::new(outcome, Some(format!("{part}: {}", failure.detail)))
 }

@@ -454,15 +454,26 @@ impl PersonasScreen {
             .update(cx, |sharing, cx| sharing.show(shown, cx));
     }
 
+    /// What the last action said goes, wherever it stands: another begins
+    /// (#1078).
+    fn quiet(&mut self, cx: &mut Context<Self>) {
+        self.notice = None;
+        sharing::hush(&self.sharing, &self.import, cx);
+    }
+
     /// A sharing change: the list re-reads, and shows an arrived item.
     fn shared_changed(&mut self, event: SharingEvent, window: &mut Window, cx: &mut Context<Self>) {
         match event {
+            SharingEvent::Acted => self.quiet(cx),
             SharingEvent::Changed => self.reload(window, cx),
             SharingEvent::Show(LibraryItem::Narrator(id)) => {
                 self.reload_list(cx);
                 self.come_to(id, window, cx);
             }
             SharingEvent::Show(_) => self.reload(window, cx),
+        }
+        if event != SharingEvent::Acted && !self.leaving.asks() {
+            sharing::heard(&self.sharing, &self.import, cx);
         }
     }
 
@@ -499,12 +510,10 @@ impl PersonasScreen {
     /// Any edit hides the "saved" notice, so it never describes unsaved
     /// edits, and drops a pending confirmation made for other values.
     fn touched(&mut self, cx: &mut Context<Self>) {
-        if matches!(
-            self.notice,
-            Some(Notice::Saved | Notice::Duplicated(_) | Notice::Imported(_))
-        ) {
+        if !matches!(self.notice, Some(Notice::Error(_)) | None) {
             self.notice = None;
         }
+        sharing::hush_done(&self.sharing, &self.import, cx);
         self.confirm = None;
         self.bring = None;
         cx.notify();
@@ -633,6 +642,7 @@ impl PersonasScreen {
         self.form_scroll.set_offset(Default::default());
         self.usage.clear();
         self.reset_feedback();
+        self.import.update(cx, |import, cx| import.hush(cx));
         self.fill(&PersonaDraft::default(), window, cx);
         self.look.update(cx, |look, cx| look.show(None, window, cx));
         self.sharing
@@ -652,6 +662,7 @@ impl PersonasScreen {
             self.form_scroll.set_offset(Default::default());
         }
         self.reset_feedback();
+        self.import.update(cx, |import, cx| import.hush(cx));
         self.fill(&draft, window, cx);
         self.reload_usage(cx);
         self.look
@@ -663,6 +674,7 @@ impl PersonasScreen {
     /// used; the first save of a used persona is not confirmed and gets
     /// the uses back to show.
     fn save(&mut self, confirmed: bool, window: &mut Window, cx: &mut Context<Self>) {
+        self.quiet(cx);
         if !confirmed {
             self.leaving.forget();
         }
@@ -711,6 +723,7 @@ impl PersonasScreen {
 
     /// Opens *Bring into the project* for the edited global narrator.
     fn start_bring(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.quiet(cx);
         let Some(persona) = self.edited_persona() else {
             return;
         };
@@ -829,6 +842,7 @@ impl PersonasScreen {
     }
 
     fn duplicate(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.quiet(cx);
         let Some(id) = self.editing else {
             return;
         };
@@ -847,6 +861,7 @@ impl PersonasScreen {
 
     /// Asks where to save the edited persona's package, then writes it.
     fn export(&mut self, cx: &mut Context<Self>) {
+        self.quiet(cx);
         let Some(id) = self.editing else {
             return;
         };
@@ -885,6 +900,7 @@ impl PersonasScreen {
     /// Asks for a package file, imports it and opens the new persona. Its
     /// voice is checked right away when no listing has been made yet.
     fn import(&mut self, cx: &mut Context<Self>) {
+        self.quiet(cx);
         let chosen = cx.prompt_for_paths(PathPromptOptions {
             files: true,
             directories: false,
@@ -1248,7 +1264,9 @@ impl PersonasScreen {
     fn render_voice(&self, cx: &mut Context<Self>) -> (AnyElement, AnyElement) {
         let bardo = self.bardo.read(cx);
         let theme = cx.theme();
+        let linked = self.sharing.read(cx).is_linked();
         let loading = self.listing.is_some();
+        let picking = self.picker_open && !linked;
 
         let current: AnyElement = match &self.voice {
             Some(voice) => {
@@ -1304,7 +1322,7 @@ impl PersonasScreen {
                 .into_any_element(),
         };
 
-        let toggle = if self.picker_open {
+        let toggle = if picking {
             Text::HideVoices
         } else {
             Text::ChooseVoice
@@ -1314,10 +1332,11 @@ impl PersonasScreen {
             .gap_2()
             .child(
                 kit::button("toggle-voices", tr(bardo, toggle), kit::Rank::Secondary)
+                    .disabled(linked)
                     .taking_focus(&self.to_voices)
                     .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.toggle_picker(cx))),
             )
-            .when(self.picker_open, |row| {
+            .when(picking, |row| {
                 row.child(
                     kit::button(
                         "reload-voices",
@@ -1330,9 +1349,7 @@ impl PersonasScreen {
                 )
             });
 
-        let picker = self
-            .picker_open
-            .then(|| self.render_picker(cx).into_any_element());
+        let picker = picking.then(|| self.render_picker(cx).into_any_element());
         let bardo = self.bardo.read(cx);
         let realistic = h_flex()
             .gap_1()
@@ -1344,6 +1361,7 @@ impl PersonasScreen {
                     self.realistic_voice,
                 )
                 .min_w_0()
+                .disabled(linked)
                 .on_click(cx.listener(|this, checked: &bool, _, cx| {
                     this.realistic_voice = *checked;
                     this.touched(cx);
@@ -1596,6 +1614,7 @@ impl PersonasScreen {
     /// what it does under it, then the sample that reads with them.
     fn preset_fields(&self, cx: &mut Context<Self>) -> Vec<FormField> {
         let sample = self.render_sample(cx);
+        let linked = self.sharing.read(cx).is_linked();
         let bardo = self.bardo.read(cx);
         let on_v4 = self.on_v4(bardo);
         // A preset without effect is drawn muted; in high contrast at full
@@ -1608,7 +1627,8 @@ impl PersonasScreen {
                 .iter()
                 .map(|(preset, slider)| {
                     let value = slider.read(cx).value().start().round();
-                    let off = on_v4 && matches!(preset, Preset::Style | Preset::Speed);
+                    let unheard = on_v4 && matches!(preset, Preset::Style | Preset::Speed);
+                    let off = linked || unheard;
                     FormField::new(
                         tr(bardo, preset.label()),
                         h_flex()
@@ -1955,6 +1975,8 @@ impl PersonasScreen {
         let flag = self.edited_flag().map(|flag| self.render_flag(flag, cx));
         let (voice, realistic) = self.render_voice(cx);
         let presets = self.preset_fields(cx);
+        // A linked copy is its original's: nothing typed here is saved.
+        let linked = self.sharing.read(cx).is_linked();
         let confirm = self
             .confirm
             .as_deref()
@@ -2059,8 +2081,11 @@ impl PersonasScreen {
 
         let groups = vec![
             FormGroup::unnamed().field(
-                FormField::new(tr(bardo, Text::PersonaName), kit::input(&self.name))
-                    .error(error_for(NAME_ERRORS)),
+                FormField::new(
+                    tr(bardo, Text::PersonaName),
+                    kit::input(&self.name).read_only(linked),
+                )
+                .error(error_for(NAME_ERRORS)),
             ),
             FormGroup::new(tr(bardo, Text::FormGroupVoice))
                 .field(
@@ -2086,13 +2111,16 @@ impl PersonasScreen {
                 ),
             FormGroup::new(tr(bardo, Text::FormGroupWriting))
                 .field(
-                    FormField::new(tr(bardo, Text::PersonaTone), kit::text_area(&self.tone))
-                        .error(error_for(TONE_ERRORS)),
+                    FormField::new(
+                        tr(bardo, Text::PersonaTone),
+                        kit::text_area(&self.tone).read_only(linked),
+                    )
+                    .error(error_for(TONE_ERRORS)),
                 )
                 .field(
                     FormField::new(
                         tr(bardo, Text::PersonaScriptStyle),
-                        kit::text_area(&self.script_style),
+                        kit::text_area(&self.script_style).read_only(linked),
                     )
                     .error(error_for(SCRIPT_STYLE_ERRORS)),
                 )
@@ -2126,6 +2154,7 @@ impl PersonasScreen {
             label: tr(bardo, main.label(action)),
             bar,
             note: tr(bardo, bar.note(self.editing.is_none())),
+            in_page: false,
         };
         let bar = kit::record_bar(
             confirm.into_iter().collect(),
