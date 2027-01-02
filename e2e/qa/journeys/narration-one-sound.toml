@@ -125,9 +125,10 @@ click = { starts = "Narration", pt = "Narração", role = "tabitem" }
 until = [{ shows = { name = "Play", role = "button" } }]
 evidence = [{ check = "Q904.05" }]
 
+# From a note in its middle: where it stopped may be its last second.
 [[journey.step]]
 do = "Play the narration again"
-click = { name = "Play", role = "button" }
+click = { name = "Play from here", nth = 1, role = "button" }
 until = [{ shows = { name = "Pause", role = "button" } }]
 evidence = [{ check = "Q904.05" }]
 
@@ -181,9 +182,10 @@ click = { starts = "Narration", pt = "Narração", role = "tabitem" }
 until = [{ shows = { name = "Import recording", pt = "Importar gravação", role = "button" } }]
 evidence = [{ check = "Q904.05" }]
 
+# From a note in its middle: where it stopped may be its last second.
 [[journey.step]]
 do = "Play it once more"
-click = { name = "Play", role = "button" }
+click = { name = "Play from here", nth = 1, role = "button" }
 until = [{ shows = { name = "Pause", role = "button" } }]
 evidence = [{ check = "Q904.05" }]
 
