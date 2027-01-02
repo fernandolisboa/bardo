@@ -9,6 +9,12 @@ id = "many-keys"
 about = "The list of channels by the keyboard alone"
 
 [[journey.step]]
+do = "Make the window wider"
+resize = [1600, 780]
+not_in = ["narrow"]
+until = [{ window = "1600x780" }]
+
+[[journey.step]]
 do = "Open Channels with the mouse"
 click = { name = "Channels and accounts", role = "tabitem" }
 not_in = ["narrow"]

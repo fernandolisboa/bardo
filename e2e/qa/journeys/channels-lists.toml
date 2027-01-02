@@ -1,6 +1,6 @@
 about = "The lists of records by the keyboard alone"
 seed = "showcase"
-window = { width = 1260, height = 780 }
+window = { width = 1600, height = 780 }
 prepare = [["put", "lists-longer"]]
 
 [[journey]]

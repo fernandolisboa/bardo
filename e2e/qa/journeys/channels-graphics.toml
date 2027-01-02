@@ -84,7 +84,7 @@ only_in = ["narrow"]
 
 [[journey.step]]
 do = "Open Type"
-click = { name = "Type", pt = "Fontes", role = "combobox" }
+click = { name = "Type", pt = "Fontes", role = "combobox", above = { name = "Save changes", pt = "Salvar alterações", role = "button" } }
 until = [{ shows = { name = "Technical: monospace", pt = "Técnica: monoespaçada", role = "text" } }]
 evidence = [{ check = "Q504.01", look = true }]
 
@@ -110,7 +110,7 @@ evidence = [{ check = "Q504.01", look = true }, { check = "Q504.01", video = tru
 
 [[journey.step]]
 do = "Open Corners"
-click = { name = "Corners", pt = "Cantos", role = "combobox" }
+click = { name = "Corners", pt = "Cantos", role = "combobox", above = { name = "Save changes", pt = "Salvar alterações", role = "button" } }
 until = [{ shows = { name = "Round", pt = "Redondos", role = "text" } }]
 evidence = [{ check = "Q504.01", look = true }]
 
@@ -142,7 +142,7 @@ evidence = [{ check = "Q504.01", look = true }, { check = "Q504.01", video = tru
 
 [[journey.step]]
 do = "Open Line weight"
-click = { name = "Line weight", pt = "Espessura das linhas", role = "combobox" }
+click = { name = "Line weight", pt = "Espessura das linhas", role = "combobox", above = { name = "Save changes", pt = "Salvar alterações", role = "button" } }
 until = [{ shows = { name = "Bold", pt = "Grossa", role = "text" } }]
 evidence = [{ check = "Q504.01", look = true }]
 

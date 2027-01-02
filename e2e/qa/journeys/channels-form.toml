@@ -152,11 +152,6 @@ only_in = ["narrow"]
 evidence = [{ check = "Q871.01", look = true }, { check = "Q975.04", look = true }]
 
 [[journey.step]]
-do = "Look at the last groups"
-only_the_picture = "it comes into view"
-hover = { name = "Graphics", pt = "Grafismo", role = "button" }
-
-[[journey.step]]
 do = "Roll on to the end of the form"
 only_the_picture = "the last groups are whole"
 wheel = { over = { name = "Graphics", pt = "Grafismo", role = "button" }, notches = -10 }

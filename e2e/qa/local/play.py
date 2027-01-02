@@ -60,6 +60,10 @@ PORTAL = """<node><interface name="org.freedesktop.portal.FileChooser">
 <property name="version" type="u" access="read"/></interface></node>"""
 
 
+# The commands that never open Bardo's data, so they also run beside an open one.
+BESIDE = ("machine", "set", "file", "disk", "measure", "wait", "write", "sent", "windows-mode")
+
+
 class Stop(Exception):
     pass
 
@@ -780,6 +784,9 @@ class Player:
         elif step.get("resize"):
             self.resize(*step["resize"])
         elif step.get("harness"):
+            # The runner on Windows holds to this, and a journey that does not would stop only there.
+            if self.bardo and step["harness"][0] not in BESIDE:
+                raise Stop(f"bardo-e2e {step['harness'][0]} needs Bardo closed")
             self.command(*step["harness"])
         elif step.get("beside"):
             self.command(*step["beside"])

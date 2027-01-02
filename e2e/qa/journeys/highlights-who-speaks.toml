@@ -109,7 +109,6 @@ evidence = [{ check = "Q710.06", expect = [{ query = "SELECT count(*) FROM piece
 
 [[journey.step]]
 do = "The open editor takes the windows"
-harness = ["query", "SELECT 1"]
 within = 240
 until = [{ query = "SELECT looked FROM piece_faces", is = "1" }]
 evidence = [{ check = "Q710.06", expect = [{ chosen = { name = "Automatic", role = "radiobutton" } }] }]

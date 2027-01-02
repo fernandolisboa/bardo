@@ -49,6 +49,10 @@ within = 20
 evidence = [{ check = "S12.532" }]
 
 [[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
 do = "Export the diagnostics"
 harness = ["diagnostics", "{work}/diagnostics.zip"]
 until = [{ file = "{work}/diagnostics.zip" }]

@@ -108,18 +108,9 @@ do = "Open its tab"
 click = { name = "Highlights", nth = 2, role = "tabitem" }
 until = [{ chosen = { name = "Highlights", nth = 2, role = "tabitem" } }]
 
-# A moment chosen on the line plays from there, and a step takes its time while
-# it does: where the two buttons are is found before.
-[[journey.step]]
-do = "Point at where a highlight ends"
-only_the_picture = "its tooltip"
-hover = { name = "Highlight ends here", role = "button" }
-
-[[journey.step]]
-do = "Point at where it starts"
-only_the_picture = "its tooltip"
-hover = { name = "Highlight starts here", role = "button" }
-
+# A moment chosen on the line plays from there, and how far it plays before the
+# next step is the computer's pace: it is paused before an end is marked. Only
+# the few seconds between two presses of a key are what is too short.
 [[journey.step]]
 do = "Go to a fifth of it"
 only_the_picture = "the line of the player moves"
@@ -131,10 +122,41 @@ click = { name = "Pause", role = "button" }
 only_the_picture = "a video that plays is slow to read"
 
 [[journey.step]]
-# It goes on for some ten seconds before the next click.
-do = "Go back to just before it"
+do = "It starts here"
+click = { name = "Highlight starts here", role = "button" }
+only_the_picture = "the start is marked"
+evidence = [{ check = "Q707.05" }]
+
+# A key does not look for its button first, which takes seconds while a video plays.
+[[journey.step]]
+do = "Back to the picture's size"
+only_the_picture = "the ring moves"
+press = "shift+tab"
+
+[[journey.step]]
+do = "Back to where it ends"
+only_the_picture = "the ring moves"
+press = "shift+tab"
+
+[[journey.step]]
+do = "Back to where it starts"
+only_the_picture = "the ring moves"
+press = "shift+tab"
+
+[[journey.step]]
+do = "Back to Play"
+only_the_picture = "the ring moves"
+press = "shift+tab"
+
+[[journey.step]]
+do = "Play a few seconds of it"
 only_the_picture = "the line of the player moves"
-click = { name = "Playback position", role = "group", at = [0.198, 0.5] }
+press = "space"
+
+[[journey.step]]
+do = "Pause it again"
+only_the_picture = "the button turns to Play"
+press = "space"
 
 [[journey.step]]
 do = "It ends here"
