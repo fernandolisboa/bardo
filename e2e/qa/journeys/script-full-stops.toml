@@ -1,0 +1,193 @@
+about = "Full stops that end no sentence: the lines of the script, what the music is asked with, the scenes and the captions"
+seed = "showcase"
+window = { width = 1260, height = 840 }
+prepare = [["save-keys"], ["put", "no-caps"]]
+cassettes = [
+    "elevenlabs-worth:1",
+    "claude-music-prompt:1",
+    "scenes-plan-worth:1",
+]
+every_look = false
+
+[[journey]]
+id = "english"
+about = "Writes a script with a doctor, an initial and an hour, and takes it to the cut"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The cosmonaut who was”"
+type = "The cosmonaut who was"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "The cosmonaut who was" },
+    { shows = { name = "The cosmonaut who was erased", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “The cosmonaut who was erased”"
+click = { name = "The cosmonaut who was erased", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { name = "Write it myself", role = "button" } },
+]
+
+[[journey.step]]
+do = "Write it by hand"
+click = { name = "Write it myself", role = "button" }
+until = [{ shows = { name = "Script", role = "edit" } }]
+
+[[journey.step]]
+do = "Type the script"
+fill = { field = { name = "Script", role = "edit" }, text = "It is worth US$ 5 today. Dr. Amelia Voss kept one. She met J. Hall at 5 p.m. Then she left." }
+until = [{ shows = { name = "Discard changes", role = "button" } }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save", role = "button" }
+until = [
+    { hides = { name = "Save", role = "button" } },
+    { query = "SELECT text FROM script WHERE project_id = (SELECT id FROM video_project WHERE title = 'The cosmonaut who was erased')", is = "It is worth US$ 5 today. Dr. Amelia Voss kept one. She met J. Hall at 5 p.m. Then she left." },
+]
+evidence = [
+    { check = "Q1050.01", expect = [{ query = "SELECT text FROM script WHERE project_id = (SELECT id FROM video_project WHERE title = 'The cosmonaut who was erased')", is = "It is worth US$ 5 today. Dr. Amelia Voss kept one. She met J. Hall at 5 p.m. Then she left." }] },
+]
+
+[[journey.step]]
+do = "Open its Narration"
+click = { starts = "Narration · ", pt = "Narração · ", role = "tabitem" }
+until = [{ shows = { starts = "Generate narration", pt = "Gerar narração", role = "button" } }]
+
+[[journey.step]]
+do = "Have it narrated"
+click = { starts = "Generate narration", pt = "Gerar narração", role = "button" }
+within = 60
+until = [
+    { shows = { name = "Play", role = "button" } },
+    { asked = "elevenlabs-worth" },
+]
+
+[[journey.step]]
+do = "Open its Script"
+click = { starts = "Script · ", pt = "Roteiro · ", role = "tabitem" }
+until = [{ shows = { name = "Script", role = "edit" } }]
+
+[[journey.step]]
+do = "Open the music"
+click = { starts = "Music", pt = "Música", role = "button" }
+until = [{ hides = { name = "Script", role = "edit" } }]
+
+[[journey.step]]
+do = "Have its prompt written"
+click = { starts = "Generate music prompt", pt = "Gerar prompt de música", role = "button" }
+within = 30
+until = [{ shows = { name = "Music prompt", role = "edit" } }]
+
+[[journey.step]]
+do = "Open what it was asked with"
+click = { name = "Show prompt", role = "button" }
+until = [{ shows = { name = "Hide prompt", role = "button" } }]
+
+[[journey.step]]
+do = "Roll to the script it was sent"
+only_the_picture = "the page is at its end"
+wheel = { over = { role = "window", at = [0.55, 0.8] }, notches = -30 }
+evidence = [{ check = "Q1050.01" }]
+
+[[journey.step]]
+do = "Read what was sent"
+harness = ["machine", "rows", "{exports}/music-asked.txt", "SELECT prompt AS sent FROM generation WHERE project_id = (SELECT id FROM video_project WHERE title = 'The cosmonaut who was erased') AND prompt LIKE '%[0] 0:00-%'"]
+until = [{ file = "{exports}/music-asked.txt" }]
+evidence = [
+    { check = "Q1050.01", files = ["{exports}/music-asked.txt"], expect = [{ query = "SELECT count(*) FROM generation WHERE project_id = (SELECT id FROM video_project WHERE title = 'The cosmonaut who was erased') AND prompt LIKE '%[1] %Dr. Amelia Voss kept one.%[2] %She met J. Hall at 5 p.m.%[3] %Then she left.%' AND prompt NOT LIKE '%[4] %'", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Open its Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ shows = { starts = "Plan scenes", pt = "Planejar cenas", role = "button" } }]
+
+[[journey.step]]
+do = "Have the scenes planned"
+click = { starts = "Plan scenes", pt = "Planejar cenas", role = "button" }
+within = 30
+until = [
+    { shows = { starts = "Plan again", pt = "Planejar de novo", role = "button" } },
+    { query = "SELECT count(*) FROM scene JOIN scene_plan ON scene_plan.id = plan_id WHERE project_id = (SELECT id FROM video_project WHERE title = 'The cosmonaut who was erased')", is = "4" },
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued','running')", is = "0" },
+]
+evidence = [
+    { check = "Q1050.02", expect = [{ query = "SELECT group_concat(scene.text, ' | ') FROM scene JOIN scene_plan ON scene_plan.id = plan_id WHERE project_id = (SELECT id FROM video_project WHERE title = 'The cosmonaut who was erased')", is = "It is worth US$ 5 today. | Dr. Amelia Voss kept one. | She met J. Hall at 5 p.m. | Then she left." }] },
+]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+within = 30
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { shows = { name = "Dr. Amelia Voss kept one.", role = "listitem" } },
+]
+evidence = [{ check = "Q1050.02", expect = [{ shows = { name = "Dr. Amelia Voss kept one.", role = "listitem" } }] }]
+
+[[journey.step]]
+do = "Read the scenes and the captions"
+harness = ["machine", "rows", "{exports}/cut-scenes.txt", "SELECT position + 1 AS scene, start_ms, end_ms, scene.text AS says FROM scene JOIN scene_plan ON scene_plan.id = plan_id WHERE project_id = (SELECT id FROM video_project WHERE title = 'The cosmonaut who was erased') ORDER BY position"]
+until = [{ file = "{exports}/cut-scenes.txt" }]
+evidence = [{ check = "Q1050.02", files = ["{exports}/cut-scenes.txt"] }]
+
+[[journey.step]]
+do = "Read the captions"
+harness = ["machine", "rows", "{exports}/cut-captions.txt", "SELECT position + 1 AS caption, start_ns / 1000000 AS start_ms, end_ns / 1000000 AS end_ms, text FROM timeline_caption WHERE project_id = (SELECT id FROM video_project WHERE title = 'The cosmonaut who was erased') ORDER BY position"]
+until = [{ file = "{exports}/cut-captions.txt" }]
+evidence = [
+    { check = "Q1050.02", files = ["{exports}/cut-captions.txt"], expect = [{ query = "SELECT count(*) FROM timeline_caption WHERE project_id = (SELECT id FROM video_project WHERE title = 'The cosmonaut who was erased') AND (text LIKE '%Dr.' OR text LIKE '%J.')", is = "0" }] },
+]
+
+[[journey]]
+id = "portuguese"
+about = "Writes a script in Portuguese with a title and an etc."
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “O navio que sumiu”"
+type = "O navio que sumiu"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "O navio que sumiu" },
+    { shows = { name = "O navio que sumiu duas vezes", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “O navio que sumiu duas vezes”"
+click = { name = "O navio que sumiu duas vezes", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Script · ", pt = "Roteiro · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open its Script"
+click = { starts = "Script · ", pt = "Roteiro · ", role = "tabitem" }
+until = [{ shows = { name = "Script", role = "edit" } }]
+
+[[journey.step]]
+do = "Write another script"
+fill = { field = { name = "Script", role = "edit" }, text = "A Sra. Lima viu moedas, selos, etc. Depois saiu." }
+until = [{ shows = { name = "Discard changes", role = "button" } }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save", role = "button" }
+until = [
+    { hides = { name = "Save", role = "button" } },
+    { query = "SELECT text FROM script WHERE project_id = (SELECT id FROM video_project WHERE title = 'O navio que sumiu duas vezes')", is = "A Sra. Lima viu moedas, selos, etc. Depois saiu." },
+]
+evidence = [
+    { check = "Q1050.01", expect = [{ query = "SELECT text FROM script WHERE project_id = (SELECT id FROM video_project WHERE title = 'O navio que sumiu duas vezes')", is = "A Sra. Lima viu moedas, selos, etc. Depois saiu." }] },
+]

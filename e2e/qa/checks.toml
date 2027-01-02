@@ -164,7 +164,7 @@ written = true
 [[ticket]]
 number = 1079
 what = "Journeys: what the last fixes added"
-written = false
+written = true
 
 # ==== S1: installing and updating
 
@@ -24680,8 +24680,8 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q1055.04"
-text = "With an OpenAI picture model on a video, the line over its scenes says GPT Image draws them and OpenAI bills them, and a character's look names the picture model of Settings."
-place = "Scenes, World"
+text = "With an OpenAI picture model on a video, the line over its scenes says GPT Image draws them and OpenAI bills them, and a narrator's look names the picture model of Settings."
+place = "Scenes, Narrators"
 route = "journey"
 ticket = 1079
 evidence = ["screen"]
@@ -26367,7 +26367,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q1050.03"
-text = "A script with *Dr.* before its middle, checked by 0.9.0 (the AI check, and the claims or the dossier) with a note on a sentence after it: opened in this version, each note is on the sentence it was on, and no check says it is out of date."
+text = "A script with *Dr.* before its middle, checked by 0.9.0 (the dossier check, and the claims check of an ad) with a note on a sentence after it: opened in this version, each note is on the sentence it was on, and no check says it is out of date."
 place = "Script"
 route = "journey"
 ticket = 1079

@@ -1,0 +1,88 @@
+about = "Videos in progress with the whole next step of each beside its price"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"], ["change", "UPDATE user_profile SET offer_screen_tours = 0"], ["put", "wide-drawn", "long-narrated", "drafts-first", "no-caps"], ["change", "DELETE FROM publication WHERE project_id IN (SELECT id FROM video_project WHERE title IN ('The cosmonaut who was erased', 'The station that fell on Australia', 'Who really built the first rocket'))"], ["change", "UPDATE video_project SET own_clip_provider = 'byteplus', own_clip_model = 'seedance-2-5/1080p' WHERE title = 'The cosmonaut who was erased'"]]
+every_look = false
+minutes = 4
+
+[[journey]]
+id = "next-step-videos"
+about = "Reads the next steps of seven videos, one of which makes drafts first, at three sizes"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Videos”"
+not_in = ["pt-BR"]
+type = "Videos"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Videos" }]
+
+[[journey.step]]
+do = "Write “Vídeos”"
+only_in = ["pt-BR"]
+type = "Vídeos"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Vídeos" }]
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { name = "Continue", role = "button", nth = 7 } },
+]
+evidence = [{ check = "Q1058.02", look = true }]
+
+[[journey.step]]
+do = "Point at the button of the clips"
+hover = { name = "Continue", role = "button", nth = 6 }
+until = [{ shows = { role = "tooltip" } }]
+evidence = [{ check = "Q1058.02", look = true }]
+
+[[journey.step]]
+do = "Roll to the published ones"
+only_the_picture = "the list is at its end"
+wheel = { over = { role = "window", at = [0.6, 0.7] }, notches = -30 }
+evidence = [{ check = "Q1058.02", look = true }]
+
+[[journey.step]]
+do = "Make the window wide"
+not_in = ["narrow"]
+only_the_picture = "the videos in progress are cards"
+resize = [1900, 1000]
+evidence = [{ check = "Q1058.02", look = true }]
+
+[[journey.step]]
+do = "Make it small"
+not_in = ["narrow"]
+only_the_picture = "the videos in progress are rows again"
+resize = [640, 600]
+evidence = [{ check = "Q1058.02", look = true }]
+
+[[journey.step]]
+do = "Point at it there too"
+not_in = ["narrow"]
+hover = { name = "Continue", role = "button", nth = 6 }
+until = [{ shows = { role = "tooltip" } }]
+evidence = [{ check = "Q1058.02", look = true }]
+
+[[journey]]
+id = "next-step-overview"
+about = "Reads Overview, where the same videos are also in progress"
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+until = [{ closed = true }]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+
+[[journey.step]]
+do = "Roll to the videos also in progress"
+only_the_picture = "the list goes on"
+wheel = { over = { role = "window", at = [0.4, 0.7] }, notches = -30 }
+evidence = [{ check = "Q1058.02", look = true }]

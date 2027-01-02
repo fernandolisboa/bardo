@@ -1,0 +1,103 @@
+about = "The sources of Highlights, listed before the picture of each is made"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["change", "UPDATE user_profile SET offer_screen_tours = 0"], ["add-source", "half-an-hour", "Space Archives", "", "Ana"], ["add-source", "ten-minutes", "Space Archives", "", "Ana"]]
+minutes = 4
+
+[[journey]]
+id = "no-pictures-yet"
+about = "Opens Highlights with no small picture made, then with a file moved away"
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+until = [{ closed = true }]
+
+[[journey.step]]
+do = "Delete the small pictures"
+harness = ["machine", "remove", "{local}/cache/miniatures"]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Highlights”"
+not_in = ["pt-BR"]
+type = "Highlights"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Highlights" }]
+
+[[journey.step]]
+do = "Write “Cortes”"
+only_in = ["pt-BR"]
+type = "Cortes"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Cortes" }]
+
+[[journey.step]]
+do = "Open Highlights"
+click = { name = "Highlights", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { name = "New source video…", role = "button" } },
+]
+evidence = [{ check = "Q1058.03", video = true }]
+
+[[journey.step]]
+do = "See the pictures there"
+only_the_picture = "the pointer lights what it is over"
+hover = { name = "New source video…", role = "button" }
+evidence = [{ check = "Q1058.03" }]
+
+[[journey.step]]
+do = "Close Bardo again"
+bardo = "close"
+until = [{ closed = true }]
+
+[[journey.step]]
+do = "Move the file of one away"
+harness = ["file", "aside", "{local}/Source videos/half-an-hour.mp4", "{work}/aside"]
+
+[[journey.step]]
+do = "Delete the small pictures again"
+harness = ["machine", "remove", "{local}/cache/miniatures"]
+
+[[journey.step]]
+do = "Open Bardo once more"
+bardo = "open"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Highlights”"
+not_in = ["pt-BR"]
+type = "Highlights"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Highlights" }]
+
+[[journey.step]]
+do = "Write “Cortes”"
+only_in = ["pt-BR"]
+type = "Cortes"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Cortes" }]
+
+[[journey.step]]
+do = "Open Highlights"
+click = { name = "Highlights", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { name = "New source video…", role = "button" } },
+]
+evidence = [{ check = "Q1058.03", video = true }]
+
+[[journey.step]]
+do = "See the one with no file"
+only_the_picture = "the pointer lights what it is over"
+hover = { name = "New source video…", role = "button" }
+evidence = [{ check = "Q1058.03" }]

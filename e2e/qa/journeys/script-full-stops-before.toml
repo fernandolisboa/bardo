@@ -1,0 +1,229 @@
+about = "A database of the last release, whose scenes, captions and checks took the full stop of \"Dr.\" for the end of a sentence"
+seed = "showcase"
+window = { width = 1260, height = 900 }
+prepare = [["save-keys"]]
+cassettes = [
+    "elevenlabs-whitfield:1",
+    "commons-thumbnail:9",
+    "commons-picture-file:9",
+    "pixabay-thumbnail:9",
+    "nasa-picture-file:9",
+    "pexels-footage-thumbnail:9",
+]
+every_look = false
+
+[[journey]]
+id = "before"
+about = "Opens it: the scenes, the captions and the notes of the checks are where they were, and a new narration keeps the scenes"
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+until = [{ closed = true }]
+
+[[journey.step]]
+do = "Put the last release's data in its place"
+harness = ["seed-release", "v0.9.0", "UPDATE video_project SET spend_cap_kind = 'off', spend_cap_micros = NULL", "UPDATE generation SET output = replace(replace(output, 'Then the signal grew faint.', 'When the signal failed, Dr.'), 'Engineers listened', 'Whitfield listened')", "UPDATE script SET text = replace(replace(text, 'Then the signal grew faint.', 'When the signal failed, Dr.'), 'Engineers listened', 'Whitfield listened')", "UPDATE scene SET text = replace(replace(text, 'Then the signal grew faint.', 'When the signal failed, Dr.'), 'Engineers listened', 'Whitfield listened')", "UPDATE timeline_caption SET text = replace(replace(text, 'Then the signal grew faint.', 'When the signal failed, Dr.'), 'Engineers listened', 'Whitfield listened')", "UPDATE narration SET text = replace(replace(text, 'Then the signal grew faint.', 'When the signal failed, Dr.'), 'Engineers listened', 'Whitfield listened')", "UPDATE dossier_check SET text = replace(replace(text, 'Then the signal grew faint.', 'When the signal failed, Dr.'), 'Engineers listened', 'Whitfield listened')", "UPDATE narration_word SET text_end = text_end + 3 WHERE position = 26 AND narration_id = (SELECT id FROM narration WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back'))", "UPDATE narration_word SET text_start = text_start + 3 WHERE position = 27 AND narration_id = (SELECT id FROM narration WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back'))", "UPDATE dossier_check_statement SET says = 'The signal failed' WHERE says = 'The signal grew faint'", "UPDATE ad_brief SET confirmed_at = changed_at", "INSERT INTO generation (id, profile_id, project_id, provider, model, template_version_id, instructions, prompt, output, input_tokens, output_tokens, generated_at, job_id) SELECT '33333333-3333-4333-8333-333333333333', profile_id, (SELECT id FROM video_project WHERE title = 'The lamp that makes your desk a set'), 'claude', 'claude-opus-5-5', (SELECT id FROM template_version WHERE kind = 'script'), '', 'Write the narration of: The lamp that makes your desk a set', 'Dr. Ames keeps this lamp on her desk. It has three light colors. It lasts ten years. Get yours at the link.', 1400, 300, generated_at, NULL FROM generation WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back') LIMIT 1", "INSERT INTO script (project_id, profile_id, text, source_generation_id, updated_at) SELECT (SELECT id FROM video_project WHERE title = 'The lamp that makes your desk a set'), profile_id, 'Dr. Ames keeps this lamp on her desk. It has three light colors. It lasts ten years. Get yours at the link.', id, generated_at FROM generation WHERE id = '33333333-3333-4333-8333-333333333333'", "INSERT INTO claims_check (project_id, script, text, brief_at, notes, checked_at, model, job_id) SELECT project_id, 'current', 'Dr. Ames keeps this lamp on her desk. It has three light colors. It lasts ten years. Get yours at the link.', changed_at, '', changed_at, 'claude-opus-5-5', NULL FROM ad_brief WHERE project_id = (SELECT id FROM video_project WHERE title = 'The lamp that makes your desk a set')", "INSERT INTO claims_check_statement (project_id, script, position, sentence, says, claim_id) SELECT project_id, 'current', 0, 2, 'It has three light colors', (SELECT id FROM product_claim WHERE text = 'Three light colors') FROM ad_brief WHERE project_id = (SELECT id FROM video_project WHERE title = 'The lamp that makes your desk a set')", "INSERT INTO claims_check_statement (project_id, script, position, sentence, says, claim_id) SELECT project_id, 'current', 1, 3, 'It lasts ten years', NULL FROM ad_brief WHERE project_id = (SELECT id FROM video_project WHERE title = 'The lamp that makes your desk a set')"]
+
+[[journey.step]]
+do = "Read what the last release left"
+harness = ["machine", "rows", "{exports}/release-scenes.txt", "SELECT position + 1 AS scene, start_ms, end_ms, scene.text AS says, image_file AS picture FROM scene JOIN scene_plan ON scene_plan.id = plan_id WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back') ORDER BY position"]
+until = [{ file = "{exports}/release-scenes.txt" }]
+
+[[journey.step]]
+do = "Read its captions"
+harness = ["machine", "rows", "{exports}/release-captions.txt", "SELECT position + 1 AS caption, start_ns / 1000000 AS start_ms, end_ns / 1000000 AS end_ms, text FROM timeline_caption WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back') ORDER BY position"]
+until = [{ file = "{exports}/release-captions.txt" }]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The probe that never c”"
+type = "The probe that never c"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "The probe that never c" },
+    { shows = { name = "The probe that never came back", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “The probe that never came back”"
+click = { name = "The probe that never came back", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Script · ", pt = "Roteiro · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open its Script"
+click = { starts = "Script · ", pt = "Roteiro · ", role = "tabitem" }
+until = [
+    { shows = { name = "Script", role = "edit" } },
+    { shows = { name = "Show in the text 2", role = "button" } },
+]
+evidence = [
+    { check = "Q1050.03", expect = [{ query = "SELECT group_concat(sentence) FROM dossier_check_statement WHERE video_project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')", is = "0,3,2" }] },
+]
+
+[[journey.step]]
+do = "Go to the second note"
+only_the_picture = "its sentence is lit in the text"
+click = { name = "Show in the text 2", role = "button" }
+evidence = [{ check = "Q1050.03" }]
+
+[[journey.step]]
+do = "Read which sentence each note is on"
+harness = ["machine", "rows", "{exports}/notes.txt", "SELECT script.text AS script, sentence + 1 AS its_sentence, says FROM dossier_check_statement JOIN script ON script.project_id = dossier_check_statement.video_project_id WHERE script.project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back') ORDER BY position"]
+until = [{ file = "{exports}/notes.txt" }]
+evidence = [{ check = "Q1050.03", files = ["{exports}/notes.txt"] }]
+
+[[journey.step]]
+do = "Open its Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ shows = { starts = "Plan again", pt = "Planejar de novo", role = "button" } }]
+evidence = [
+    { check = "Q1050.02", expect = [{ query = "SELECT group_concat(image_file, ' ') FROM scene JOIN scene_plan ON scene_plan.id = plan_id WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')", is = "scene-1.png scene-2.png scene-3.png scene-4.png scene-5.png" }] },
+]
+
+[[journey.step]]
+do = "Read the scenes now"
+harness = ["machine", "rows", "{exports}/scenes.txt", "SELECT position + 1 AS scene, start_ms, end_ms, scene.text AS says, image_file AS picture FROM scene JOIN scene_plan ON scene_plan.id = plan_id WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back') ORDER BY position"]
+until = [{ file = "{exports}/scenes.txt" }]
+evidence = [{ check = "Q1050.02", files = ["{exports}/release-scenes.txt", "{exports}/scenes.txt"] }]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+within = 30
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { shows = { name = "When the signal failed, Dr.", role = "listitem" } },
+]
+evidence = [{ check = "Q1050.02", expect = [{ shows = { name = "When the signal failed, Dr.", role = "listitem" } }] }]
+
+[[journey.step]]
+do = "Read the captions now"
+harness = ["machine", "rows", "{exports}/captions.txt", "SELECT position + 1 AS caption, start_ns / 1000000 AS start_ms, end_ns / 1000000 AS end_ms, text FROM timeline_caption WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back') ORDER BY position"]
+until = [{ file = "{exports}/captions.txt" }]
+evidence = [{ check = "Q1050.02", files = ["{exports}/release-captions.txt", "{exports}/captions.txt"] }]
+
+[[journey.step]]
+do = "Close Bardo once more"
+bardo = "close"
+until = [{ closed = true }]
+
+[[journey.step]]
+do = "Save keys for the profile of the last release"
+harness = ["save-keys", "but", "youtube-data"]
+
+[[journey.step]]
+do = "Open Bardo again"
+bardo = "open"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The probe that never c”"
+type = "The probe that never c"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "The probe that never c" },
+    { shows = { name = "The probe that never came back", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “The probe that never came back”"
+click = { name = "The probe that never came back", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Script · ", pt = "Roteiro · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open its Narration"
+click = { starts = "Narration · ", pt = "Narração · ", role = "tabitem" }
+until = [{ shows = { starts = "Generate again", pt = "Gerar de novo", role = "button" } }]
+
+[[journey.step]]
+do = "Ask for another narration"
+click = { starts = "Generate again", pt = "Gerar de novo", role = "button" }
+until = [{ shows = { starts = "Replace the narration", pt = "Trocar a narração", role = "button" } }]
+
+[[journey.step]]
+do = "Have it narrated again"
+click = { starts = "Replace the narration", pt = "Trocar a narração", role = "button" }
+within = 60
+until = [
+    { asked = "elevenlabs-whitfield" },
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued','running')", is = "0" },
+    { query = "SELECT source FROM narration WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')", is = "generated" },
+]
+
+[[journey.step]]
+do = "Open its Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ shows = { name = "Fit to the narration", pt = "Ajustar à narração", role = "button" } }]
+
+[[journey.step]]
+do = "Fit the scenes to it"
+click = { name = "Fit to the narration", pt = "Ajustar à narração", role = "button" }
+until = [
+    { hides = { name = "Fit to the narration", pt = "Ajustar à narração", role = "button" } },
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued','running')", is = "0" },
+]
+evidence = [
+    { check = "Q1050.02", expect = [{ query = "SELECT group_concat(image_file, ' ') FROM scene JOIN scene_plan ON scene_plan.id = plan_id WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')", is = "scene-1.png scene-2.png scene-3.png scene-4.png scene-5.png" }] },
+]
+
+[[journey.step]]
+do = "Read the scenes on the new narration"
+harness = ["machine", "rows", "{exports}/scenes-narrated-again.txt", "SELECT position + 1 AS scene, start_ms, end_ms, scene.text AS says, image_file AS picture FROM scene JOIN scene_plan ON scene_plan.id = plan_id WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back') ORDER BY position"]
+until = [{ file = "{exports}/scenes-narrated-again.txt" }]
+evidence = [
+    { check = "Q1050.02", files = ["{exports}/scenes-narrated-again.txt"], expect = [{ query = "SELECT group_concat(image_file, ' ') FROM scene JOIN scene_plan ON scene_plan.id = plan_id WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')", is = "scene-1.png scene-2.png scene-3.png scene-4.png scene-5.png" }] },
+]
+
+[[journey]]
+id = "claims-before"
+about = "Opens the ad it left: each statement is on its own sentence"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The lamp that makes”"
+type = "The lamp that makes"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "The lamp that makes" },
+    { shows = { name = "The lamp that makes your desk a set", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “The lamp that makes your desk a set”"
+click = { name = "The lamp that makes your desk a set", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Script · ", pt = "Roteiro · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open its Script"
+click = { starts = "Script · ", pt = "Roteiro · ", role = "tabitem" }
+until = [{ shows = { name = "Script", role = "edit" } }]
+evidence = [{ check = "Q1050.03", expect = [{ query = "SELECT group_concat(sentence) FROM claims_check_statement", is = "1,2" }] }]
+
+[[journey.step]]
+do = "Read which sentence each statement is on"
+harness = ["machine", "rows", "{exports}/claims.txt", "SELECT script.text AS script, sentence + 1 AS its_sentence, says FROM claims_check_statement JOIN script ON script.project_id = claims_check_statement.project_id WHERE script.project_id = (SELECT id FROM video_project WHERE title = 'The lamp that makes your desk a set') ORDER BY position"]
+until = [{ file = "{exports}/claims.txt" }]
+evidence = [{ check = "Q1050.03", files = ["{exports}/claims.txt"] }]

@@ -40,6 +40,14 @@ COIN = (
     "In 1943 the Mint struck a steel cent worth US$ 5 today. Dr. Amelia Voss kept one in a well-worn box for forty years.\n\n"
     "Nobody asked her about it. Then a dealer in Tucson read her letter twice. He drove all night to see the coin.\n\nIt was copper."
 )
+# Full stops that end no sentence, and some that do (#1050).
+WORTH = "It is worth US$ 5 today. Dr. Amelia Voss kept one. She met J. Hall at 5 p.m. Then she left."
+# The probe's script as a scene plan of 0.9.0 cut it, with a scene that starts after "Dr.".
+WHITFIELD = (
+    "In 1977 a small probe left Earth on a mission nobody expected to last. It crossed the orbit of Mars within a year. "
+    "When the signal failed, Dr. Whitfield listened every night for a voice from the dark. Decades later, one quiet morning, "
+    "the antennas heard it again."
+)
 # What is really said: a word skipped, one twice, one in another's place, a
 # sentence cut, and a silence before the last word.
 COIN_SAID = [
@@ -56,7 +64,7 @@ COIN_SAID = [
 def sentences(text):
     """The text's sentences, each with the space or the break after it."""
     out, start = [], 0
-    for found in re.finditer(r"(?<!Dr)[.?!](\s+|$)", text):
+    for found in re.finditer(r"(?<!Dr)(?<!\bJ)[.?!](\s+|$)", text):
         out.append(text[start:found.end()])
         start = found.end()
     assert start == len(text), text[start:]
@@ -184,7 +192,8 @@ def aligned(lines, spans):
 def main():
     (HERE / "voice").mkdir(exist_ok=True)
     small = ("-ar", "44100", "-c:a", "libmp3lame", "-b:a", "32k", "-write_xing", "0", "-id3v2_version", "0")
-    for name, text in [("moon", MOON), ("moon-edited", EDITED), ("moon-twice", TWICE), ("moon-short", SHORT)]:
+    for name, text in [("moon", MOON), ("moon-edited", EDITED), ("moon-twice", TWICE), ("moon-short", SHORT),
+                       ("worth", WORTH), ("whitfield", WHITFIELD)]:
         sound, body = timed(text)
         save(sound, f"voice-{name}.mp3", *small)
         answer(f"elevenlabs-{name}", body)

@@ -1,0 +1,142 @@
+about = "A scene's chat that Claude answers first and OpenAI next"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+prepare = [["save-keys"], ["put", "no-caps", "scenes-table"]]
+cassettes = [
+    "bardo-release-none",
+    "scene-chat-edit:1",
+    "scene-chat-openai:1",
+    "scene-chat-openai-unusable:1",
+]
+every_look = false
+
+[[journey]]
+id = "signed"
+about = "Asks Claude, gives the video a model of OpenAI, asks twice more, and the last answer cannot be used"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The probe that never c”"
+type = "The probe that never c"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "The probe that never c" },
+    { shows = { name = "The probe that never came back", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “The probe that never came back”"
+click = { name = "The probe that never came back", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Script · ", pt = "Roteiro · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open its Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ shows = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick scene 1"
+click = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" }
+until = [{ chosen = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open the chat of the scene"
+click = { name = "Adjust with AI", pt = "Ajustar com IA", role = "button" }
+until = [{ shows = { name = "e.g. make the cup on the table white", pt = "ex.: deixe a xícara da mesa branca", role = "edit" } }]
+
+[[journey.step]]
+do = "Write what should change"
+fill = { field = { name = "e.g. make the cup on the table white", pt = "ex.: deixe a xícara da mesa branca", role = "edit" }, text = "Make the mug on the table white" }
+until = [
+    { field = { name = "e.g. make the cup on the table white", pt = "ex.: deixe a xícara da mesa branca", role = "edit" }, is = "Make the mug on the table white" },
+]
+
+[[journey.step]]
+do = "Send it"
+click = { starts = "Send · about", pt = "Enviar · cerca de", role = "button" }
+within = 30
+until = [
+    { asked = "scene-chat-edit" },
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued','running')", is = "0" },
+    { query = "SELECT count(*) FROM scene_chat_message WHERE author = 'reply'", is = "1" },
+]
+evidence = [{ check = "Q1055.03" }]
+
+[[journey.step]]
+do = "Open the video's settings"
+click = { name = "Edit", role = "button", nth = 1 }
+until = [{ shows = { name = "Close", role = "button" } }]
+
+[[journey.step]]
+do = "Open the menu of Text"
+click = { starts = "Text: ", pt = "Texto: ", role = "button" }
+until = [{ shows = { starts = "GPT-6.3 Astra", pt = "GPT-6.3 Astra", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Pick GPT-6.3 Astra"
+click = { starts = "GPT-6.3 Astra", pt = "GPT-6.3 Astra", role = "menuitem" }
+until = [
+    { hides = { starts = "GPT-6.3 Astra", pt = "GPT-6.3 Astra", role = "menuitem" } },
+    { query = "SELECT own_text_provider FROM video_project WHERE title = 'The probe that never came back'", is = "openai" },
+]
+
+[[journey.step]]
+do = "Close the settings"
+press = "escape"
+until = [{ hides = { name = "Close", role = "button" } }]
+
+[[journey.step]]
+do = "Write what should change"
+fill = { field = { name = "e.g. make the cup on the table white", pt = "ex.: deixe a xícara da mesa branca", role = "edit" }, text = "Now the cup too" }
+until = [
+    { field = { name = "e.g. make the cup on the table white", pt = "ex.: deixe a xícara da mesa branca", role = "edit" }, is = "Now the cup too" },
+]
+
+[[journey.step]]
+do = "Send it"
+click = { starts = "Send · about", pt = "Enviar · cerca de", role = "button" }
+within = 30
+until = [
+    { asked = "scene-chat-openai" },
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued','running')", is = "0" },
+    { query = "SELECT count(*) FROM scene_chat_message WHERE author = 'reply'", is = "2" },
+]
+evidence = [
+    { check = "Q1055.03", expect = [{ query = "SELECT group_concat(provider, ' ') FROM (SELECT c.provider FROM cost_record c JOIN job j ON j.id = c.job_id WHERE j.kind LIKE 'scene_chat%' ORDER BY c.rowid)", is = "claude openai" }] },
+]
+
+[[journey.step]]
+do = "Write once more"
+fill = { field = { name = "e.g. make the cup on the table white", pt = "ex.: deixe a xícara da mesa branca", role = "edit" }, text = "And the chair" }
+until = [
+    { field = { name = "e.g. make the cup on the table white", pt = "ex.: deixe a xícara da mesa branca", role = "edit" }, is = "And the chair" },
+]
+
+[[journey.step]]
+do = "Send it"
+click = { starts = "Send · about", pt = "Enviar · cerca de", role = "button" }
+within = 30
+until = [
+    { asked = "scene-chat-openai-unusable" },
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued','running')", is = "0" },
+]
+evidence = [{ check = "Q1055.03" }]
+
+[[journey.step]]
+do = "Open Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ chosen = { name = "Jobs", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the details of the one that failed"
+only_the_picture = "they open under it"
+click = { name = "Details", role = "button", nth = 2 }
+evidence = [
+    { check = "Q1055.03", expect = [{ query = "SELECT state FROM job WHERE kind LIKE 'scene_chat%' ORDER BY rowid DESC LIMIT 1", is = "failed" }] },
+]
