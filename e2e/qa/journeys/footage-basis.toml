@@ -1,0 +1,215 @@
+# Footage of the showcase's video, declared as somebody else's work and as the
+# user's own again: what the editor offers for it follows, the cut does not.
+about = "Footage of the user's own, taken off the cut and declared on another basis"
+seed = "showcase"
+every_look = false
+window = { width = 1600, height = 960 }
+prepare = [["proxies"], ["wait-jobs"]]
+
+[[journey]]
+id = "basis-off-the-cut"
+about = "Takes footage off the cut, declares it on another basis and back, and puts it on the cut again"
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The probe that never came back", role = "button" }
+until = [{ shows = { starts = "Edit · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", role = "tabitem" }
+within = 40
+until = [{ shows = { name = "Review & render", role = "button" } }]
+
+[[journey.step]]
+do = "Open its Media tab"
+click = { name = "Media", role = "radiobutton" }
+until = [{ shows = { name = "Import files…", role = "button" } }]
+evidence = [{ check = "S12.508" }]
+
+[[journey.step]]
+do = "Pick the footage on the cut"
+click = { name = "drone over antennas.mp4", role = "listitem" }
+until = [{ chosen = { name = "drone over antennas.mp4", role = "listitem" } }]
+
+[[journey.step]]
+do = "Take it off the cut"
+press = "delete"
+until = [
+    { hides = { name = "drone over antennas.mp4", role = "listitem" } },
+    { query = "SELECT count(*) FROM timeline_item WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back') AND track = 'video'", is = "5" },
+]
+evidence = [{ check = "S12.508" }]
+
+[[journey.step]]
+do = "Go down the media"
+wheel = { over = { name = "+ SFX", role = "button", nth = 1 }, notches = -3 }
+only_the_picture = "the list rolls"
+
+[[journey.step]]
+do = "Put it on the cut again"
+click = { name = "+ Video", role = "button", nth = 1 }
+until = [{ shows = { name = "drone over antennas.mp4", role = "listitem" } }]
+evidence = [{ check = "S12.508" }]
+
+[[journey.step]]
+do = "Undo"
+press = "ctrl+z"
+until = [
+    { hides = { name = "drone over antennas.mp4", role = "listitem" } },
+    { query = "SELECT count(*) FROM timeline_item WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back') AND track = 'video'", is = "5" },
+]
+evidence = [{ check = "S12.508" }]
+
+[[journey.step]]
+do = "Go back to the video"
+click = { name = "Videos", role = "button" }
+until = [{ shows = { starts = "Dossier · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the Media tab of its dossier"
+click = { name = "Media", role = "button" }
+until = [{ chosen = { name = "Media", role = "button" } }]
+
+[[journey.step]]
+do = "Open the footage imported in the editor"
+click = { name = "Footage imported in the editor", role = "button" }
+until = [{ shows = { name = "Declare another basis", role = "button", nth = 1 } }]
+evidence = [{ check = "S12.508" }]
+
+[[journey.step]]
+do = "Declare another basis for it"
+click = { name = "Declare another basis", role = "button", nth = 1 }
+until = [{ shows = { name = "Declare", role = "button" } }]
+
+[[journey.step]]
+do = "Pick Commentary or criticism"
+click = { name = "Commentary or criticism", role = "button" }
+until = [{ shows = { name = "The work", role = "edit" } }]
+
+[[journey.step]]
+do = "Fill The work"
+fill = { field = { name = "The work", role = "edit" }, text = "Antennas at Night, a film of 2024" }
+until = [{ field = { name = "The work", role = "edit" }, is = "Antennas at Night, a film of 2024" }]
+
+[[journey.step]]
+do = "Fill Credit line"
+fill = { field = { name = "Credit line", role = "edit" }, text = "Antennas at Night, 2024" }
+until = [{ field = { name = "Credit line", role = "edit" }, is = "Antennas at Night, 2024" }]
+
+[[journey.step]]
+do = "Say it may be used"
+click = { name = "I declare I may use this file on this basis.", role = "checkbox" }
+until = [{ chosen = { name = "I declare I may use this file on this basis.", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Declare it"
+click = { name = "Declare", role = "button" }
+until = [
+    { query = "SELECT basis FROM declared_import d JOIN media_asset a ON a.id = d.asset_id WHERE a.name = 'drone over antennas.mp4'", is = "commentary" },
+]
+evidence = [{ check = "S12.508" }]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", role = "tabitem" }
+within = 40
+until = [{ shows = { name = "Review & render", role = "button" } }]
+
+[[journey.step]]
+do = "Open its Media tab"
+click = { name = "Media", role = "radiobutton" }
+until = [{ shows = { name = "Import files…", role = "button" } }]
+
+[[journey.step]]
+do = "Go down the media"
+wheel = { over = { name = "+ SFX", role = "button", nth = 1 }, notches = -3 }
+only_the_picture = "the list rolls"
+evidence = [
+    { check = "S12.508", expect = [
+        { query = "SELECT count(*) FROM timeline_item WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back') AND track = 'video'", is = "5" },
+    ] },
+]
+
+[[journey.step]]
+do = "Try to redo"
+press = "ctrl+y"
+nothing_happens = "what was undone is no longer there to bring back"
+evidence = [
+    { check = "S12.508", expect = [
+        { query = "SELECT count(*) FROM timeline_item WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back') AND track = 'video'", is = "5" },
+    ] },
+]
+
+[[journey.step]]
+do = "Go back to the video"
+click = { name = "Videos", role = "button" }
+until = [{ shows = { starts = "Dossier · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the declared imports"
+click = { name = "Declared imports", role = "button" }
+until = [{ shows = { name = "Change the basis", role = "button", nth = 1 } }]
+evidence = [{ check = "S12.508" }]
+
+[[journey.step]]
+do = "Go to the footage"
+hover = { name = "Change the basis", role = "button", nth = 3 }
+only_the_picture = "the page rolls to it"
+evidence = [{ check = "S12.508" }]
+
+[[journey.step]]
+do = "Change its basis"
+click = { name = "Change the basis", role = "button", nth = 3 }
+until = [{ shows = { name = "Declare", role = "button" } }]
+evidence = [{ check = "S12.508" }]
+
+[[journey.step]]
+do = "Pick My own"
+click = { name = "My own", role = "button" }
+until = [{ hides = { name = "The work", role = "edit" } }]
+
+[[journey.step]]
+do = "Say it may be used"
+click = { name = "I declare I may use this file on this basis.", role = "checkbox" }
+until = [{ chosen = { name = "I declare I may use this file on this basis.", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Declare it"
+click = { name = "Declare", role = "button" }
+until = [
+    { query = "SELECT basis FROM declared_import d JOIN media_asset a ON a.id = d.asset_id WHERE a.name = 'drone over antennas.mp4'", is = "my-own" },
+]
+evidence = [{ check = "S12.508" }]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", role = "tabitem" }
+within = 40
+until = [{ shows = { name = "Review & render", role = "button" } }]
+
+[[journey.step]]
+do = "Open its Media tab"
+click = { name = "Media", role = "radiobutton" }
+until = [{ shows = { name = "Import files…", role = "button" } }]
+
+[[journey.step]]
+do = "Go down the media"
+wheel = { over = { name = "+ SFX", role = "button", nth = 1 }, notches = -3 }
+only_the_picture = "the list rolls"
+evidence = [
+    { check = "S12.508", expect = [
+        { query = "SELECT count(*) FROM timeline_item WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back') AND track = 'video'", is = "5" },
+    ] },
+]
+
+[[journey.step]]
+do = "Put it on the cut again"
+click = { name = "+ Video", role = "button", nth = 1 }
+until = [{ shows = { name = "drone over antennas.mp4", role = "listitem" } }]
+evidence = [{ check = "S12.508" }]

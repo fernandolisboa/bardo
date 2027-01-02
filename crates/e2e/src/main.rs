@@ -55,6 +55,7 @@ const USAGE: &str = "usage: bardo-e2e <state | save-keys [app | but <provider>..
                      | diagnostics <zip> | agent <on|off|start> | backup <zip> [media] \
                      | restore <zip> | window-lock | seed-showcase | seed-texts | seed-recording | seed-world | block-world \
                      | seed-capture | capture-scenes <title> | expire-staged | large-picture <file> \
+                     | recording-away <title> [back] | long-recording <from> <file> \
                      | check-shots <folder> | sheets <folder> <out> | proxies | edit-cut | cut-state \
                      | render <networks|all> [cancel-second] | wait-jobs \
                      | media-fixtures <folder> | import-media <file>... | export <networks|all> [title] \
@@ -228,6 +229,13 @@ fn main() -> anyhow::Result<()> {
             capture_seed::capture_scenes(&bardo, &DataPaths::local_default()?, title)?
         }
         ("large-picture", [file]) => capture_seed::large_picture(Path::new(file))?,
+        ("recording-away", [title, back @ ..]) if back.is_empty() || back == ["back"] => {
+            let paths = DataPaths::local_default()?;
+            capture_seed::recording_away(&bardo, &paths, title, !back.is_empty())?
+        }
+        ("long-recording", [from, out]) => {
+            capture_seed::long_recording(Path::new(from), Path::new(out))?
+        }
         ("expire-staged", []) => capture_seed::expire_staged(&DataPaths::local_default()?)?,
         ("look", [theme, style, language, size]) => {
             look_at::look(&mut bardo, [theme, style, language, size])?

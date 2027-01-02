@@ -1,0 +1,473 @@
+# A recording of three takes: its marks, and its first take taken from the
+# approval of its control video to the clip it ends as, on recordings. Then
+# the recording gone from the video's folder, and the stage in Portuguese in a
+# narrow window. The recording is `../recordings/upright.mp4`, whose last take
+# is too long.
+about = "The takes of a recording, step by step"
+seed = "empty"
+prepare = [["save-keys"], ["seed-capture"]]
+cassettes = ["elevenlabs-capture-upright:1", "claude-take-prompt:1", "byteplus-take-test:1", "byteplus-take-draft:1", "byteplus-take-final:1"]
+every_look = false
+window = { width = 1260, height = 1000 }
+minutes = 35
+
+[[journey]]
+id = "take-marks"
+about = "Goes to each take by its mark on the wave"
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The light over the clouds", role = "button" }
+until = [{ shows = { name = "Import capture", role = "button" } }]
+
+[[journey.step]]
+do = "Ask for a file"
+click = { name = "Import capture", role = "button" }
+only_the_picture = "Windows' own file window opens over it"
+
+[[journey.step]]
+do = "Choose the recording"
+choose_file = "{repository}/e2e/qa/recordings/upright.mp4"
+within = 60
+until = [{ shows = { name = "This recording shows only me.", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Say who it shows"
+click = { name = "This recording shows only me.", role = "checkbox" }
+until = [{ chosen = { name = "This recording shows only me.", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Import it"
+click = { starts = "Import this capture", role = "button" }
+within = 180
+until = [
+    { asked = "elevenlabs-capture-upright", times = 1 },
+    { query = "SELECT state FROM job WHERE kind = 'capture' ORDER BY rowid DESC LIMIT 1", is = "done" },
+    { shows = { name = "Capture · 1 to fix", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open Capture"
+click = { name = "Capture · 1 to fix", role = "tabitem" }
+within = 30
+until = [{ shows = { name = "Take 1", role = "group" } }]
+
+[[journey.step]]
+do = "Wait for the recording and for every take"
+within = 900
+until = [
+    { query = "SELECT count(*) FROM job WHERE kind IN ('take_analysis', 'control_video') AND state = 'done'", is = "6" },
+    { shows = { name = "Your recording", role = "slider" } },
+    { shows = { name = "Approve", role = "button", within = { name = "Take 1", role = "group" } } },
+]
+evidence = [
+    { check = "Q972.05", expect = [
+        { shows = { name = "Approve", role = "button", within = { name = "Take 1", role = "group" } } },
+    ] },
+]
+
+[[journey.step]]
+do = "Point at nothing"
+hover = { role = "window", at = [0.97, 0.6] }
+until = [{ hides = { role = "tooltip" } }]
+
+[[journey.step]]
+do = "Point at the mark of the first take"
+hover = { contains = " · Take 1 · ", role = "button" }
+until = [{ shows = { role = "tooltip" } }]
+evidence = [{ check = "Q972.02" }]
+
+[[journey.step]]
+do = "Point at nothing"
+hover = { role = "window", at = [0.97, 0.6] }
+until = [{ hides = { role = "tooltip" } }]
+
+[[journey.step]]
+do = "Point at the mark of the second take"
+hover = { contains = " · Take 2 · ", role = "button" }
+until = [{ shows = { role = "tooltip" } }]
+evidence = [{ check = "Q972.02" }]
+
+[[journey.step]]
+do = "Point at nothing"
+hover = { role = "window", at = [0.97, 0.6] }
+until = [{ hides = { role = "tooltip" } }]
+
+[[journey.step]]
+do = "Point at the mark of the third take"
+hover = { contains = " · Take 3 · ", role = "button" }
+until = [{ shows = { role = "tooltip" } }]
+evidence = [{ check = "Q972.02" }]
+
+[[journey.step]]
+do = "Point at nothing"
+hover = { role = "window", at = [0.97, 0.6] }
+until = [{ hides = { role = "tooltip" } }]
+
+[[journey.step]]
+do = "Go to take 2 by its mark"
+click = { contains = " · Take 2 · ", role = "button" }
+until = [{ shows = { name = "Go to the take", role = "button" } }]
+evidence = [
+    { check = "Q972.02", video = true, since = 1, expect = [
+        { shows = { name = "Go to the take", role = "button" } },
+    ] },
+]
+
+[[journey.step]]
+do = "Show all of it"
+click = { name = "Go to the take", role = "button" }
+only_the_picture = "the page rolls to it"
+evidence = [{ check = "Q972.02" }]
+
+[[journey.step]]
+do = "Go to take 3 by its mark"
+click = { contains = " · Take 3 · ", role = "button" }
+only_the_picture = "the line under the wave names another take"
+evidence = [
+    { check = "Q972.02", video = true, since = 1, expect = [
+        { shows = { name = "Go to the take", role = "button" } },
+    ] },
+]
+
+[[journey.step]]
+do = "Show all of it"
+click = { name = "Go to the take", role = "button" }
+only_the_picture = "the page rolls to it"
+evidence = [{ check = "Q972.02" }]
+
+[[journey]]
+id = "take-steps"
+about = "Takes the first take from its control video to the clip it ends as"
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The light over the clouds", role = "button" }
+until = [{ shows = { name = "Take 1", role = "group" } }, { shows = { name = "Your recording", role = "slider" } }]
+
+[[journey.step]]
+do = "Point at what the last take cannot do yet"
+hover = { name = "Approve", role = "button", within = { name = "Take 3", role = "group" } }
+until = [{ shows = { role = "tooltip" } }]
+evidence = [{ check = "Q972.05" }]
+
+[[journey.step]]
+do = "Approve its control video"
+click = { name = "Approve", role = "button", within = { name = "Take 1", role = "group" } }
+until = [{ shows = { starts = "Write prompt", role = "button", within = { name = "Take 1", role = "group" } } }]
+
+[[journey.step]]
+do = "Point at what comes next"
+hover = { starts = "Write prompt", role = "button", within = { name = "Take 1", role = "group" } }
+only_the_picture = "the button lights up"
+evidence = [{ check = "Q972.05" }]
+
+[[journey.step]]
+do = "Have its prompt written"
+click = { starts = "Write prompt", role = "button", within = { name = "Take 1", role = "group" } }
+within = 60
+until = [{ asked = "claude-take-prompt", times = 1 }, { shows = { starts = "Make test take", role = "button" } }]
+evidence = [{ check = "Q972.05" }, { check = "Q972.06" }]
+
+[[journey.step]]
+do = "Point at the draft, which is off"
+hover = { starts = "Make draft", role = "button", within = { name = "Take 1", role = "group" } }
+until = [{ shows = { role = "tooltip" } }]
+evidence = [{ check = "Q972.05" }]
+
+[[journey.step]]
+do = "Go up to the test"
+wheel = { over = { name = "Take 1", role = "group" }, notches = 12 }
+only_the_picture = "the page rolls to its top"
+evidence = [
+    { check = "Q972.05", expect = [
+        { shows = { starts = "Make test take", role = "button" } },
+    ] },
+]
+
+[[journey.step]]
+do = "Make the test"
+click = { starts = "Make test take", role = "button" }
+until = [{ shows = { name = "Make it anyway", role = "button" } }]
+
+[[journey.step]]
+do = "Say yes past the cap"
+click = { name = "Make it anyway", role = "button" }
+within = 120
+until = [
+    { asked = "byteplus-take-test", times = 1 },
+    { query = "SELECT state FROM job WHERE kind = 'performed_take' ORDER BY rowid DESC LIMIT 1", is = "done" },
+    { shows = { name = "Approve test", role = "button" } },
+]
+
+[[journey.step]]
+do = "Point at what comes next"
+hover = { name = "Approve test", role = "button" }
+only_the_picture = "the button lights up"
+evidence = [{ check = "Q972.05" }]
+
+[[journey.step]]
+do = "Approve it"
+click = { name = "Approve test", role = "button" }
+until = [{ hides = { name = "Approve test", role = "button" } }]
+
+[[journey.step]]
+do = "Go to the draft"
+hover = { starts = "Make draft", role = "button", within = { name = "Take 1", role = "group" } }
+only_the_picture = "the page rolls to it"
+evidence = [
+    { check = "Q972.05" },
+    { check = "Q972.06", expect = [
+        { shows = { contains = " steps done", role = "button", within = { name = "Take 1", role = "group" } } },
+    ] },
+]
+
+[[journey.step]]
+do = "Make the draft"
+click = { starts = "Make draft", role = "button", within = { name = "Take 1", role = "group" } }
+until = [{ shows = { name = "Make it anyway", role = "button" } }]
+
+[[journey.step]]
+do = "Say yes past the cap"
+click = { name = "Make it anyway", role = "button" }
+within = 120
+until = [
+    { asked = "byteplus-take-draft", times = 1 },
+    { query = "SELECT state FROM job WHERE kind = 'performed_take' ORDER BY rowid DESC LIMIT 1", is = "done" },
+    { shows = { name = "Approve draft", role = "button", within = { name = "Take 1", role = "group" } } },
+]
+
+[[journey.step]]
+do = "Point at what comes next"
+hover = { name = "Approve draft", role = "button", within = { name = "Take 1", role = "group" } }
+only_the_picture = "the button lights up"
+evidence = [{ check = "Q972.05" }]
+
+[[journey.step]]
+do = "Approve it"
+click = { name = "Approve draft", role = "button", within = { name = "Take 1", role = "group" } }
+until = [{ shows = { starts = "Make final", role = "button", within = { name = "Take 1", role = "group" } } }]
+
+[[journey.step]]
+do = "Point at what comes next"
+hover = { starts = "Make final", role = "button", within = { name = "Take 1", role = "group" } }
+only_the_picture = "the button lights up"
+evidence = [{ check = "Q972.05" }]
+
+[[journey.step]]
+do = "Make the final"
+click = { starts = "Make final", role = "button", within = { name = "Take 1", role = "group" } }
+until = [{ shows = { name = "Make it anyway", role = "button" } }]
+
+[[journey.step]]
+do = "Say yes past the cap"
+click = { name = "Make it anyway", role = "button" }
+within = 120
+until = [
+    { asked = "byteplus-take-final", times = 1 },
+    { query = "SELECT state FROM job WHERE kind = 'performed_take' ORDER BY rowid DESC LIMIT 1", is = "done" },
+    { shows = { name = "Play final", role = "button", within = { name = "Take 1", role = "group" } } },
+]
+
+[[journey.step]]
+do = "Point at what comes next"
+hover = { name = "Play final", role = "button", within = { name = "Take 1", role = "group" } }
+only_the_picture = "the button lights up"
+evidence = [{ check = "Q972.05" }]
+
+[[journey]]
+id = "one-voice"
+about = "Opens the steps done, and plays the recording, a control video and the final over each other"
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The light over the clouds", role = "button" }
+until = [{ shows = { name = "Take 1", role = "group" } }, { shows = { name = "Your recording", role = "slider" } }]
+
+[[journey.step]]
+do = "Point at the steps done, once the page stands still"
+hover = { contains = " steps done", role = "button", within = { name = "Take 1", role = "group" } }
+only_the_picture = "the row lights up"
+
+[[journey.step]]
+do = "Open the steps done"
+click = { contains = " steps done", role = "button", within = { name = "Take 1", role = "group" } }
+until = [{ shows = { name = "Play", role = "button", within = { name = "Take 1", role = "group" } } }]
+evidence = [{ check = "Q972.06" }]
+
+[[journey.step]]
+do = "Play the recording"
+click = { name = "Play", role = "button", nth = 1 }
+until = [{ shows = { name = "Pause", role = "button" } }]
+evidence = [
+    { check = "Q972.06", video = true, since = 1, expect = [
+        { shows = { name = "Pause", role = "button" } },
+    ] },
+]
+
+[[journey.step]]
+do = "Go to its button"
+hover = { name = "Play", role = "button", within = { name = "Take 1", role = "group" } }
+only_the_picture = "the page rolls to it"
+
+[[journey.step]]
+do = "Play the control video"
+click = { name = "Play", role = "button", within = { name = "Take 1", role = "group" } }
+until = [
+    { hides = { name = "Pause", role = "button" } },
+    { shows = { name = "Stop", role = "button", within = { name = "Take 1", role = "group" } } },
+]
+evidence = [
+    { check = "Q972.06", video = true, since = 1, expect = [
+        { hides = { name = "Pause", role = "button" } },
+        { shows = { name = "Stop", role = "button", within = { name = "Take 1", role = "group" } } },
+    ] },
+]
+
+[[journey.step]]
+do = "Go to its button"
+hover = { name = "Play", role = "button", nth = 1 }
+only_the_picture = "the page rolls to it"
+
+[[journey.step]]
+do = "Play the recording again"
+click = { name = "Play", role = "button", nth = 1 }
+until = [
+    { shows = { name = "Pause", role = "button" } },
+    { hides = { name = "Stop", role = "button", within = { name = "Take 1", role = "group" } } },
+]
+evidence = [
+    { check = "Q972.06", video = true, since = 1, expect = [
+        { shows = { name = "Pause", role = "button" } },
+        { hides = { name = "Stop", role = "button", within = { name = "Take 1", role = "group" } } },
+    ] },
+]
+
+[[journey.step]]
+do = "Go to its button"
+hover = { name = "Play final", role = "button", within = { name = "Take 1", role = "group" } }
+only_the_picture = "the page rolls to it"
+
+[[journey.step]]
+do = "Play the final"
+click = { name = "Play final", role = "button", within = { name = "Take 1", role = "group" } }
+until = [
+    { hides = { name = "Pause", role = "button" } },
+    { shows = { name = "Stop", role = "button", within = { name = "Take 1", role = "group" } } },
+]
+evidence = [
+    { check = "Q972.06", video = true, since = 1, expect = [
+        { hides = { name = "Pause", role = "button" } },
+    ] },
+]
+
+[[journey.step]]
+do = "Go to the steps done"
+hover = { contains = " steps done", role = "button", within = { name = "Take 1", role = "group" } }
+only_the_picture = "the page rolls to it"
+
+[[journey.step]]
+do = "Close the steps done"
+click = { contains = " steps done", role = "button", within = { name = "Take 1", role = "group" } }
+until = [{ hides = { name = "Play", role = "button", within = { name = "Take 1", role = "group" } } }]
+evidence = [{ check = "Q972.06" }]
+
+[[journey]]
+id = "recording-moved"
+about = "Renames the recording where Bardo keeps it, and puts its name back"
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Rename the recording"
+harness = ["recording-away", "The light over the clouds"]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+until = [{ shows = { name = "Videos", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The light over the clouds", role = "button" }
+until = [{ shows = { name = "Take 1", role = "group" } }]
+
+[[journey.step]]
+do = "See what the stage says"
+hover = { name = "Open Narration", role = "button" }
+only_the_picture = "the button lights up, at the top of the page"
+evidence = [
+    { check = "Q972.04", expect = [
+        { shows = { name = "Take 1", role = "group" } },
+        { shows = { name = "Take 3", role = "group" } },
+        { hides = { name = "Your recording", role = "slider" } },
+    ] },
+]
+
+[[journey.step]]
+do = "See what the first take keeps"
+hover = { name = "Use", role = "button", within = { name = "Take 1", role = "group" } }
+only_the_picture = "the page rolls to it"
+evidence = [{ check = "Q972.04" }]
+
+[[journey.step]]
+do = "See the other takes"
+wheel = { over = { name = "Take 1", role = "group" }, notches = -30 }
+only_the_picture = "the page rolls to its end"
+evidence = [{ check = "Q972.04" }]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Put its name back"
+harness = ["recording-away", "The light over the clouds", "back"]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+until = [{ shows = { name = "Videos", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The light over the clouds", role = "button" }
+until = [{ shows = { name = "Take 1", role = "group" } }, { shows = { name = "Your recording", role = "slider" } }]
+
+[[journey.step]]
+do = "Point at its button, once the page stands still"
+hover = { name = "Play", role = "button", nth = 1 }
+only_the_picture = "the button lights up"
+
+[[journey.step]]
+do = "Play it"
+click = { name = "Play", role = "button", nth = 1 }
+until = [{ shows = { name = "Pause", role = "button" } }]
+evidence = [{ check = "Q972.04", video = true }]

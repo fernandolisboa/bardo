@@ -1,0 +1,153 @@
+# Google reads what is said in a capture; its voice and its times stay with
+# ElevenLabs. The recording is `../recordings/short.mp4`.
+about = "A capture checked by Gemini Transcribe, and refused once its key is gone"
+seed = "empty"
+prepare = [["save-keys"], ["seed-capture"]]
+cassettes = ["elevenlabs-capture-short-voiced:1", "gemini-capture-short:1"]
+every_look = false
+window = { width = 1260, height = 1000 }
+minutes = 20
+
+[[journey]]
+id = "google-capture"
+about = "Picks Google under Transcription and imports a capture"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Who does the work"
+click = { name = "Who does the work", role = "listitem" }
+until = [{ chosen = { name = "Who does the work", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick Google under Transcription"
+click = { name = "Google", role = "button", within = { name = "Transcription", role = "group" } }
+until = [{ chosen = { name = "Google", role = "button", within = { name = "Transcription", role = "group" } } }]
+evidence = [{ check = "S7.358" }, { check = "S12.909" }]
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "One quiet light", role = "button" }
+until = [{ shows = { name = "Import capture", role = "button" } }]
+
+[[journey.step]]
+do = "Ask for a file"
+click = { name = "Import capture", role = "button" }
+only_the_picture = "Windows' own file window opens over it"
+
+[[journey.step]]
+do = "Choose the recording"
+choose_file = "{repository}/e2e/qa/recordings/short.mp4"
+within = 60
+until = [{ shows = { name = "This recording shows only me.", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Say who it shows"
+click = { name = "This recording shows only me.", role = "checkbox" }
+until = [{ chosen = { name = "This recording shows only me.", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Point at what it costs"
+hover = { starts = "Import this capture", role = "button" }
+only_the_picture = "the button lights up"
+evidence = [{ check = "S12.909" }]
+
+[[journey.step]]
+do = "Import it"
+click = { starts = "Import this capture", role = "button" }
+within = 180
+until = [
+    { asked = "gemini-capture-short", times = 1 },
+    { asked = "elevenlabs-capture-short-voiced", times = 1 },
+    { query = "SELECT state FROM job WHERE kind = 'capture' ORDER BY rowid DESC LIMIT 1", is = "done" },
+    { shows = { name = "Capture · 1 take", role = "tabitem" } },
+]
+evidence = [{ check = "S7.358" }]
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem" }
+until = [{ chosen = { name = "Costs", role = "tabitem" } }]
+evidence = [
+    { check = "S7.358", expect = [
+        { query = "SELECT count(*) FROM cost_record WHERE provider = 'gemini' AND model LIKE 'gemini-transcribe-%' AND audio_seconds > 0", is = "1" },
+    ] },
+    { check = "S12.909", expect = [
+        { query = "SELECT count(*) FROM cost_record WHERE provider = 'gemini' AND model LIKE 'gemini-transcribe-%' AND audio_seconds > 0", is = "1" },
+    ] },
+]
+
+[[journey.step]]
+do = "Open its rates"
+click = { name = "Rates", role = "tabitem" }
+until = [{ chosen = { name = "Rates", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Go to Gemini Transcribe"
+hover = { name = "Edit", role = "button", nth = 69 }
+only_the_picture = "the page rolls to it"
+evidence = [{ check = "S7.358" }]
+
+[[journey]]
+id = "google-key-gone"
+about = "Removes the Gemini key and tries another capture"
+
+[[journey.step]]
+do = "Open Settings, on its keys"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ shows = { name = "Change: Gemini", role = "button" } }]
+
+[[journey.step]]
+do = "Open the Gemini key"
+click = { name = "Change: Gemini", role = "button" }
+until = [{ shows = { name = "Remove", role = "button" } }]
+
+[[journey.step]]
+do = "Remove it"
+click = { name = "Remove", role = "button" }
+until = [{ hides = { name = "Remove", role = "button" } }]
+evidence = [{ check = "S12.909" }]
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The light nobody sees", role = "button" }
+until = [{ shows = { name = "Import capture", role = "button" } }]
+
+[[journey.step]]
+do = "Ask for a file"
+click = { name = "Import capture", role = "button" }
+only_the_picture = "Windows' own file window opens over it"
+
+[[journey.step]]
+do = "Choose the recording"
+choose_file = "{repository}/e2e/qa/recordings/short.mp4"
+within = 60
+until = [{ shows = { name = "This recording shows only me.", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Say who it shows"
+click = { name = "This recording shows only me.", role = "checkbox" }
+until = [{ chosen = { name = "This recording shows only me.", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Try to import it"
+click = { starts = "Import this capture", role = "button" }
+until = [{ shows = { name = "Open Who does the work", role = "button" } }]
+evidence = [
+    { check = "S12.909", expect = [
+        { query = "SELECT count(*) FROM capture", is = "1" },
+    ] },
+]
