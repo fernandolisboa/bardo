@@ -303,7 +303,10 @@ evidence = [{ check = "Q479.01" }]
 [[journey.step]]
 do = "Fill The work"
 fill = { field = { name = "The work", role = "edit" }, text = "Nosferatu, F. W. Murnau, 1922, Germany" }
-until = [{ field = { name = "Credit line", role = "edit" }, is = "From Nosferatu, by F. W. Murnau" }]
+until = [
+    { field = { name = "The work", role = "edit" }, is = "Nosferatu, F. W. Murnau, 1922, Germany" },
+    { field = { name = "Credit line", role = "edit" }, is = "From Nosferatu, by F. W. Murnau" },
+]
 evidence = [{ check = "Q479.01" }]
 
 [[journey.step]]

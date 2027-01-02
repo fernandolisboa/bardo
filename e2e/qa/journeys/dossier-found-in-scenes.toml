@@ -201,6 +201,21 @@ until = [{ shows = { starts = "3 · Footage", pt = "3 · Filmagem", role = "butt
 evidence = [{ check = "S12.589" }]
 
 [[journey.step]]
+do = "Point at the picture"
+hover = { starts = "1 · Picture", pt = "1 · Imagem", role = "button" }
+only_the_picture = "The list moves up once the line about a browser for custom scenes goes, some seconds after the stage opens"
+
+[[journey.step]]
+do = "Point at the first film"
+hover = { starts = "2 · Footage", pt = "2 · Filmagem", role = "button" }
+only_the_picture = "The list moves up once the line about a browser for custom scenes goes, some seconds after the stage opens"
+
+[[journey.step]]
+do = "Point at the second film"
+hover = { starts = "3 · Footage", pt = "3 · Filmagem", role = "button" }
+only_the_picture = "The list moves up once the line about a browser for custom scenes goes, some seconds after the stage opens"
+
+[[journey.step]]
 do = "Pick the film"
 click = { starts = "3 · Footage", pt = "3 · Filmagem", role = "button" }
 until = [{ chosen = { starts = "3 · Footage", pt = "3 · Filmagem", role = "button" } }]

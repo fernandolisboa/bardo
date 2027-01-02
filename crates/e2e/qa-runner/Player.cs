@@ -290,18 +290,20 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
         // The window itself: its borders are outside what Bardo draws.
         if (node.Depth == 0) return spot;
         var inside = new Rectangle(Point.Empty, Win.Client(window).Size);
-        var (top, bottom) = ((int)(230 * scale), inside.Height - (int)(120 * scale));
+        // Bardo's own interface size makes its bars higher too.
+        var drawn = scale * Math.Max(100, int.Parse(run.Look.Interface)) / 100;
+        var (top, bottom) = ((int)(230 * drawn), inside.Height - (int)(120 * drawn));
         bool Clear() => spot.Y >= top && spot.Y < bottom;
         // The title bar never rolls, and a menu closes when it is left. What
         // rolled out of sight under the bar stands across its edges.
-        var bar = new Rectangle(0, 0, inside.Width, (int)Math.Ceiling(32 * scale));
+        var bar = new Rectangle(0, 0, inside.Width, (int)Math.Ceiling(32 * drawn));
         // A list that hangs from the title bar closes with a wheel beside it, and
         // has its buttons under what rolls in it.
-        var pane = spot.Y < 50 * scale ? null : Seen().All().FirstOrDefault(other =>
-            other.Type == "Pane" && other.Y >= 30 * scale && other.Y < 50 * scale && spot.X >= other.Box.Left && spot.X < other.Box.Right);
+        var pane = spot.Y < 50 * drawn ? null : Seen().All().FirstOrDefault(other =>
+            other.Type == "Pane" && other.Y >= 30 * drawn && other.Y < 50 * drawn && spot.X >= other.Box.Left && spot.X < other.Box.Right);
         var hangs = pane is not null && spot.Y < Math.Min(top, pane.Box.Bottom);
-        var under = pane is not null && pane.Box.Width < inside.Width / 2 && node.Type != "Button" && spot.Y >= pane.Box.Bottom - (int)(95 * scale);
-        if (under) (top, bottom) = ((int)(50 * scale), pane!.Box.Bottom - (int)(95 * scale));
+        var under = pane is not null && pane.Box.Width < inside.Width / 2 && node.Type != "Button" && spot.Y >= pane.Box.Bottom - (int)(95 * drawn);
+        if (under) (top, bottom) = ((int)(50 * drawn), pane!.Box.Bottom - (int)(95 * drawn));
         else if (Clear() || hangs || node.Type == "MenuItem" || bar.Contains(node.Box)) return Inside();
         // Lower down and at the window's right edge next: a box that rolls by
         // itself keeps the wheel over it, and the page around it goes on beyond.
@@ -327,11 +329,7 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
                 var before = spot;
                 spot = Spot(One(target), target);
                 // The tree may say where it is a moment after it moved.
-                for (var tries = 0; tries < 20 && spot == before && still == 0; tries++)
-                {
-                    Thread.Sleep(100);
-                    spot = Spot(One(target), target);
-                }
+                if (still == 0) Look(2000, () => (spot = Spot(One(target), target)) != before);
                 if (spot != before)
                 {
                     still = 0;
@@ -342,14 +340,9 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
                 if (rolls == 0 && Differ(untouched, Pixels()))
                 {
                     Hand.Wheel(over, -notches);
-                    var moved = false;
-                    for (var tries = 0; tries < 25 && !moved; tries++)
-                    {
-                        Thread.Sleep(100);
-                        // A long list lets go of the rows that left its box.
-                        var now = Tree.Find(Seen().All(), target);
-                        moved = now.Count != 1 || Spot(now[0], target) != spot;
-                    }
+                    // A long list lets go of the rows that left its box.
+                    bool Moved() => Tree.Find(Seen().All(), target) is var now && (now.Count != 1 || Spot(now[0], target) != spot);
+                    var moved = Look(2500, Moved);
                     // Nothing had rolled, something else moved (a job's
                     // circle, a tooltip, a bar that came in): that took it out
                     // of its place, and the tree says a moment later that it
@@ -357,12 +350,7 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
                     if (moved)
                     {
                         Hand.Wheel(over, notches);
-                        for (var tries = 0; tries < 25 && moved; tries++)
-                        {
-                            Thread.Sleep(100);
-                            var now = Tree.Find(Seen().All(), target);
-                            moved = now.Count != 1 || Spot(now[0], target) != spot;
-                        }
+                        Look(2500, () => !Moved());
                     }
                 }
                 break;
@@ -372,6 +360,19 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
         Still(atMost: 1000);
         spot = Spot(One(target), target);
         return Inside();
+
+        // By the clock: while a video plays, one look at the tree takes most of a
+        // second, and 20 of them for each place would take minutes.
+        bool Look(int atMost, Func<bool> seen)
+        {
+            var clock = Stopwatch.StartNew();
+            for (var tries = 0; tries < 3 || clock.ElapsedMilliseconds < atMost; tries++)
+            {
+                Thread.Sleep(100);
+                if (seen()) return true;
+            }
+            return false;
+        }
 
         Point Inside() => inside.Contains(spot) ? spot
             : throw new Stop($"{target} is at {spot.X}, {spot.Y}, out of the window, and the wheel does not bring it");

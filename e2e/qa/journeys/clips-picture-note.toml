@@ -60,6 +60,11 @@ hover = { name = "Tour this stage", role = "button" }
 evidence = [{ check = "Q791.06" }]
 
 [[journey.step]]
+do = "Collapse the notices, for the panel to reach higher"
+click = { name = "Collapse", role = "button" }
+until = [{ hides = { name = "Collapse", role = "button" } }]
+
+[[journey.step]]
 do = "Leave the clip"
 click = { name = "Discard", role = "button" }
 until = [{ hides = { name = "Discard", role = "button" } }]
@@ -83,6 +88,12 @@ click = { name = "Dismiss", nth = 1, role = "button" }
 do = "Go back to Clips"
 click = { starts = "Clips", role = "tabitem" }
 until = [{ chosen = { starts = "Clips", role = "tabitem" } }]
+evidence = [{ check = "Q791.06" }]
+
+[[journey.step]]
+do = "See every notice again"
+click = { name = "See all", role = "button" }
+until = [{ shows = { name = "Collapse", role = "button" } }]
 evidence = [{ check = "Q791.06" }]
 
 [[journey.step]]

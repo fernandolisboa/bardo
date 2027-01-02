@@ -68,7 +68,9 @@ until = [{ asked = "oembed-youtube" }]
 [[journey.step]]
 do = "Its credit is filled in"
 only_the_picture = "the link's answer is in"
-hover = { name = "Title", role = "edit" }
+# The note under the link goes when it is left, and the form below moves up:
+# the channel is clicked once it stands still.
+click = { name = "Title", role = "edit" }
 evidence = [{ check = "Q716.02", expect = [{ field = { name = "Title", role = "edit" }, is = "Me at the zoo" }] }]
 
 [[journey.step]]

@@ -39,9 +39,17 @@ not_in = ["caderno"]
 until = [{ chosen = { starts = "4 · Engineers", pt = "4 · Engineers", role = "listitem" } }]
 
 [[journey.step]]
+do = "Open scene 4 in the panel over the list"
+click = { starts = "4 · Engineers", pt = "4 · Engineers", role = "listitem" }
+only_in = ["narrow"]
+not_in = ["bancada", "palco"]
+until = [{ shows = { name = "Close the details", pt = "Fechar os detalhes", role = "button" } }]
+
+[[journey.step]]
 do = "Open scene 4"
 click = { starts = "4 · Engineers", pt = "4 · Engineers", role = "listitem" }
 only_in = ["caderno"]
+not_in = ["narrow"]
 until = [{ hides = { starts = "4 · Engineers", pt = "4 · Engineers", role = "listitem" } }]
 
 [[journey.step]]
@@ -66,9 +74,17 @@ not_in = ["caderno"]
 until = [{ chosen = { starts = "2 · It crossed", pt = "2 · It crossed", role = "listitem" } }]
 
 [[journey.step]]
+do = "Open scene 2 in the panel over the list"
+click = { starts = "2 · It crossed", pt = "2 · It crossed", role = "listitem" }
+only_in = ["narrow"]
+not_in = ["bancada", "palco"]
+until = [{ shows = { name = "Close the details", pt = "Fechar os detalhes", role = "button" } }]
+
+[[journey.step]]
 do = "Open scene 2"
 click = { starts = "2 · It crossed", pt = "2 · It crossed", role = "listitem" }
 only_in = ["caderno"]
+not_in = ["narrow"]
 until = [{ hides = { starts = "2 · It crossed", pt = "2 · It crossed", role = "listitem" } }]
 
 [[journey.step]]
@@ -99,9 +115,17 @@ not_in = ["caderno"]
 until = [{ chosen = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" } }]
 
 [[journey.step]]
+do = "Open scene 1 in the panel over the list"
+click = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" }
+only_in = ["narrow"]
+not_in = ["bancada", "palco"]
+until = [{ shows = { name = "Close the details", pt = "Fechar os detalhes", role = "button" } }]
+
+[[journey.step]]
 do = "Open scene 1"
 click = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" }
 only_in = ["caderno"]
+not_in = ["narrow"]
 until = [{ hides = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" } }]
 
 [[journey.step]]

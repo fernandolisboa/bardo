@@ -75,13 +75,7 @@ only_the_picture = "the page rolls"
 evidence = [{ check = "Q972.05" }]
 
 [[journey.step]]
-do = "Go on down"
-wheel = { over = { role = "window", at = [0.6, 0.7] }, notches = -3 }
-only_the_picture = "the page rolls"
-evidence = [{ check = "Q972.05" }]
-
-[[journey.step]]
-do = "Go on down"
-wheel = { over = { role = "window", at = [0.6, 0.7] }, notches = -3 }
+do = "Go down to its end"
+wheel = { over = { role = "window", at = [0.6, 0.7] }, notches = -6 }
 only_the_picture = "the page rolls"
 evidence = [{ check = "Q972.05" }]

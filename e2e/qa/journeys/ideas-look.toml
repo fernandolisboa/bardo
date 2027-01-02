@@ -73,6 +73,11 @@ until = [{ hides = { name = "Add the idea", role = "button" } }]
 evidence = [{ check = "Q940.02", look = true }, { check = "Q964.03" }, { check = "S12.234", look = true }]
 
 [[journey.step]]
+do = "Roll back to the channel, above the format"
+hover = { name = "Channel", pt = "Canal", role = "combobox" }
+only_the_picture = "The page rolls to it: at 90% the format stands whole under the title bar"
+
+[[journey.step]]
 do = "Pick Long"
 click = { name = "Long", role = "button" }
 until = [{ chosen = { name = "Long", role = "button" } }]

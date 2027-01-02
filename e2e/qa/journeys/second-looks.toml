@@ -132,7 +132,7 @@ click = { name = "Person", role = "button", within = { name = "Kind", role = "gr
 until = [{ hides = { name = "When", role = "edit" } }]
 
 [[journey.step]]
-do = "Focus its name"
-click = { name = "Name", role = "edit" }
-only_the_picture = "The hint shows"
+do = "Show the hint under its name"
+hover = { name = "Name", role = "edit" }
+only_the_picture = "The form opens with the keyboard there: the page rolls to it where it was not on screen"
 evidence = [{ check = "S12.786", look = true }]

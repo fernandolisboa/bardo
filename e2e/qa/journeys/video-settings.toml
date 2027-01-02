@@ -92,6 +92,13 @@ evidence = [
 ]
 
 [[journey.step]]
+do = "Go to the cap, under the mode"
+# The note under Format goes when it is left, and the form below moves up:
+# the mode is clicked once it stands still.
+click = { name = "Cap", role = "edit" }
+only_the_picture = "the form rolls to it"
+
+[[journey.step]]
 do = "Open Mode"
 click = { name = "Mode", role = "combobox" }
 until = [{ shows = { starts = "Economy · ", role = "text" } }]

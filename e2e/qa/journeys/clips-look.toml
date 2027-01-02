@@ -159,6 +159,12 @@ only_in = ["terminal"]
 evidence = [{ check = "Q297.09", look = true }]
 
 [[journey.step]]
+do = "Go back to the whole question"
+only_the_picture = "it rolls back from under the bar of the scenes"
+wheel = { over = { role = "window", at = [0.4, 0.7] }, notches = 10 }
+only_in = ["terminal"]
+
+[[journey.step]]
 do = "Leave it"
 click = { name = "Cancel", role = "button" }
 until = [{ hides = { name = "Fetch the paid clip", role = "button" } }]

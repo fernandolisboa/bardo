@@ -240,8 +240,10 @@ only_the_picture = "Windows' own file window opens over Bardo"
 click = { name = "Choose video files", role = "button" }
 
 [[journey.step]]
-do = "Pick LICENSE"
-choose_file = "{repository}/LICENSE"
+# A name with no ending (LICENSE) gets one from Windows' file window, which
+# then does not find it.
+do = "Pick Cargo.toml"
+choose_file = "{repository}/Cargo.toml"
 until = [{ shows = { name = "Leave out", nth = 3, role = "button" } }]
 
 [[journey.step]]

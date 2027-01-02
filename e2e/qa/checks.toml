@@ -11380,7 +11380,7 @@ evidence = ["screen"]
 [[check]]
 id = "S12.408"
 group = "S12-44"
-text = "Change the minute in **Excerpt starts at**: the plan and the price follow at once, with no stutter while typing. A start past the video's end and `1:75` each say what is wrong; a file that is no video (`LICENSE`) says Bardo could not read it as a video."
+text = "Change the minute in **Excerpt starts at**: the plan and the price follow at once, with no stutter while typing. A start past the video's end and `1:75` each say what is wrong; a file that is no video (`Cargo.toml`) says Bardo could not read it as a video."
 place = "Styles"
 route = "journey"
 ticket = 1037

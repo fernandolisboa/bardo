@@ -44,6 +44,11 @@ until = [{ shows = { name = "User guide", role = "button" } }]
 evidence = [{ check = "S12.747" }]
 
 [[journey.step]]
+do = "Show the rest of the sentence, whose link the menu may cut"
+wheel = { over = { role = "window", at = [0.87, 0.27] }, notches = -6 }
+only_the_picture = "The sentences roll inside the menu"
+
+[[journey.step]]
 do = "Follow More in the guide again"
 click = { name = "More in the guide", role = "button", nth = 1 }
 until = [{ hides = { name = "User guide", role = "button" } }]
