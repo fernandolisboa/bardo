@@ -219,7 +219,7 @@ impl ProjectsScreen {
             // The notes stand over the prompt: its field opens under them,
             // maybe out of sight.
             Made::Plan => {
-                self.edit_scene(index, SceneText::Image, window, cx);
+                self.show_scene_field(index, SceneText::Image, window, cx);
                 self.scene_editor
                     .clone()
                     .update(cx, |input, cx| input.focus(window, cx));

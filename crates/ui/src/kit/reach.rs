@@ -97,6 +97,9 @@ struct Following {
     /// the question closes: that does not scroll away from the answer, which
     /// comes into view again, moved by the hint the field shows.
     answered: bool,
+    /// What closed by itself gives the focus back to its button, out of
+    /// sight ([`focus_returns`]): nothing scrolls to that.
+    returns: bool,
     /// The app gave the keyboard to this control ([`lead_to`]), which comes
     /// into view for this many frames more, whatever was pressed.
     led: Option<(WeakFocusHandle, u8)>,
@@ -196,11 +199,12 @@ pub fn begin_frame(home: &FocusHandle, window: &Window, cx: &mut App) {
             Answer::None | Answer::Drawn => Answer::None,
         };
         following.by_key |= by_key;
+        let returns = std::mem::take(&mut following.returns);
         if following.last == focused {
             following.moved &= by_key;
         } else {
             let by_itself = focused.is_some() && std::mem::take(&mut following.answered);
-            following.moved = by_key && focused.is_some() && !by_itself;
+            following.moved = by_key && focused.is_some() && !by_itself && !returns;
             following.last = focused;
             if by_itself {
                 following.answer = Answer::Drawn;
@@ -210,6 +214,12 @@ pub fn begin_frame(home: &FocusHandle, window: &Window, cx: &mut App) {
     window.defer(cx, |window, _| settle_tip(window));
     #[cfg(test)]
     super::tests::forget_named();
+}
+
+/// The focus goes back by itself to what the user rolled away from: the
+/// page stays where they left it.
+pub(super) fn focus_returns() {
+    FOLLOWING.with_borrow_mut(|following| following.returns = true);
 }
 
 /// A key moved the focus: what it reached says its name, and a tooltip open

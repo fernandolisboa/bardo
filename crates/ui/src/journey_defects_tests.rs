@@ -8,13 +8,14 @@ use bardo_app::{Control, Destination, GuidePlace, Text, TourAnchor};
 use gpui_kit::component::v_flex;
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    Bounds, Context, FocusHandle, Modifiers, Pixels, ScrollDelta, ScrollWheelEvent, Subscription,
-    TestAppContext, VisualTestContext, Window, div, point, size,
+    Bounds, Context, FocusHandle, KeyUpEvent, Keystroke, Modifiers, Pixels, ScrollDelta,
+    ScrollWheelEvent, Subscription, TestAppContext, VisualTestContext, Window, div, point, size,
 };
 
 use crate::attention_tests::shell_on;
 use crate::covered_tests::Screen;
 use crate::guide::GuideEvent;
+use crate::kit::Scrolls as _;
 use crate::{headless, kit, tour};
 
 fn wheel(over: gpui_kit::Point<Pixels>, by: f32, cx: &mut VisualTestContext) {
@@ -106,13 +107,21 @@ fn start(cx: &mut TestAppContext) {
 }
 
 /// A page that scrolls, with a line whose *Details* opens a card over it.
-struct Page;
+struct Page {
+    home: FocusHandle,
+}
 
 impl Render for Page {
-    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        kit::reach::begin_frame(&self.home, window, cx);
         let lines = vec!["32 under another license".into()];
-        div().size_full().pt(kit::fixed(100.)).child(
-            div().id("page").size_full().overflow_y_scroll().child(
+        let root = div()
+            .size_full()
+            .key_context(kit::SHELL_CONTEXT)
+            .track_focus(&self.home)
+            .on_action(|_: &kit::NextStop, window, cx| kit::tab(false, window, cx));
+        root.pt(kit::fixed(100.)).child(
+            div().id("page").size_full().scrolls_y().child(
                 v_flex()
                     .h(kit::fixed(3000.))
                     .items_start()
@@ -130,7 +139,9 @@ impl Render for Page {
 #[gpui_kit::test]
 fn a_card_goes_once_its_button_rolls_out_of_sight(cx: &mut TestAppContext) {
     start(cx);
-    let (_, cx) = cx.add_window_view(|_, _| Page);
+    let (page, cx) = cx.add_window_view(|_, cx| Page {
+        home: cx.focus_handle(),
+    });
     cx.simulate_resize(size(kit::fixed(800.), kit::fixed(600.)));
     redraw(cx);
     let opener = cx.debug_bounds("opener").unwrap();
@@ -151,6 +162,28 @@ fn a_card_goes_once_its_button_rolls_out_of_sight(cx: &mut TestAppContext) {
         cx.debug_bounds("details-card").is_none(),
         "left over the page"
     );
+    // Opened by the keyboard, it gives the focus back to its button: the
+    // page stays where it was rolled to all the same.
+    wheel(over, 300., cx);
+    redraw(cx);
+    cx.update(|window, cx| {
+        page.read(cx).home.clone().focus(window, cx);
+    });
+    redraw(cx);
+    cx.simulate_keystrokes("tab");
+    redraw(cx);
+    assert!(cx.update(|window, cx| kit::on_a_control(window, cx)));
+    cx.simulate_keystrokes("enter");
+    cx.simulate_event(KeyUpEvent {
+        keystroke: Keystroke::parse("enter").unwrap(),
+    });
+    redraw(cx);
+    assert!(cx.debug_bounds("details-card").is_some(), "Enter opens it");
+    wheel(over, -300., cx);
+    redraw(cx);
+    assert!(cx.debug_bounds("details-card").is_none());
+    let top = cx.debug_bounds("opener").unwrap().top();
+    assert!(top < kit::fixed(50.), "the page rolled back: {top:?}");
     // Nor does it come back with its button.
     wheel(over, 300., cx);
     redraw(cx);
@@ -250,6 +283,17 @@ fn the_guide_marks_the_section_it_was_opened_at(cx: &mut TestAppContext) {
             guide.open("themes-ranking", Some("reasons"), cx)
         });
         assert_eq!(read(&mut screen).as_deref(), Some("reasons"), "{style:?}");
+        // What the pointer rests on lights up only once it moves.
+        assert!(guide.read_with(screen.cx, |guide, _| guide.rests_for_tests()));
+        let link = screen.cx.debug_bounds("guide-toc-reasons").unwrap();
+        // In some styles the list is under the text at this width.
+        let beside = inside(link, 780.);
+        for by in [0., 1.] {
+            let at = link.center() + point(kit::fixed(by), Pixels::ZERO);
+            (screen.cx).simulate_mouse_move(at, None, Modifiers::none());
+        }
+        let moved = !beside || !guide.read_with(screen.cx, |guide, _| guide.rests_for_tests());
+        assert!(moved, "{style:?}");
         // Rolled on from there, the mark goes along.
         let scroll = guide.read_with(screen.cx, |guide, _| guide.scroll_for_tests());
         scroll.set_offset(point(Pixels::ZERO, Pixels::ZERO));

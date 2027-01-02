@@ -10,7 +10,7 @@
 //! comes from `bardo_app`.
 
 use std::rc::Rc;
-use std::time::Duration;
+use std::time::{Duration, SystemTime};
 
 use bardo_app::bardo_domain::{
     Insights, JobState, Network, OwnerMetrics, PostRetention, Publication, RetentionDrop,
@@ -831,7 +831,7 @@ fn upload_state(
     if matches!(state, UploadState::Restricted) {
         // A scheduled one was kept private at its publish time; before it,
         // YouTube kept it private while processing it.
-        let now = std::time::SystemTime::now();
+        let now = SystemTime::now();
         let scheduled = publication
             .upload()
             .and_then(|upload| upload.publish_at)
@@ -937,8 +937,10 @@ fn insights_metrics(bardo: &Bardo, post: &PublishedPost, id: &str, cx: &App) -> 
     }
     match post_numbers(bardo, post, id, cx) {
         Some(numbers) => shown.push(numbers.into_any_element()),
-        None if post.access == Some(OwnerAccess::Connected) => shown
-            .extend(no_insights(publication).map(|text| network_line(bardo, text, network, cx))),
+        None if post.access == Some(OwnerAccess::Connected) => shown.extend(
+            no_insights(publication, SystemTime::now())
+                .map(|text| network_line(bardo, text, network, cx)),
+        ),
         None => {}
     }
     shown
@@ -949,15 +951,21 @@ const INSIGHTS_ARRIVE: Duration = Duration::from_secs(2 * 24 * 60 * 60);
 
 /// Why a post of a connected account has no numbers: nothing of one that
 /// the network no longer finds, whose state says so.
-fn no_insights(publication: &Publication) -> Option<Text> {
+fn no_insights(publication: &Publication, now: SystemTime) -> Option<Text> {
     if publication.missing_since.is_some() {
         return None;
     }
     Some(match publication.checked_at {
         Some(checked) if publication.network() == Network::InstagramReels => {
-            let waited = checked.duration_since(publication.posted_at);
-            if waited.is_ok_and(|waited| waited > INSIGHTS_ARRIVE) {
+            let late = |at: SystemTime| {
+                let waited = at.duration_since(publication.posted_at);
+                waited.is_ok_and(|waited| waited > INSIGHTS_ARRIVE)
+            };
+            if late(checked) {
                 Text::MetricsInsightsNone
+            } else if late(now) {
+                // Not looked for since they were to arrive.
+                Text::MetricsInsightsPending
             } else {
                 Text::MetricsInsightsEmpty
             }
@@ -1132,8 +1140,6 @@ pub fn drops(
 
 #[cfg(test)]
 mod tests {
-    use std::time::SystemTime;
-
     use bardo_app::bardo_domain::{
         NetworkAccountId, ProfileId, PublicationId, PublicationKind, RenderId, VideoProjectId,
     };
@@ -1164,21 +1170,27 @@ mod tests {
 
     #[test]
     fn numbers_are_awaited_only_while_they_may_come() {
-        let reel = |days| no_insights(&post(Network::InstagramReels, days));
+        let said = |post: &Publication| no_insights(post, SystemTime::now());
+        let reel = |days| said(&post(Network::InstagramReels, days));
         assert_eq!(reel(1), Some(Text::MetricsInsightsEmpty));
         assert_eq!(reel(12), Some(Text::MetricsInsightsNone));
         let unchecked = Publication {
             checked_at: None,
             ..post(Network::InstagramReels, 12)
         };
-        assert_eq!(no_insights(&unchecked), Some(Text::MetricsInsightsPending));
+        assert_eq!(said(&unchecked), Some(Text::MetricsInsightsPending));
+        let checked_early = Publication {
+            checked_at: Some(SystemTime::now() - DAY * 11),
+            ..post(Network::InstagramReels, 12)
+        };
+        assert_eq!(said(&checked_early), Some(Text::MetricsInsightsPending));
         // The state of one no longer found says why there is none.
         for days in [1, 12] {
             let gone = Publication {
                 missing_since: Some(SystemTime::now()),
                 ..post(Network::InstagramReels, days)
             };
-            assert_eq!(no_insights(&gone), None);
+            assert_eq!(said(&gone), None);
         }
     }
 }

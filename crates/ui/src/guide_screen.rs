@@ -1804,15 +1804,21 @@ impl GuideScreen {
     /// stays there, else the last whose title went by the top of the page.
     fn section_read(&self, page: &GuidePage) -> Option<String> {
         let at = self.scroll.offset();
-        if let Some((section, left_at)) = &self.opened_at
-            && *left_at == at
-        {
-            return Some(section.clone());
-        }
         // Scrolled since they were drawn, they are that much further.
         let top = self.scroll.bounds().top() + kit::scaled_px(READ_FROM)
             - (at.y - self.sections_at.get());
         let sections = self.sections.borrow();
+        if let Some((section, left_at)) = &self.opened_at
+            && *left_at == at
+            // At the page's end, or at its top still: the text may have
+            // moved as the window changed size.
+            && (at.y <= -self.scroll.max_offset().y
+                || (sections.get(section)).is_some_and(|bounds| {
+                    bounds.top() <= top && bounds.bottom() > self.scroll.bounds().top()
+                }))
+        {
+            return Some(section.clone());
+        }
         let drawn = page.sections.iter().take_while(|section| {
             (sections.get(&section.id)).is_some_and(|bounds| bounds.top() <= top)
         });
@@ -1824,6 +1830,12 @@ impl GuideScreen {
     #[cfg(test)]
     pub(crate) fn next_frame_for_tests(&mut self, cx: &mut Context<Self>) {
         self.apply_reveal(cx);
+    }
+
+    /// Whether what the pointer rests on is not to light up.
+    #[cfg(test)]
+    pub(crate) fn rests_for_tests(&self) -> bool {
+        self.pointer_rests
     }
 
     #[cfg(test)]

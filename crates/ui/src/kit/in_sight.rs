@@ -80,6 +80,7 @@ impl Keeper {
             move |_, window, cx| {
                 if gone.get() {
                     window.defer(cx, move |window, cx| {
+                        super::reach::focus_returns();
                         popover.update(cx, |popover, cx| popover.dismiss(window, cx));
                         window.refresh();
                     });
