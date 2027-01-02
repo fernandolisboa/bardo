@@ -130,6 +130,7 @@ impl Render for Page {
             .key_context(SHELL_CONTEXT)
             .on_action(|_: &NextStop, window, cx| super::tab(false, window, cx))
             .on_action(|_: &PreviousStop, window, cx| super::tab(true, window, cx))
+            .child(reach::presses())
             .child(named("title"))
             .child(
                 v_flex()
@@ -303,4 +304,75 @@ fn tab_goes_through_a_hints_own_link(cx: &mut TestAppContext) {
     assert_eq!(on(cx), "another", "the hint's link");
     cx.simulate_keystrokes("tab");
     assert_eq!(on(cx), "low");
+}
+
+/// What shows with the focus of a field stays from a press to its release,
+/// or a click on what is under it would be lost (issue #1085).
+#[gpui_kit::test]
+fn a_field_shows_its_hint_until_the_press_that_leaves_it_ends(cx: &mut TestAppContext) {
+    use gpui_kit::{Modifiers, MouseButton, MouseDownEvent, MouseUpEvent};
+
+    let (page, cx) = page(cx);
+    let none = Modifiers::none();
+    let line = page.read_with(cx, |page, _| page.line.clone());
+    let there = |cx: &mut VisualTestContext, name| cx.debug_bounds(name).unwrap().center();
+    let list = there(cx, "list");
+    let down = |cx: &mut VisualTestContext, button| {
+        cx.simulate_event(MouseDownEvent {
+            position: list,
+            button,
+            modifiers: none,
+            click_count: 1,
+            first_mouse: false,
+        });
+    };
+    let up = |cx: &mut VisualTestContext, button| {
+        cx.simulate_event(MouseUpEvent {
+            position: list,
+            button,
+            modifiers: none,
+            click_count: 1,
+        });
+    };
+    // Whether it has the keyboard, and whether it shows its hint.
+    let line_has = |cx: &mut VisualTestContext| {
+        cx.run_until_parked();
+        cx.update(|window, cx| {
+            (
+                has_keyboard(&line, window, cx),
+                holds_focus(&line, window, cx),
+            )
+        })
+    };
+    let on_line = |cx: &mut VisualTestContext| {
+        cx.update(|window, cx| line.update(cx, |line, cx| line.focus(window, cx)));
+        assert_eq!(line_has(cx), (true, true));
+    };
+
+    on_line(cx);
+    down(cx, MouseButton::Left);
+    assert_eq!(line_has(cx), (false, true), "pressed on the list");
+    up(cx, MouseButton::Left);
+    assert_eq!(line_has(cx), (false, false), "released");
+
+    // From the link in the hint itself too.
+    on_line(cx);
+    cx.simulate_keystrokes("tab");
+    assert_eq!(line_has(cx), (true, true), "on its link");
+    down(cx, MouseButton::Left);
+    assert_eq!(line_has(cx), (false, true));
+    // Another button pressed and released meanwhile ends nothing.
+    down(cx, MouseButton::Right);
+    up(cx, MouseButton::Right);
+    assert_eq!(line_has(cx), (false, true));
+    up(cx, MouseButton::Left);
+    assert_eq!(line_has(cx), (false, false));
+
+    // A release nobody tells of: the pointer moves with no button held.
+    on_line(cx);
+    down(cx, MouseButton::Left);
+    cx.simulate_mouse_move(list, MouseButton::Left, none);
+    assert_eq!(line_has(cx), (false, true), "dragging");
+    cx.simulate_mouse_move(list, None, none);
+    assert_eq!(line_has(cx), (false, false));
 }

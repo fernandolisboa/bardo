@@ -18,8 +18,8 @@ use std::cell::RefCell;
 
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyElement, App, Bounds, Div, ElementId, FocusHandle, KeyBinding, NoAction, Pixels, Stateful,
-    WeakFocusHandle, Window, actions, point,
+    AnyElement, App, Bounds, Div, ElementId, FocusHandle, KeyBinding, MouseButton, NoAction,
+    Pixels, Stateful, WeakFocusHandle, Window, actions, point,
 };
 
 use super::press::{Step, Ways};
@@ -176,6 +176,16 @@ struct Stops {
     /// *Save* with nothing left to save), while the root has it: the next
     /// Tab goes on from there.
     left: Option<WeakFocusHandle>,
+    /// What had the keyboard as the pointer was pressed, until the button
+    /// is released.
+    press: Option<Press>,
+}
+
+/// A press of the pointer that is not over, and the keyboard before it.
+struct Press {
+    button: MouseButton,
+    focus: Option<WeakFocusHandle>,
+    before_link: Option<WeakFocusHandle>,
 }
 
 thread_local! {
@@ -437,14 +447,28 @@ pub(super) fn begin_frame(home: &FocusHandle, window: &Window, cx: &mut App) {
     window.defer(cx, move |window, cx| settle(&home, window, cx));
 }
 
-/// Whether the focus went from `field` to a link, and is there still.
-pub(super) fn reached_from(field: &FocusHandle, window: &Window) -> bool {
-    STOPS.with_borrow(|stops| {
-        let before = stops.before_link.as_ref();
-        before
-            .and_then(WeakFocusHandle::upgrade)
-            .is_some_and(|before| field.contains(&before, window))
-    })
+/// Whether `field`, or something inside it, has the keyboard, or a link
+/// reached from it does.
+pub(super) fn has_keyboard(field: &FocusHandle, window: &Window, cx: &App) -> bool {
+    let before = STOPS.with_borrow(|stops| stops.before_link.clone());
+    field.contains_focused(window, cx) || holds(field, before.as_ref(), window)
+}
+
+/// [`has_keyboard`] as it was before the press that is not over, if there
+/// is one.
+pub(super) fn had_keyboard(field: &FocusHandle, window: &Window, cx: &App) -> bool {
+    let pressed = STOPS.with_borrow(|stops| {
+        let press = stops.press.as_ref()?;
+        let mut before = [&press.focus, &press.before_link].into_iter();
+        Some(before.any(|focus| holds(field, focus.as_ref(), window)))
+    });
+    pressed.unwrap_or_else(|| has_keyboard(field, window, cx))
+}
+
+fn holds(field: &FocusHandle, focus: Option<&WeakFocusHandle>, window: &Window) -> bool {
+    focus
+        .and_then(WeakFocusHandle::upgrade)
+        .is_some_and(|focus| field.contains(&focus, window))
 }
 
 pub(super) fn note(focus: &FocusHandle, bounds: Bounds<Pixels>, kind: Kind) {
@@ -622,10 +646,36 @@ pub(super) fn note_save(focus: &FocusHandle) {
     STOPS.with_borrow_mut(|stops| stops.drawn.save = Some(focus.downgrade()));
 }
 
-/// The pointer was pressed: Tab no longer goes on from where a control was
-/// turned off.
-pub(super) fn pressed() {
-    STOPS.with_borrow_mut(|stops| stops.left = None);
+/// The pointer was pressed, and the focus is still where it was: Tab no
+/// longer goes on from where a control was turned off.
+pub(super) fn pressed(button: MouseButton, window: &Window, cx: &App) {
+    let focus = window.focused(cx).map(|focus| focus.downgrade());
+    STOPS.with_borrow_mut(|stops| {
+        stops.left = None;
+        // Another button goes down inside the press of the first; the same
+        // one, when its release was not told.
+        if stops.press.as_ref().is_none_or(|it| it.button == button) {
+            stops.press = Some(Press {
+                button,
+                focus,
+                before_link: stops.before_link.clone(),
+            });
+        }
+    });
+}
+
+/// The pointer says which button it holds: the press is over once it is not
+/// the one that began it. Says whether one just ended.
+pub(super) fn pointer_holds(button: Option<MouseButton>) -> bool {
+    STOPS.with_borrow_mut(|stops| {
+        let over = |press: &mut Press| button != Some(press.button);
+        stops.press.take_if(over).is_some()
+    })
+}
+
+/// `button` was released. Says whether that ended the press.
+pub(super) fn released(button: MouseButton) -> bool {
+    STOPS.with_borrow_mut(|stops| (stops.press.take_if(|press| press.button == button)).is_some())
 }
 
 /// Lays out, with `inside`, what a scroll that shows `view` holds.

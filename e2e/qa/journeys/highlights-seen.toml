@@ -63,20 +63,17 @@ until = [{ shows = { name = "Add the source", role = "button" } }]
 [[journey.step]]
 do = "Paste a YouTube link"
 fill = { field = { name = "Link to the original (optional)", role = "edit" }, text = "https://www.youtube.com/watch?v=jNQXAC9IVRw" }
-until = [{ asked = "oembed-youtube" }]
-
-[[journey.step]]
-do = "Its credit is filled in"
-only_the_picture = "the link's answer is in"
-# The note under the link goes when it is left, and the form below moves up:
-# the channel is clicked once it stands still.
-click = { name = "Title", role = "edit" }
+until = [
+    { asked = "oembed-youtube" },
+    { field = { name = "Title", role = "edit" }, is = "Me at the zoo" },
+]
 evidence = [{ check = "Q716.02", expect = [{ field = { name = "Title", role = "edit" }, is = "Me at the zoo" }] }]
 
 [[journey.step]]
 do = "Open the channels"
 click = { name = "Channel", pt = "Canal", role = "combobox" }
 until = [{ shows = { name = "Space Archives", role = "text" } }]
+evidence = [{ check = "Q1085.01" }]
 
 [[journey.step]]
 do = "Go to Space Archives"

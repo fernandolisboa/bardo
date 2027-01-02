@@ -1497,6 +1497,12 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   line of its own there.
 - **What opens from the title bar closes a tour** (#536): the menus of the
   title bar opened under the tour's card.
+- **One click is enough below a field that explains itself** (#1085): some
+  fields show a note only while they have the keyboard, such as **Format**
+  in a video's settings, a source's link, **Always** in World and most
+  choices of a channel. Clicking a control below one took the note away at
+  once, the form moved up under the pointer and the click did nothing. The
+  note now stays until the button is released.
 
 ### Composed scenes
 

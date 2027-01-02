@@ -3567,7 +3567,7 @@ impl ProjectsScreen {
 
     /// Opens the open video's settings popup, with the keyboard in it so
     /// Esc closes it.
-    fn open_settings(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+    pub(crate) fn open_settings(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let Some(id) = self.project else {
             return;
         };

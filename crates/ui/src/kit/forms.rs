@@ -522,9 +522,19 @@ fn field_hint(hint: FieldHint, id: (usize, usize), cx: &App) -> Div {
 /// keyboard's focus: while it does, the field shows its hint. It still does
 /// while a link reached from it has the focus: the hint's own would go
 /// away under it, and the focus with it (#931).
+///
+/// From a press of the pointer to its release it answers as before the
+/// press: a hint that went with the focus would move what is under it from
+/// below the pointer, and the click would be lost (#1085). What is not drawn
+/// by it asks [`has_keyboard`].
 pub fn holds_focus(field: &impl Focusable, window: &Window, cx: &App) -> bool {
-    let field = field.focus_handle(cx);
-    field.contains_focused(window, cx) || super::stops::reached_from(&field, window)
+    super::stops::had_keyboard(&field.focus_handle(cx), window, cx)
+}
+
+/// [`holds_focus`] at this moment, a press or not: for what must not change
+/// while the user types in it.
+pub fn has_keyboard(field: &impl Focusable, window: &Window, cx: &App) -> bool {
+    super::stops::has_keyboard(&field.focus_handle(cx), window, cx)
 }
 
 /// The least width a line beside *Save* is read at; with less it goes under

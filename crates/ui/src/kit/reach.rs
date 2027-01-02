@@ -269,19 +269,38 @@ pub fn ring_shows() -> bool {
 }
 
 /// Sees, for the window's root, to the pointer's presses: the ring of what
-/// was clicked goes. It draws nothing.
+/// was clicked goes, and what shows with the focus of a field stays as it is
+/// until the release ([`super::holds_focus`]). It draws nothing.
 pub fn presses() -> impl IntoElement {
     gpui_kit::canvas(
         |_, _, _| (),
         |_, (), window, _| {
-            window.on_mouse_event(|_: &gpui_kit::MouseDownEvent, phase, window, _| {
+            window.on_mouse_event(|press: &gpui_kit::MouseDownEvent, phase, window, cx| {
                 if phase == gpui_kit::DispatchPhase::Capture
                     && FOLLOWING.with_borrow_mut(|it| {
                         it.answered = false;
                         it.led = None;
-                        super::stops::pressed();
+                        super::stops::pressed(press.button, window, cx);
                         std::mem::take(&mut it.by_key)
                     })
+                {
+                    window.refresh();
+                }
+            });
+            // The click goes by what is drawn now: what follows from the
+            // focus moves in the next frame.
+            window.on_mouse_event(|release: &gpui_kit::MouseUpEvent, phase, window, _| {
+                if phase == gpui_kit::DispatchPhase::Capture
+                    && super::stops::released(release.button)
+                {
+                    window.refresh();
+                }
+            });
+            // A release Bardo is not told of (Windows moves the window by
+            // its title bar) is known by the next move.
+            window.on_mouse_event(|at: &gpui_kit::MouseMoveEvent, phase, window, _| {
+                if phase == gpui_kit::DispatchPhase::Capture
+                    && super::stops::pointer_holds(at.pressed_button)
                 {
                     window.refresh();
                 }
