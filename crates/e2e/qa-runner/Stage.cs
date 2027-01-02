@@ -61,7 +61,7 @@ sealed class Stage(string program, string repository, string cassettes, string w
         .Replace("{log}", Log);
 
     /// The files a path stands for: `*` in a piece of it, `**` in place of one
-    /// for every folder under it.
+    /// for every folder under it. With none, a folder too.
     public List<string> Files(string pattern)
     {
         var path = Fill(pattern).Replace('/', '\\');
@@ -70,7 +70,9 @@ sealed class Stage(string program, string repository, string cassettes, string w
             folders = piece == "**" ? folders.SelectMany(one => Directory.EnumerateDirectories(one, "*", SearchOption.AllDirectories).Prepend(one)).ToList()
                 : piece.Contains('*') ? folders.SelectMany(one => Directory.EnumerateDirectories(one, piece)).ToList()
                 : folders.Select(one => Path.Combine(one, piece)).Where(Directory.Exists).ToList();
-        return folders.SelectMany(one => Directory.EnumerateFiles(one, Path.GetFileName(path))).Order().ToList();
+        // A folder counts as what has its name, where no `*` asks for files.
+        var (name, all) = (Path.GetFileName(path), !path.Contains('*'));
+        return folders.SelectMany(one => all ? Directory.EnumerateFileSystemEntries(one, name) : Directory.EnumerateFiles(one, name)).Order().ToList();
     }
 
     /// A Bardo as new, its recordings in place, seeded and in the run's look.

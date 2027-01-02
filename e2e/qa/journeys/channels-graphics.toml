@@ -141,6 +141,12 @@ until = [{ hides = { name = "Round", pt = "Redondos", role = "text" } }]
 evidence = [{ check = "Q504.01", look = true }, { check = "Q504.01", video = true }]
 
 [[journey.step]]
+do = "Make room for its list above the save bar"
+only_the_picture = "it comes into view"
+hover = { name = "Background, bottom", pt = "Fundo, embaixo", role = "edit" }
+not_in = ["narrow"]
+
+[[journey.step]]
 do = "Open Line weight"
 click = { name = "Line weight", pt = "Espessura das linhas", role = "combobox", above = { name = "Save changes", pt = "Salvar alterações", role = "button" } }
 until = [{ shows = { name = "Bold", pt = "Grossa", role = "text" } }]

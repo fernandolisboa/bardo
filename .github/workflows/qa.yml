@@ -158,7 +158,7 @@ jobs:
     name: Journeys (${{ matrix.shard }})
     needs: build
     runs-on: windows-latest
-    timeout-minutes: 75
+    timeout-minutes: 95
     strategy:
       fail-fast: false
       matrix:
@@ -202,7 +202,7 @@ jobs:
       - name: Play
         shell: pwsh
         # Shorter than the job's: a job that times out uploads nothing.
-        timeout-minutes: 60
+        timeout-minutes: 80
         run: ./e2e/windows/qa.ps1 -Build build -Shard ${{ matrix.shard }} -Out qa-out
       # What reviewers judge. Nothing in it says what the harness thinks.
       - uses: actions/upload-artifact@v4

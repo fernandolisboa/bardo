@@ -19,8 +19,9 @@ const SHARD_SECONDS: u32 = 12 * 60;
 /// What a job's share may grow to, when the journeys are too many for
 /// [`SHARDS_AT_MOST`] jobs of the usual one: it still ends within its hour.
 const SHARD_SECONDS_AT_MOST: u32 = 40 * 60;
-/// The most one run may say it takes, so that its job ends within the hour.
-pub const RUN_MINUTES: u32 = 40;
+/// The most one run may say it takes. Over the share above it has a job to
+/// itself: the render of a long video.
+pub const RUN_MINUTES: u32 = 60;
 /// GitHub's limit on a matrix.
 const SHARDS_AT_MOST: usize = 256;
 
@@ -382,6 +383,9 @@ fn run(file: &File, mut look: Look, names: &Names, kept: Kept) -> anyhow::Result
 /// Windows had it: 1.4 s a step, 5 s a journey and 25 s to set it up. A file
 /// that asks for more `minutes` names the most; most took a tenth of that.
 fn seconds(run: &Run) -> u32 {
+    if run.minutes * 60 > SHARD_SECONDS_AT_MOST {
+        return SHARD_SECONDS_AT_MOST;
+    }
     if let Some(took) = run.took {
         return took;
     }

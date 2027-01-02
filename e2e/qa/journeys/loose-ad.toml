@@ -157,12 +157,13 @@ within = 60
 until = [
     { query = "SELECT count(*) FROM job WHERE state IN ('queued','running')", is = "0" },
     { asked = "gemini-pictures-nano-banana-3", times = 2 },
+    { hides = { starts = "Generate 2 images · ", pt = "Gerar 2 imagens · ", role = "button" } },
 ]
 
 [[journey.step]]
 do = "Pick the scene with the product in use"
 click = { starts = "2 · Turn", pt = "2 · Turn", role = "listitem" }
-until = [{ shows = { name = "It matches", role = "button" } }]
+until = [{ chosen = { starts = "2 · Turn", pt = "2 · Turn", role = "listitem" } }]
 evidence = [{ check = "S12.989" }]
 
 [[journey.step]]

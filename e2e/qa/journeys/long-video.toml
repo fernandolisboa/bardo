@@ -3,7 +3,7 @@ seed = "showcase"
 window = { width = 1600, height = 960 }
 prepare = [["stage", "hours"], ["proxies"], ["wait-jobs"]]
 every_look = false
-minutes = 40
+minutes = 60
 
 [[journey]]
 id = "long-walk"

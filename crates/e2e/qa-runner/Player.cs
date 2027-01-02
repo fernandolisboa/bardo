@@ -617,9 +617,11 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
         {
             // What only passes by (a job at work) is enough to go on.
             if (step.Evidence.Count == 0) return note;
+            // A job at work may end while its picture is waited for.
+            var passing = step.Until.Any(one => one.Is is "running" or "queued");
             // What is saved is known here before the screen hears of it.
-            if (step.Until.Any(one => one.Query is not null || one.Asked is not null || one.File is not null)) Thread.Sleep(2000);
-            Still();
+            if (!passing && step.Until.Any(one => one.Query is not null || one.Asked is not null || one.File is not null)) Thread.Sleep(2000);
+            Still(atMost: passing ? 1000 : 4000);
             Wait();
             return note;
         }

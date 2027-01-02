@@ -303,7 +303,7 @@ within = 20
 [[journey.step]]
 do = "Pick the package"
 choose_file = "{work}/Archives.bardo-project"
-until = [{ shows = { name = "Import", role = "button" } }, { shows = { name = "Name", role = "edit" } }]
+until = [{ shows = { name = "Script", role = "checkbox" } }]
 within = 30
 
 [[journey.step]]

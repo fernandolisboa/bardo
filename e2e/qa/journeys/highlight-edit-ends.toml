@@ -10,7 +10,7 @@ about = "Both ends dragged out into what the piece has to spare, and no further;
 
 [[journey.step]]
 do = "Take the source's file away"
-harness = ["file", "remove", "{data}/Source videos/the-night-shift.mp4"]
+harness = ["file", "remove", "{local}/Source videos/the-night-shift.mp4"]
 
 [[journey.step]]
 do = "Open the search"

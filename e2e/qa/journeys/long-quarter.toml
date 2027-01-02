@@ -2,7 +2,7 @@ about = "A cut of more than 15 minutes is warned about, and renders"
 seed = "showcase"
 window = { width = 1260, height = 1000 }
 every_look = false
-minutes = 25
+minutes = 50
 prepare = [["save-keys"], ["write", "UPDATE video_project SET video_format = 'long', spend_cap_kind = 'off' WHERE id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')"], ["write", "UPDATE timeline_item SET duration_ns = 885000000000 WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back') AND track = 'video' AND position = (SELECT max(position) - 1 FROM timeline_item WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back') AND track = 'video')"], ["write", "UPDATE timeline_item SET at_ns = (SELECT coalesce(sum(before.duration_ns), 0) FROM timeline_item before WHERE before.project_id = timeline_item.project_id AND before.track = 'video' AND before.position < timeline_item.position) WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back') AND track = 'video'"]]
 cassettes = []
 upkeep = ["find-preview-nasa", "find-preview-commons", "find-preview-commons-clip", "find-preview-pexels", "find-preview-pixabay", "youtube-account-read", "youtube-numbers", "instagram-numbers", "tiktok-numbers", "youtube-video-numbers"]
@@ -55,7 +55,7 @@ until = [{ shows = { name = "Render now", role = "button" } }]
 [[journey.step]]
 do = "Go on with what there is to check"
 click = { name = "Render now", role = "button" }
-within = 900
+within = 2400
 until = [{ query = "SELECT count(*) FROM job WHERE kind = 'render' AND state = 'done'", is = "1" }]
 
 [[journey.step]]

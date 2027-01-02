@@ -145,7 +145,7 @@ fn a_step_that_would_prove_nothing_is_refused() {
             "check = \"S12.2\", files = [\"{exports}/The probe/**\"]",
             "`**` stands for whole folders",
         ),
-        ("seed = ", "minutes = 41\nseed = ", "at most 40"),
+        ("seed = ", "minutes = 61\nseed = ", "at most 60"),
         (
             "seed = \"showcase\"",
             "seed = \"first-start\"\nprepare = [[\"save-keys\"]]",

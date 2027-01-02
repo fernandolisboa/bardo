@@ -31,7 +31,7 @@ evidence = [{ check = "S12.682", look = true }]
 | `first_look` | Beside `every_look = false`: `true` plays the file in the first look (Paper, Bancada) in every pass, for steps that go by where words are (`away`), or by a list that another style does not have (the scenes' rows are not there in Caderno). |
 | `upkeep` | Recordings of what Bardo asks in its own time once a post is up or an account connected (`youtube-numbers`, `youtube-account-read`): they answer after those of `cassettes`, and a run does not fail when nobody asked. |
 | `window` | `width`, `height` (inner pixels at 100%, 1000 × 700 unless told; times the scale it must fit in 1920 × 1080), `scale` (Windows' display scale, up to 175) and `keyboard` (a layout's id: `00010416` is ABNT2). |
-| `minutes` | The most a run may take, where its steps do not tell (a long render): 40 at most. |
+| `minutes` | The most a run may take, where its steps do not tell (a long render): 60 at most, and over 40 it has a job to itself. |
 | `environment` | What Windows' environment says to Bardo beside what it says on the runner: `{ OneDrive = "{documents}" }` is a OneDrive that syncs Documents. |
 | `leave_offers` | `true` leaves the tour's offer on screen; the runner puts it away otherwise. |
 
