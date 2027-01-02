@@ -1,0 +1,71 @@
+about = "GPT Image draws one video's scenes while Settings has Nano Banana"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"], ["change", "UPDATE user_profile SET offer_screen_tours = 0"], ["put", "plan-ten", "scenes-table", "no-caps"], ["change", "UPDATE video_project SET own_picture_provider = 'openai', own_picture_model = 'gpt-image-2.6-flare/medium' WHERE title = 'The cosmonaut who was erased'"]]
+
+[[journey]]
+id = "its-pictures"
+about = "Reads who draws the scenes of the video, and who draws the look of a narrator"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The cosmonaut who was”"
+type = "The cosmonaut who was"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "The cosmonaut who was" },
+    { shows = { name = "The cosmonaut who was erased", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “The cosmonaut who was erased”"
+click = { name = "The cosmonaut who was erased", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Generate 8 images", pt = "Gerar 8 imagens", role = "button" } },
+]
+
+[[journey.step]]
+do = "Read who draws the scenes and who bills them"
+click = { name = "About: Planning and drawing", pt = "Sobre: Planejar e desenhar", role = "button" }
+until = [{ shows = { role = "pane" } }]
+evidence = [{ check = "Q1055.04" }]
+
+[[journey.step]]
+do = "Close it"
+press = "escape"
+until = [{ hides = { role = "pane" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Narrators”"
+not_in = ["pt-BR"]
+type = "Narrators"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Narrators" }]
+
+[[journey.step]]
+do = "Write “Narradores”"
+only_in = ["pt-BR"]
+type = "Narradores"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Narradores" }]
+
+[[journey.step]]
+do = "Open Narrators"
+click = { name = "Narrators", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { name = "About: The look", pt = "Sobre: A aparência", role = "button" } },
+]
+
+[[journey.step]]
+do = "Read who draws the look"
+only_the_picture = "the pointer lights what it is over"
+hover = { starts = "Draw · ", pt = "Desenhar · ", role = "button" }
+evidence = [{ check = "Q1055.04" }]

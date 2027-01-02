@@ -341,3 +341,33 @@ path = "/v1/text-to-speech/{voice}/with-timestamps"
 body = { "/text" = { contains = "uma pequena sonda deixou a Terra" } }
 answer = "e2e/qa/cassettes/answers/voice/elevenlabs-probe-pt.http"
 media = { file = "e2e/qa/cassettes/media/voice-probe-pt.mp3", at = "/audio_base64" }
+
+[[cassette]]
+id = "elevenlabs-worth"
+call = "ElevenLabs narration of a script whose full stops do not all end a sentence"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured as elevenlabs-speech"
+
+[[cassette.step]]
+method = "POST"
+host = "api.elevenlabs.io"
+path = "/v1/text-to-speech/{voice}/with-timestamps"
+body = { "/text" = { contains = "It is worth US$ 5 today." } }
+answer = "e2e/qa/cassettes/answers/voice/elevenlabs-worth.http"
+media = { file = "e2e/qa/cassettes/media/voice-worth.mp3", at = "/audio_base64" }
+
+[[cassette]]
+id = "elevenlabs-whitfield"
+call = "ElevenLabs narration of the probe's script with a doctor in it, planned by an older version"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured as elevenlabs-speech"
+
+[[cassette.step]]
+method = "POST"
+host = "api.elevenlabs.io"
+path = "/v1/text-to-speech/{voice}/with-timestamps"
+body = { "/text" = { contains = "Dr. Whitfield listened" } }
+answer = "e2e/qa/cassettes/answers/voice/elevenlabs-whitfield.http"
+media = { file = "e2e/qa/cassettes/media/voice-whitfield.mp3", at = "/audio_base64" }

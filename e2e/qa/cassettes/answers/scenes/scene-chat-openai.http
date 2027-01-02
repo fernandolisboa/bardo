@@ -1,0 +1,33 @@
+HTTP/2 200
+content-type: text/event-stream; charset=utf-8
+
+event: response.created
+data: {"type":"response.created","response":{"id":"resp_scenechatopenai","object":"response","created_at":1765600000,"status":"in_progress","error":null,"incomplete_details":null,"model":"gpt-6.2-sol-2026-11-20","output":[],"store":false,"usage":null},"sequence_number":0}
+
+event: response.output_item.added
+data: {"type":"response.output_item.added","output_index":0,"item":{"id":"msg_scenechatopenai","type":"message","status":"in_progress","role":"assistant","content":[]},"sequence_number":1}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_scenechatopenai","output_index":0,"content_index":0,"delta":"{\"reply\": \"I can warm the light a little, as if the sun were","logprobs":[],"sequence_number":2}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_scenechatopenai","output_index":0,"content_index":0,"delta":" about to rise.\", \"kind\": \"proposal\", \"recommended\": 0, \"opt","logprobs":[],"sequence_number":3}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_scenechatopenai","output_index":0,"content_index":0,"delta":"ions\": [{\"kind\": \"edit_image\", \"instruction\": \"Warm the ligh","logprobs":[],"sequence_number":4}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_scenechatopenai","output_index":0,"content_index":0,"delta":"t as before a sunrise. Keep the framing and everything else ","logprobs":[],"sequence_number":5}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_scenechatopenai","output_index":0,"content_index":0,"delta":"as they are.\", \"prompt\": \"A small probe on a launch pad befo","logprobs":[],"sequence_number":6}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_scenechatopenai","output_index":0,"content_index":0,"delta":"re sunrise, archival photo, 1977\", \"motion\": \"\"}]}","logprobs":[],"sequence_number":7}
+
+event: response.output_text.done
+data: {"type":"response.output_text.done","item_id":"msg_scenechatopenai","output_index":0,"content_index":0,"text":"{\"reply\": \"I can warm the light a little, as if the sun were about to rise.\", \"kind\": \"proposal\", \"recommended\": 0, \"options\": [{\"kind\": \"edit_image\", \"instruction\": \"Warm the light as before a sunrise. Keep the framing and everything else as they are.\", \"prompt\": \"A small probe on a launch pad before sunrise, archival photo, 1977\", \"motion\": \"\"}]}","logprobs":[],"sequence_number":8}
+
+event: response.completed
+data: {"type":"response.completed","response":{"id":"resp_scenechatopenai","object":"response","created_at":1765600000,"status":"completed","error":null,"incomplete_details":null,"model":"gpt-6.2-sol-2026-11-20","output":[{"id":"msg_scenechatopenai","type":"message","status":"completed","role":"assistant","content":[{"type":"output_text","text":"{\"reply\": \"I can warm the light a little, as if the sun were about to rise.\", \"kind\": \"proposal\", \"recommended\": 0, \"options\": [{\"kind\": \"edit_image\", \"instruction\": \"Warm the light as before a sunrise. Keep the framing and everything else as they are.\", \"prompt\": \"A small probe on a launch pad before sunrise, archival photo, 1977\", \"motion\": \"\"}]}","annotations":[],"logprobs":[]}]}],"store":false,"usage":{"input_tokens":1380,"input_tokens_details":{"cached_tokens":0,"cache_write_tokens":0},"output_tokens":367,"output_tokens_details":{"reasoning_tokens":280},"total_tokens":1747}},"sequence_number":9}
+

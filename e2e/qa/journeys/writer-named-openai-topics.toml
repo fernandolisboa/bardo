@@ -1,0 +1,142 @@
+about = "The texts that say who writes and researches, with OpenAI picked for both: Ideas and the dossier"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys", "but", "openai"], ["change", "UPDATE user_profile SET offer_screen_tours = 0"], ["put", "wide-drawn", "long-rendered", "long-narrated", "no-caps"], ["change", "DELETE FROM chapters; DELETE FROM video_metadata; DELETE FROM budget; DELETE FROM project_budget"], ["change", "UPDATE user_profile SET text_provider = 'openai', research_provider = 'openai'"]]
+every_look = false
+minutes = 3
+
+[[journey]]
+id = "openai-names-ideas"
+about = "Reads who proposes the ideas, and asks for them with no key"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Ideas”"
+not_in = ["pt-BR"]
+type = "Ideas"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Ideas" }]
+
+[[journey.step]]
+do = "Write “Ideias”"
+only_in = ["pt-BR"]
+type = "Ideias"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Ideias" }]
+
+[[journey.step]]
+do = "Open Ideas"
+click = { name = "Ideas", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { name = "The satellite that fell on Canada", role = "group" } },
+]
+
+[[journey.step]]
+do = "Open the suggestions"
+only_in = ["narrow"]
+click = { name = "Suggest ideas…", role = "button" }
+until = [{ shows = { name = "Write my own idea", role = "button" } }]
+
+[[journey.step]]
+do = "Read who proposes them"
+click = { name = "About: Suggest ideas and rank again", pt = "Sobre: Sugerir ideias e ranquear de novo", role = "button" }
+until = [{ shows = { role = "pane" } }]
+evidence = [{ check = "Q1055.01", look = true }]
+
+[[journey.step]]
+do = "Close it"
+press = "escape"
+until = [{ hides = { role = "pane" } }]
+
+[[journey.step]]
+do = "Read who proposes them from a style"
+click = { name = "About: Suggest in the line of a style", pt = "Sobre: Sugerir na linha de um estilo", role = "button" }
+until = [{ shows = { role = "pane" } }]
+evidence = [{ check = "Q1055.01", look = true }]
+
+[[journey.step]]
+do = "Close it"
+press = "escape"
+until = [{ hides = { role = "pane" } }]
+
+[[journey.step]]
+do = "Ask for ideas"
+click = { starts = "Suggest ideas · ", pt = "Sugerir ideias · ", role = "button" }
+until = [{ shows = { name = "Open Keys and plans", role = "button" } }]
+evidence = [{ check = "Q1055.01", look = true }]
+
+[[journey]]
+id = "openai-names-dossier"
+about = "Reads who researches and who writes the entries and the fiction"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The station that fell”"
+type = "The station that fell"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "The station that fell" },
+    { shows = { name = "The station that fell on Australia", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “The station that fell on Australia”"
+click = { name = "The station that fell on Australia", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Script · ", pt = "Roteiro · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open its Dossier"
+click = { starts = "Dossier · ", pt = "Dossiê · ", role = "tabitem" }
+until = [{ shows = { name = "Start the dossier", role = "button" } }]
+
+[[journey.step]]
+do = "Start the dossier"
+click = { name = "Start the dossier", role = "button" }
+until = [{ shows = { name = "Add an entry", role = "button" } }]
+
+[[journey.step]]
+do = "Open the research"
+click = { name = "Research", pt = "Pesquisa", role = "button" }
+until = [{ shows = { name = "Fiction", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Tell fiction too"
+click = { name = "Fiction", role = "checkbox" }
+until = [{ chosen = { name = "Fiction", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Read who researches"
+click = { name = "About: Researching the topic", pt = "Sobre: Pesquisar o assunto", role = "button" }
+until = [{ shows = { role = "pane" } }]
+evidence = [{ check = "Q1055.01", look = true }]
+
+[[journey.step]]
+do = "Close it"
+press = "escape"
+until = [{ hides = { role = "pane" } }]
+
+[[journey.step]]
+do = "Ask for a research"
+only_the_picture = "it says which key it needs"
+click = { starts = "Research · ", pt = "Pesquisar · ", role = "button" }
+evidence = [{ check = "Q1055.01", look = true }]
+
+[[journey.step]]
+do = "Read who writes the fiction"
+click = { name = "About: Story bible", pt = "Sobre: Bíblia da história", role = "button" }
+until = [{ shows = { role = "pane" } }]
+evidence = [{ check = "Q1055.01", look = true }]
+
+[[journey.step]]
+do = "Close it"
+press = "escape"
+until = [{ hides = { role = "pane" } }]
