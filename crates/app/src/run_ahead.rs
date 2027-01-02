@@ -3442,7 +3442,7 @@ impl Bardo {
                 &[("stage", &self.text(Text::StageName(last)))],
             ),
             match cap {
-                Some(cap) => self.text_with(Text::RunRiskCap, &[("cap", &self.money(cap))]),
+                Some(cap) => self.text_with(Text::RunRiskCap, &[("cap", &self.limit(cap))]),
                 None => text(Text::RunRiskNoCap),
             },
             text(Text::RunRiskLost),

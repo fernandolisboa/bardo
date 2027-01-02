@@ -2179,6 +2179,29 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   manager that runs out of room says that the disk is full, and no longer
   that something went wrong inside Bardo.
 
+### Clips and highlights that say one thing
+
+- **A source with no sound no longer contradicts itself** (#1075): the
+  list says **No sound** where it said *Partly read*, its open highlight
+  says that there are no words in it, and the render review says
+  **Captions: None** where it said *On*.
+- **A YouTube video that Google cannot open is told as one** (#1075): a
+  search by link that Google refuses says that the video may be private,
+  unlisted or gone, in place of "an answer Bardo does not understand".
+  Google's own words stay under **Details**.
+- **Amounts under a cent read well inside a sentence** (#1075): no more
+  *about under $0.01*, and a budget or a cap that small is told as it was
+  set, as in *$4.20 of the $0.002 budget*.
+- **Smaller words** (#1075): a job for one clip or one image says *The clip
+  was not made*; a 480p draft is named at 480p, not at its model's full
+  size; a clip that failed says **No new clip**, since the scene may still
+  have one; and in Portuguese the camera's move is **Movimento da câmera**,
+  apart from the **Movimento** of the picture.
+- **What is said never leaves a question mark alone on a line** (#1075):
+  the last word goes with it.
+- **The large picture leaves room for the transcript in a small window**
+  (#1075): it covered the transcript and part of the tabs.
+
 ## 0.9.0
 
 ### Clips

@@ -376,7 +376,7 @@ pub use highlight_videos::{
 pub use highlight_voices::{HighlightVoice, MadeVoice, Speaker, VoicePlan};
 pub use highlights::{
     FindRequest, FindingPlan, FindingState, HighlightDetail, HighlightError, HighlightsView,
-    highlight_length, keeps_answers,
+    finding_failure, highlight_length, keeps_answers,
 };
 pub use i18n::{Catalog, Text, clock, text_provider_name};
 pub use item_file::ItemFileError;
@@ -2904,6 +2904,12 @@ impl Bardo {
         self.catalog.money(amount)
     }
 
+    /// A budget or a cap inside a sentence: as [`Self::money`], and in full
+    /// when it is under a cent.
+    pub fn limit(&self, amount: bardo_domain::Money) -> String {
+        self.catalog.limit(amount)
+    }
+
     /// A price with the digits it needs, e.g. `$0.042`.
     pub fn price(&self, amount: bardo_domain::Money) -> String {
         self.catalog.price(amount)
@@ -2945,6 +2951,17 @@ impl Bardo {
     pub fn exact_time(&self, at: SystemTime) -> String {
         self.catalog
             .date_time_here(&bardo_domain::local_time(at, &self.zone))
+    }
+}
+
+/// What a job that did `missing` fewer of `total` says first, in English as
+/// every failure's details: "The clip was not made.", "2 of 3 images were
+/// not drawn."
+fn fallen_short(missing: usize, total: u64, one: &str, done: &str) -> String {
+    match (missing, total) {
+        (1, 1) => format!("The {one} was not {done}."),
+        (1, _) => format!("1 of {total} {one}s was not {done}."),
+        _ => format!("{missing} of {total} {one}s were not {done}."),
     }
 }
 

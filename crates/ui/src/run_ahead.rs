@@ -839,7 +839,7 @@ impl RunAheadPanel {
                 Text::RunAheadSpend,
                 &[
                     ("spent", &spent),
-                    ("cap", &bardo.money(cap)),
+                    ("cap", &bardo.limit(cap)),
                     ("run", &run_spent),
                 ],
             ),

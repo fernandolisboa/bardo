@@ -3494,7 +3494,7 @@ impl ProjectsScreen {
         (self.production.as_ref())
             .filter(|production| production.over_cap())
             .map(|production| {
-                let cap = bardo.money(production.cap.unwrap_or_default());
+                let cap = bardo.limit(production.cap.unwrap_or_default());
                 Notice::brief(
                     "over-cap",
                     Tone::Warning,
@@ -3676,7 +3676,7 @@ impl ProjectsScreen {
             let text = match production.cap {
                 Some(cap) => bardo.text_with(
                     Text::ProjectSummarySpend,
-                    &[("total", &total), ("cap", &bardo.money(cap))],
+                    &[("total", &total), ("cap", &bardo.limit(cap))],
                 ),
                 None => bardo.text_with(Text::ProjectSummarySpendNoCap, &[("total", &total)]),
             };
@@ -3714,7 +3714,7 @@ impl ProjectsScreen {
         };
         let (accept, decline) = (answer(true), answer(false));
         let bardo = self.bardo.read(cx);
-        let default_cap = bardo.money(production.default_cap);
+        let default_cap = bardo.limit(production.default_cap);
         // Its text wraps where the screen is narrow (the Jobs panel open,
         // or a small window), and the answers follow it.
         let offer = production.cap_choice.is_offer_due().then(|| {
@@ -3974,7 +3974,7 @@ impl ProjectsScreen {
             cx.listener(|this, _: &ClickEvent, window, cx| this.use_new_hook(window, cx));
         let bardo = self.bardo.read(cx);
         let theme = cx.theme();
-        let default_cap = bardo.money(production.default_cap);
+        let default_cap = bardo.limit(production.default_cap);
         // Where the cap stands against the default: following it, set
         // apart from it (with the way back), or not yet offered it.
         let default = match production.cap_choice {
@@ -4045,7 +4045,7 @@ impl ProjectsScreen {
                 Tone::Warning,
                 SharedString::from(bardo.text_with(
                     Text::SpendCapOver,
-                    &[("cap", &bardo.money(production.cap.unwrap_or_default()))],
+                    &[("cap", &bardo.limit(production.cap.unwrap_or_default()))],
                 )),
                 cx,
             )

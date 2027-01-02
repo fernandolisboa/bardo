@@ -22,7 +22,7 @@ Opening the stage checks the cut and this computer: it measures the mix and trie
 | Length | How long the cut runs |
 | Cut frame | 16:9 or 9:16, as set [in the editor](editor.md#framing) |
 | Mix loudness | The mix's integrated loudness, in LUFS |
-| Captions | Whether the captions show |
+| Captions | Whether the captions show; **None** when the cut has no words to show |
 
 A figure in amber deserves a look: a silent mix, or captions turned off. **Check again** runs the checks once more, after you change something outside the cut.
 

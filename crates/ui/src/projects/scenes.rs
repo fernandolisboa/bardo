@@ -5908,7 +5908,8 @@ pub(super) fn field_label(text: SharedString) -> gpui_kit::Div {
 /// is still offered.
 fn clip_record(bardo: &Bardo, models: &[ClipModel], clip: &SceneClip) -> SharedString {
     // A draft records its tier's id and a final its finishing model's
-    // (#604): both name the model the user picked.
+    // (#604): both name the model the user picked, a draft at the
+    // resolution it was made at.
     let made_by = |model: &&ClipModel| {
         model.id.model() == clip.generation.model
             || model.draft.as_ref().is_some_and(|tier| {
@@ -5918,7 +5919,12 @@ fn clip_record(bardo: &Bardo, models: &[ClipModel], clip: &SceneClip) -> SharedS
     };
     let model = models.iter().find(made_by).map_or_else(
         || clip.generation.model.clone(),
-        |model| model.name.to_string(),
+        |model| match &model.draft {
+            Some(tier) if tier.model.model() == clip.generation.model => {
+                model.name.at_resolution(tier.resolution).to_string()
+            }
+            _ => model.name.to_string(),
+        },
     );
     SharedString::from(bardo.text_with(
         Text::SceneClipRecord,

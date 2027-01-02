@@ -897,6 +897,7 @@ impl Bardo {
             duration: view.duration(),
             aspect,
             captions_shown: timeline.captions().shown(),
+            has_captions: !timeline.captions().lines().is_empty(),
             lacks_music: view.lacks_music(),
             missing_media: view
                 .clips
@@ -1747,7 +1748,7 @@ pub(crate) mod tests {
         assert_eq!(shown.last, None);
         assert!(review.cut.duration > Duration::ZERO);
         assert_eq!(review.cut.aspect, AspectRatio::Landscape);
-        assert!(review.cut.captions_shown);
+        assert!(review.cut.captions_shown && review.cut.has_captions);
         assert_eq!(review.cut.mix, None);
         assert!(!review.is_checked());
         assert!(review.renderable().is_empty(), "nothing before the checks");

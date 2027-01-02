@@ -2776,7 +2776,10 @@ impl SceneHandler {
             failed
                 .first()
                 .map_or(JobFailureKind::PortraitMissing, |first| first.kind),
-            format!("{undrawn} of {total} images were not drawn. {details}"),
+            format!(
+                "{} {details}",
+                crate::fallen_short(undrawn, total as u64, "image", "drawn")
+            ),
         ))
     }
 

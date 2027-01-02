@@ -120,6 +120,7 @@ fn a_source_is_kept_with_its_file_where_it_is() {
             finding: false,
             suggested: 0,
             awaits_file: false,
+            silent: false,
         }]
     );
     // Nothing was copied, changed or left beside it.
@@ -690,4 +691,5 @@ fn a_source_with_no_sound_is_listed_and_read_with_nothing_sent() {
     let plan = app.reading_status(id).unwrap().plan.unwrap();
     assert!(plan.silent && plan.sound.is_zero() && plan.missing_key.is_none());
     assert!(app.source_highlights(id).unwrap().silent);
+    assert!(app.source_videos().unwrap()[0].silent, "told in the list");
 }

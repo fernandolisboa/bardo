@@ -87,18 +87,18 @@ evidence = [
 [[journey.step]]
 do = "Edit the move of the camera"
 click = { name = "Edit", role = "button", within = { name = "Move", role = "group" } }
-until = [{ shows = { name = "Move", pt = "Movimento", role = "edit" } }]
+until = [{ shows = { name = "Move", pt = "Movimento da câmera", role = "edit" } }]
 
 [[journey.step]]
 do = "Type “The camera pulls back slowly”"
-fill = { field = { name = "Move", pt = "Movimento", role = "edit" }, text = "The camera pulls back slowly" }
-until = [{ field = { name = "Move", pt = "Movimento", role = "edit" }, is = "The camera pulls back slowly" }]
+fill = { field = { name = "Move", pt = "Movimento da câmera", role = "edit" }, text = "The camera pulls back slowly" }
+until = [{ field = { name = "Move", pt = "Movimento da câmera", role = "edit" }, is = "The camera pulls back slowly" }]
 
 [[journey.step]]
 do = "Save it"
 click = { name = "Save prompt", role = "button" }
 until = [
-    { hides = { name = "Move", pt = "Movimento", role = "edit" } },
+    { hides = { name = "Move", pt = "Movimento da câmera", role = "edit" } },
     { shows = { name = "Approve guide", pt = "Aprovar guia", role = "button" } },
     { query = "SELECT CASE WHEN json_valid(s.motion_guide) THEN s.motion_guide ->> 'approved' END FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND s.position = 0", is = "0" },
 ]
