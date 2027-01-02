@@ -102,7 +102,7 @@ answer = "e2e/qa/cassettes/answers/heard-last-minutes.json"
 
 [[cassette]]
 id = "heard-club-held"
-call = "ElevenLabs hears a source in 40 seconds, and the queue waits for it"
+call = "ElevenLabs hears a source in 90 seconds, and the queue waits for it"
 origin = "written"
 capture = false
 why_not_captured = "written for the journeys; the capture run has the same call from the live provider"
@@ -112,11 +112,11 @@ method = "POST"
 host = "api.elevenlabs.io"
 path = "/v1/speech-to-text"
 answer = "e2e/qa/cassettes/answers/heard-club.json"
-wait_ms = 40000
+wait_ms = 90000
 
 [[cassette]]
 id = "heard-hour-held"
-call = "ElevenLabs hears the first hour of two in 40 seconds, and the queue waits for it"
+call = "ElevenLabs hears the first hour of two in 90 seconds, and the queue waits for it"
 origin = "written"
 capture = false
 why_not_captured = "written for the journeys; the capture run has the same call from the live provider"
@@ -126,7 +126,7 @@ method = "POST"
 host = "api.elevenlabs.io"
 path = "/v1/speech-to-text"
 answer = "e2e/qa/cassettes/answers/heard-hour.json"
-wait_ms = 40000
+wait_ms = 90000
 
 [[cassette.step]]
 method = "POST"

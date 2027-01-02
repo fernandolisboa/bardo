@@ -1,6 +1,6 @@
 about = "How a source with moments suggested opens (#879, #968, #1020): on Highlights, with the first Keep in sight, in windows of three widths; then decided by keyboard."
 seed = "showcase"
-window = { width = 1260, height = 780 }
+window = { width = 1260, height = 900 }
 prepare = [["save-keys"], ["put", "highlights-suggested"]]
 
 [[journey]]

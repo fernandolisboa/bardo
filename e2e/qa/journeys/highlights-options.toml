@@ -141,6 +141,11 @@ click = { name = "Highlights", role = "tabitem" }
 until = [{ shows = { name = "Open", nth = 3, role = "button" } }]
 
 [[journey.step]]
+do = "Bring the other one into view"
+only_the_picture = "the pointer is on its button"
+hover = { name = "Open", nth = 3, role = "button" }
+
+[[journey.step]]
 do = "Open the other one"
 click = { name = "Open", nth = 3, role = "button" }
 until = [{ shows = { name = "Open in the editor", role = "button" } }]

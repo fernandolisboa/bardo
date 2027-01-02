@@ -502,7 +502,7 @@ evidence = [{ check = "Q974.01", look = true }]
 
 [[journey.step]]
 do = "Open the channels"
-click = { name = "Channel", role = "combobox" }
+click = { name = "Channel", pt = "Canal", role = "combobox" }
 until = [{ shows = { name = "Vozes do Mar", role = "text" } }]
 
 [[journey.step]]
@@ -513,7 +513,7 @@ evidence = [{ check = "Q974.02", look = true, expect = [{ hides = { name = "Sync
 
 [[journey.step]]
 do = "Open the channels again"
-click = { name = "Channel", role = "combobox" }
+click = { name = "Channel", pt = "Canal", role = "combobox" }
 until = [{ shows = { name = "Space Archives", role = "text" } }]
 
 [[journey.step]]

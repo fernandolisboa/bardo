@@ -1,7 +1,6 @@
 about = "What a learned style asks for before it learns: the key of who watches and of who writes"
 seed = "showcase"
 window = { width = 1260, height = 1040 }
-cassettes = ["gemini-key-check:1"]
 every_look = false
 
 [[journey]]

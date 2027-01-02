@@ -1,6 +1,6 @@
 about = "The chat of a clip and its price (#318): asked before it is paid, and no clip by itself once its price went up. Every answer is a recording."
 seed = "showcase"
-window = { width = 1260, height = 780 }
+window = { width = 1260, height = 900 }
 prepare = [["save-keys"], ["put", "scenes-table"]]
 every_look = false
 cassettes = ["claude-clip-chat-picture:1", "gemini-pictures-nano-banana-3:1", "kling-clip-second:1"]
@@ -115,6 +115,11 @@ until = [{ shows = { starts = "Send", role = "button" } }]
 do = "Apply the one that changes the picture"
 click = { starts = "Apply", nth = 1, role = "button" }
 until = [{ shows = { name = "Continue anyway", role = "button" } }]
+
+[[journey.step]]
+do = "Bring the question into view"
+only_the_picture = "the pointer is on the button"
+hover = { name = "Continue anyway", role = "button" }
 
 [[journey.step]]
 do = "Past the cap, go on"

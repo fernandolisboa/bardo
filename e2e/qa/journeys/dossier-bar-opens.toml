@@ -60,6 +60,11 @@ until = [{ shows = { name = "Save and confirm", role = "button" } }]
 evidence = [{ check = "Q969.02", look = true }]
 
 [[journey.step]]
+do = "Go to the form's buttons"
+hover = { name = "Cancel", role = "button" }
+only_the_picture = "The form rolls to them"
+
+[[journey.step]]
 do = "Close the form"
 click = { name = "Cancel", role = "button" }
 until = [{ hides = { name = "Save and confirm", role = "button" } }]
@@ -93,6 +98,11 @@ until = [{ hides = { starts = "Check them all again · ", pt = "Pedir outra revi
 evidence = [{ check = "Q969.02", look = true }]
 
 [[journey.step]]
+do = "Go to the form's buttons"
+hover = { name = "Cancel", role = "button" }
+only_the_picture = "The form rolls to them"
+
+[[journey.step]]
 do = "Close the form"
 click = { name = "Cancel", role = "button" }
 until = [{ hides = { name = "Save and confirm", role = "button" } }]
@@ -122,12 +132,12 @@ evidence = [{ check = "Q969.02", look = true }]
 [[journey.step]]
 do = "Confirm one of those with a serious note"
 click = { name = "Confirm", role = "button", nth = 1 }
-until = [{ query = "SELECT count(*) FROM dossier_entry WHERE state = 'suggested' AND video_project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')", is = "2" }]
+until = [{ query = "SELECT count(*) FROM dossier_entry WHERE state = 'suggested' AND video_project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')", is = "2" }, { shows = { starts = "Entries (2", pt = "Entradas (2", role = "button" } }]
 
 [[journey.step]]
 do = "Confirm another of those with a serious note"
 click = { name = "Confirm", role = "button", nth = 1 }
-until = [{ query = "SELECT count(*) FROM dossier_entry WHERE state = 'suggested' AND video_project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')", is = "1" }]
+until = [{ query = "SELECT count(*) FROM dossier_entry WHERE state = 'suggested' AND video_project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')", is = "1" }, { shows = { starts = "Entries (1", pt = "Entradas (1", role = "button" } }]
 
 [[journey.step]]
 do = "Confirm the last of those with a serious note"

@@ -1,6 +1,6 @@
 about = "Which scene Clips opens (#968), and its table as the window narrows (#411). Every answer is a recording."
 seed = "showcase"
-window = { width = 1260, height = 780 }
+window = { width = 1260, height = 900 }
 prepare = [["save-keys"], ["put", "clips-no-cap", "scenes-table"]]
 every_look = false
 cassettes = ["kling-clip-second:1"]

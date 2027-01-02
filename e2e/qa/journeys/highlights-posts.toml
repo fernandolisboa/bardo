@@ -1,6 +1,6 @@
 about = "The posts of several highlights checked at once from Schedule… (#796): what was checked is left out, and a closed Bardo sends only what is left. Every answer is a recording."
 seed = "showcase"
-window = { width = 1260, height = 780 }
+window = { width = 1260, height = 900 }
 prepare = [["save-keys"], ["put", "highlights-kept"], ["save-app-credentials"], ["connect", "all"]]
 every_look = false
 cassettes = ["highlight-posts", "highlight-texts-checked:1", "posts-youtube-channel", "posts-instagram-room"]

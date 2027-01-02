@@ -7,6 +7,13 @@ id = "nothing-spent"
 about = "Opens the line of a new profile"
 
 [[journey.step]]
+do = "Open the navigation"
+click = { name = "Open the navigation", role = "button" }
+until = [{ shows = { name = "Costs", role = "tabitem" } }]
+only_in = ["narrow"]
+not_in = ["bancada", "palco"]
+
+[[journey.step]]
 do = "Open Costs"
 click = { name = "Costs", role = "tabitem" }
 until = [{ shows = { name = "Budgets", role = "tabitem" } }]

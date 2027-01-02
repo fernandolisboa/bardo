@@ -1,6 +1,6 @@
 about = "The transcript of a source read only in part (#706), in every look."
 seed = "showcase"
-window = { width = 1260, height = 780 }
+window = { width = 1260, height = 900 }
 prepare = [["put", "club-half-read"]]
 every_look = true
 cassettes = []

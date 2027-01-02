@@ -245,21 +245,36 @@ until = [{ shows = { role = "tooltip" } }]
 evidence = [{ check = "Q869.02" }]
 
 [[journey.step]]
+do = "Point elsewhere"
+hover = { role = "window", at = [0.5, 0.7] }
+until = [{ hides = { role = "tooltip" } }]
+
+[[journey.step]]
 do = "Point at Scenes"
 hover = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
-only_the_picture = "Its tooltip shows"
+until = [{ shows = { role = "tooltip" } }]
 evidence = [{ check = "Q869.02" }]
+
+[[journey.step]]
+do = "Point elsewhere"
+hover = { role = "window", at = [0.5, 0.7] }
+until = [{ hides = { role = "tooltip" } }]
 
 [[journey.step]]
 do = "Point at Clips"
 hover = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" }
-only_the_picture = "Its tooltip shows"
+until = [{ shows = { role = "tooltip" } }]
 evidence = [{ check = "Q869.02" }]
+
+[[journey.step]]
+do = "Point elsewhere"
+hover = { role = "window", at = [0.5, 0.7] }
+until = [{ hides = { role = "tooltip" } }]
 
 [[journey.step]]
 do = "Point at Publish"
 hover = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" }
-only_the_picture = "Its tooltip shows"
+until = [{ shows = { role = "tooltip" } }]
 evidence = [{ check = "Q869.02" }]
 
 [[journey.step]]

@@ -358,14 +358,13 @@ until = [{ shows = { name = "Pause", role = "button" } }]
 evidence = [{ check = "Q707.09", video = true }]
 
 [[journey.step]]
-do = "Clear it"
+do = "Clear it: the sound stops by itself where the marked words end"
 click = { name = "Clear the selection", role = "button" }
-until = [{ hides = { name = "Clear the selection", role = "button" } }]
-
-[[journey.step]]
-do = "Stop it"
-click = { name = "Pause", role = "button" }
-until = [{ hides = { name = "Pause", role = "button" } }]
+within = 30
+until = [
+    { hides = { name = "Clear the selection", role = "button" } },
+    { hides = { name = "Pause", role = "button" } },
+]
 
 [[journey.step]]
 do = "Back to the top"

@@ -1,6 +1,6 @@
 about = "A scene's motion guide (#788): who writes it, who checks it and who corrects it, what is sent again after Bardo was closed, and a checker without its key. Every answer is a recording."
 seed = "showcase"
-window = { width = 1260, height = 780 }
+window = { width = 1260, height = 900 }
 prepare = [["save-keys"], ["put", "scenes-for-guides", "scenes-table"]]
 every_look = false
 cassettes = ["guide-checked-by-openai:1", "guide-corrected-by-claude:1", "guide-checked-by-claude:1", "guide-checked-by-gemini:1", "guide-written-by-gemini:1", "guide-checked-by-its-writer:2", "guide-written-before-the-lost-check:1", "guide-check-lost:1", "guide-correction-lost:1"]

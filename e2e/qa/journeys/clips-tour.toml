@@ -1,6 +1,6 @@
 about = "The tour of Clips, and what the guide says of a clip's chat and drafts"
 seed = "showcase"
-window = { width = 1260, height = 780 }
+window = { width = 1260, height = 900 }
 prepare = [["save-keys"], ["put", "no-caps"]]
 cassettes = []
 

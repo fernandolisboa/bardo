@@ -1,6 +1,6 @@
 about = "One clip left out of the cut's finish (#445). Nothing is asked of any provider."
 seed = "showcase"
-window = { width = 1260, height = 780 }
+window = { width = 1260, height = 900 }
 prepare = [["save-keys"]]
 every_look = false
 cassettes = []

@@ -295,6 +295,11 @@ wheel = { over = { name = "Learned style", role = "combobox" }, notches = -8 }
 evidence = [{ check = "S12.397" }]
 
 [[journey.step]]
+do = "Point away from where the search opens"
+only_the_picture = "the pointer moves"
+hover = { role = "window", at = [0.01, 0.99] }
+
+[[journey.step]]
 do = "Open the search"
 press = "ctrl+k"
 until = [{ shows = { name = "Search or go to…", role = "edit" } }]

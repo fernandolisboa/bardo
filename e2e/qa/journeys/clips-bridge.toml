@@ -48,7 +48,7 @@ until = [{ shows = { starts = "Make bridge", pt = "Fazer ponte", role = "button"
 [[journey.step]]
 do = "Go down the panel"
 only_the_picture = "the button comes into view"
-wheel = { over = { name = "Kling 3.0 Standard", role = "radiobutton" }, notches = -20 }
+wheel = { over = { name = "Use on every cut", role = "button" }, notches = -20 }
 
 [[journey.step]]
 do = "Make the bridge"

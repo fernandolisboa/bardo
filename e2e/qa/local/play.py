@@ -552,7 +552,8 @@ class Player:
         under = pane and pane.w < width // 2 and node.type != "Button" and y >= pane.y + pane.h - 95
         if under:
             top, bottom = 50, pane.y + pane.h - 95
-        elif top <= y < bottom or node.type == "MenuItem" or (node.type == "TabItem" and 32 <= y < height) or on_it or hangs:
+        # A page's own tabs may have rolled under its header, which ends at 105 at most.
+        elif top <= y < bottom or node.type == "MenuItem" or (node.type == "TabItem" and 105 <= y < height) or on_it or hangs:
             return x, y
         # Lower down and at the window's right edge next: a box that rolls by
         # itself keeps the wheel over it, and the page around it goes on beyond.
@@ -790,7 +791,8 @@ class Player:
                 time.sleep(0.15)
         if self.bardo and (step["evidence"] or not step["until"]):
             self.settle()
-        if before is not None and not self.changed(before, step["within"]):
+        # What a `hover` shows may stand in view already.
+        if before is not None and not self.changed(before, *([] if step.get("hover") else [step["within"]])) and not step.get("hover"):
             raise Stop("nothing changed on screen")
         if stood is not None:
             time.sleep(1)

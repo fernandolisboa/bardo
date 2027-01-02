@@ -197,7 +197,7 @@ until = [{ hides = { name = "Import a project package…", role = "menuitem" } }
 [[journey.step]]
 do = "Pick the package"
 choose_file = "{work}/archives.bardo-project"
-until = [{ shows = { name = "Import", role = "button" } }]
+until = [{ shows = { name = "Teal", role = "radiobutton" } }]
 evidence = [{ check = "Q825.06" }]
 
 [[journey.step]]

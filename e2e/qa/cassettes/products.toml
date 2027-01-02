@@ -86,20 +86,6 @@ answer = "crates/ai/tests/fixtures/gemini/generate-image-nano-banana-3.http"
 media = { file = "e2e/qa/cassettes/media/product-tall.png", at = "/candidates/0/content/parts/2/inlineData/data" }
 wait_ms = 12000
 
-[[cassette]]
-id = "gemini-picture-product"
-call = "A product drawn at the size a product image needs"
-origin = "written"
-capture = false
-why_not_captured = "gemini-pictures-nano-banana-3's capture confirms the shape"
-
-[[cassette.step]]
-method = "POST"
-host = "generativelanguage.googleapis.com"
-path = "/v1beta/models/gemini-nano-banana-3:generateContent"
-answer = "crates/ai/tests/fixtures/gemini/generate-image-nano-banana-3.http"
-media = { file = "e2e/qa/cassettes/media/product-tall.png", at = "/candidates/0/content/parts/2/inlineData/data" }
-
 # Answers of Ask Bardo that point at one control.
 
 [[cassette]]

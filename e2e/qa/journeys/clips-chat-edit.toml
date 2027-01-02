@@ -97,6 +97,11 @@ click = { starts = "Apply", nth = 1, role = "button" }
 until = [{ shows = { name = "Continue anyway", role = "button" } }]
 
 [[journey.step]]
+do = "Bring the question into view"
+only_the_picture = "the pointer is on the button"
+hover = { name = "Continue anyway", role = "button" }
+
+[[journey.step]]
 do = "Past the cap, go on"
 click = { name = "Continue anyway", role = "button" }
 until = [{ asked = "omni-clip-edited", times = 1 }]
@@ -211,6 +216,11 @@ click = { starts = "Apply", nth = 4, role = "button" }
 until = [{ shows = { name = "Continue anyway", role = "button" } }]
 
 [[journey.step]]
+do = "Bring the question into view"
+only_the_picture = "the pointer is on the button"
+hover = { name = "Continue anyway", role = "button" }
+
+[[journey.step]]
 do = "Past the cap, go on"
 click = { name = "Continue anyway", role = "button" }
 within = 120
@@ -315,6 +325,11 @@ click = { starts = "Apply", nth = 7, role = "button" }
 until = [{ shows = { name = "Continue anyway", role = "button" } }]
 
 [[journey.step]]
+do = "Bring the question into view"
+only_the_picture = "the pointer is on the button"
+hover = { name = "Continue anyway", role = "button" }
+
+[[journey.step]]
 do = "Past the cap, go on"
 click = { name = "Continue anyway", role = "button" }
 within = 120
@@ -338,6 +353,11 @@ hover = { starts = "Apply", nth = 8, role = "button" }
 do = "Apply the way that was not recommended"
 click = { starts = "Apply", nth = 8, role = "button" }
 until = [{ shows = { name = "Continue anyway", role = "button" } }]
+
+[[journey.step]]
+do = "Bring the question into view"
+only_the_picture = "the pointer is on the button"
+hover = { name = "Continue anyway", role = "button" }
 
 [[journey.step]]
 do = "Past the cap, go on"

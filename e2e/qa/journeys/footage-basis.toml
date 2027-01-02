@@ -103,6 +103,11 @@ fill = { field = { name = "Credit line", role = "edit" }, text = "Antennas at Ni
 until = [{ field = { name = "Credit line", role = "edit" }, is = "Antennas at Night, 2024" }]
 
 [[journey.step]]
+do = "Leave the field, and its help with it"
+press = "tab"
+only_the_picture = "the keyboard goes on"
+
+[[journey.step]]
 do = "Say it may be used"
 click = { name = "I declare I may use this file on this basis.", role = "checkbox" }
 until = [{ chosen = { name = "I declare I may use this file on this basis.", role = "checkbox" } }]

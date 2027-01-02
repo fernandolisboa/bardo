@@ -228,7 +228,7 @@ until = [{ field = { name = "Title", role = "edit" }, is = "Two rovers and one w
 
 [[journey.step]]
 do = "Open the channels"
-click = { name = "Channel", role = "combobox", nth = 1 }
+click = { name = "Channel", pt = "Canal", role = "combobox", nth = 1 }
 until = [{ shows = { name = "Vozes do Mar", role = "text" } }]
 
 [[journey.step]]
@@ -245,7 +245,7 @@ evidence = [{ check = "Q1007.02", expect = [{ field = { name = "Title", role = "
 
 [[journey.step]]
 do = "Open the channels"
-click = { name = "Channel", role = "combobox", nth = 1 }
+click = { name = "Channel", pt = "Canal", role = "combobox", nth = 1 }
 until = [{ shows = { name = "Vozes do Mar", role = "text" } }]
 
 [[journey.step]]
@@ -274,7 +274,7 @@ until = [{ field = { name = "Title", role = "edit" }, is = "The ship that came h
 
 [[journey.step]]
 do = "Open the channels"
-click = { name = "Channel", role = "combobox", nth = 1 }
+click = { name = "Channel", pt = "Canal", role = "combobox", nth = 1 }
 until = [{ shows = { name = "Space Archives", role = "text" } }]
 
 [[journey.step]]
@@ -348,7 +348,7 @@ until = [{ field = { name = "Niches or keywords", role = "edit" }, holds = "deep
 
 [[journey.step]]
 do = "Open the channels"
-click = { name = "Channel", role = "combobox" }
+click = { name = "Channel", pt = "Canal", role = "combobox" }
 until = [{ shows = { name = "Vozes do Mar", role = "text" } }]
 
 [[journey.step]]
@@ -359,7 +359,7 @@ evidence = [{ check = "Q1007.02" }]
 
 [[journey.step]]
 do = "Open the channels"
-click = { name = "Channel", role = "combobox" }
+click = { name = "Channel", pt = "Canal", role = "combobox" }
 until = [{ shows = { name = "Space Archives", role = "text" } }]
 
 [[journey.step]]

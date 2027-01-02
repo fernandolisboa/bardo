@@ -68,7 +68,7 @@ evidence = [{ check = "S12.777", video = true }]
 
 [[journey.step]]
 do = "Show the sentences of the figures"
-wheel = { over = { name = "More in the guide", role = "button", nth = 1 }, notches = -3 }
+wheel = { over = { role = "window", at = [0.87, 0.27] }, notches = -3 }
 only_the_picture = "The sentences roll inside the menu"
 evidence = [{ check = "S12.777" }]
 

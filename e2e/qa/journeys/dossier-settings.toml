@@ -458,28 +458,28 @@ until = [{ hides = { name = "Search or go to…", role = "edit" } }]
 [[journey.step]]
 do = "Read the policy"
 click = { name = "Read the privacy policy", role = "button" }
-until = [{ shows = { name = "Ask Bardo", role = "button" } }]
+until = [{ shows = { name = "What is sent, and to whom", role = "button" } }]
 
 [[journey.step]]
-do = "Go to Ask Bardo"
-click = { name = "Ask Bardo", role = "button" }
+do = "Go to what is sent"
+click = { name = "What is sent, and to whom", role = "button" }
 only_the_picture = "The page rolls"
 
 [[journey.step]]
 do = "Show Dossier research"
-wheel = { over = { role = "window", at = [0.5, 0.6] }, notches = 78 }
+wheel = { over = { role = "window", at = [0.5, 0.6] }, notches = -92 }
 only_the_picture = "The page rolls"
 evidence = [{ check = "S12.456" }]
 
 [[journey.step]]
 do = "Show Story bible and Dossier check"
-wheel = { over = { role = "window", at = [0.5, 0.6] }, notches = -12 }
+wheel = { over = { role = "window", at = [0.5, 0.6] }, notches = -9 }
 only_the_picture = "The page rolls"
 evidence = [{ check = "S12.486" }, { check = "S12.494" }]
 
 [[journey.step]]
 do = "Open the link of Story bible"
-click = { role = "window", at = [0.633, 0.375] }
+click = { role = "window", at = [0.634, 0.477] }
 until = [{ shows = { name = "Saving fiction to the World", role = "button" } }]
 evidence = [{ check = "S12.486" }]
 
@@ -508,39 +508,39 @@ until = [{ hides = { name = "Search or go to…", role = "edit" } }]
 [[journey.step]]
 do = "Read the policy"
 click = { name = "Read the privacy policy", role = "button" }
-until = [{ shows = { name = "Ask Bardo", role = "button" } }]
+until = [{ shows = { name = "What is sent, and to whom", role = "button" } }]
 
 [[journey.step]]
-do = "Go to Ask Bardo"
-click = { name = "Ask Bardo", role = "button" }
+do = "Go to what is sent"
+click = { name = "What is sent, and to whom", role = "button" }
 only_the_picture = "The page rolls"
 
 [[journey.step]]
 do = "Show Dossier check"
-wheel = { over = { role = "window", at = [0.5, 0.6] }, notches = 66 }
+wheel = { over = { role = "window", at = [0.5, 0.6] }, notches = -101 }
 only_the_picture = "The page rolls"
 evidence = [{ check = "S12.494" }]
 
 [[journey.step]]
 do = "Show Media banks"
-wheel = { over = { role = "window", at = [0.5, 0.6] }, notches = -8 }
+wheel = { over = { role = "window", at = [0.5, 0.6] }, notches = -9 }
 only_the_picture = "The page rolls"
 evidence = [{ check = "S12.525" }]
 
 [[journey.step]]
 do = "Show Media review"
-wheel = { over = { role = "window", at = [0.5, 0.6] }, notches = -43 }
+wheel = { over = { role = "window", at = [0.5, 0.6] }, notches = -48 }
 only_the_picture = "The page rolls"
 evidence = [{ check = "S12.534" }]
 
 [[journey.step]]
 do = "Go back to Dossier check"
-wheel = { over = { role = "window", at = [0.5, 0.6] }, notches = 51 }
+wheel = { over = { role = "window", at = [0.5, 0.6] }, notches = 57 }
 only_the_picture = "The page rolls back"
 
 [[journey.step]]
 do = "Open the link of the Script stage"
-click = { role = "window", at = [0.695, 0.645] }
+click = { role = "window", at = [0.694, 0.747] }
 until = [{ shows = { name = "The claims check", role = "button" } }]
 evidence = [{ check = "S12.494" }]
 

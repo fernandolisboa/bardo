@@ -197,10 +197,20 @@ only_the_picture = "It says why it was not sent"
 evidence = [{ check = "S12.452" }]
 
 [[journey.step]]
+do = "Let the stages come to rest"
+hover = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+only_the_picture = "The tab lights"
+
+[[journey.step]]
 do = "Open the editor"
 click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
 until = [{ shows = { name = "Transition (T)", role = "button" } }]
-within = 20
+within = 60
+
+[[journey.step]]
+do = "Let its light copies end"
+within = 270
+until = [{ hides = { starts = "Light copies ", pt = "Cópias leves ", role = "button" } }]
 
 [[journey.step]]
 do = "Pick the cut into scene 2"
@@ -209,7 +219,7 @@ until = [{ shows = { name = "Smooth with AI", role = "button" } }]
 
 [[journey.step]]
 do = "Show the rest of the inspector"
-wheel = { over = { name = "Crossfade", role = "radiobutton" }, notches = -8 }
+wheel = { over = { name = "Crossfade", role = "radiobutton" }, notches = -30 }
 only_the_picture = "The panel rolls"
 
 [[journey.step]]

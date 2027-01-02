@@ -192,7 +192,7 @@ TEN_CHARACTERS = {
 }
 
 
-def guide(first, second):
+def two_poses_guide(first, second):
     """A launch in two shots: wide, then close on the probe; `first` and `second` are the camera's lenses."""
     key = lambda at, position, target, lens, **more: {"at": at, "position": position, "target": target, "lens": lens, **more}
     still = lambda position, size: [{"at": 0, "position": position, "size": size}]
@@ -214,7 +214,7 @@ def guide(first, second):
     }
 
 
-GUIDE = guide(28, 50)
+GUIDE = two_poses_guide(28, 50)
 # An answer of Ask Bardo whose step points at the motion guide of a scene.
 WHERE_GUIDE = {"kind": "answer", "reply": "On the clip of a scene, under Motion guide.", "steps": [
     {"text": "Open a scene on the Clips stage and make its motion guide.", "place": "videos/clips", "anchor": "clip-motion-guide"}],

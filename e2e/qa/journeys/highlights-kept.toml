@@ -1,6 +1,6 @@
 about = "A source video by the keyboard, removed, and with Bardo closed while a network is asked (#705, #931). Every answer is a recording."
 seed = "showcase"
-window = { width = 1260, height = 780 }
+window = { width = 1260, height = 900 }
 every_look = false
 cassettes = ["oembed-youtube-slow:3"]
 

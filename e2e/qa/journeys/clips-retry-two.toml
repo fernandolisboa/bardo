@@ -1,6 +1,6 @@
 about = "A job of two clips, cancelled with one of them being made, and retried (#291). Every answer is a recording."
 seed = "showcase"
-window = { width = 1260, height = 780 }
+window = { width = 1260, height = 900 }
 prepare = [["save-keys"], ["put", "two-providers", "scenes-table"]]
 every_look = false
 cassettes = ["kling-clip-held:1", "byteplus-clip-queued:1", "byteplus-clip-again:1"]

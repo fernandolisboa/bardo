@@ -24580,7 +24580,7 @@ built = true
 
 [[check]]
 id = "Q1055.01"
-text = "With OpenAI picked for Text and for Research on the web in Settings, go through Ideas, Script, Scenes, Music, Publish with its metadata, thumbnail and chapters, Products and the Dossier, in both languages: every text that says who writes or researches names OpenAI, as **an OpenAI** in English and **a OpenAI**, **da OpenAI**, **ela** in Portuguese, and none names Claude. Back on Claude, each reads as before."
+text = "With OpenAI picked for Text and for Research on the web in Settings, go through Ideas, Script, Scenes, Music, Publish with its metadata, thumbnail and chapters, Products and the Dossier, in both languages: every text that says who writes or researches names OpenAI, as **your OpenAI key** in English and **a OpenAI**, **da OpenAI**, **ela** in Portuguese, and none names Claude. Back on Claude, each reads as before."
 place = "Ideas, Script, Scenes, Publish, Products, Dossier"
 route = "journey"
 ticket = 1079

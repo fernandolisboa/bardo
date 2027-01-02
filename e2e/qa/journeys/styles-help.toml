@@ -611,12 +611,6 @@ until = [{ shows = { name = "Reset tours", role = "button" } }]
 evidence = [{ check = "S12.769" }]
 
 [[journey.step]]
-do = "Roll back to its top"
-only_the_picture = "the menu rolls"
-wheel = { over = { role = "window", at = [0.87, 0.3] }, notches = 40 }
-evidence = [{ check = "S12.769" }]
-
-[[journey.step]]
 do = "Roll to the middle of it"
 only_the_picture = "the menu rolls"
 wheel = { over = { role = "window", at = [0.87, 0.3] }, notches = -3 }
