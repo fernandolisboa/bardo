@@ -650,6 +650,8 @@ def upright():
     blocks = (HERE.parent / "byteplus.toml").read_text().split("[[cassette]]\n")
     for name, file in UPRIGHT:
         block = next(block for block in blocks if block.startswith(f'id = "{name}"\n'))
+        # What stands between two recordings is about the next one.
+        block = re.sub(r"\n\n#[^[]*$", "\n", block)
         yield "[[cassette]]\n" + re.sub(r"clip-8s-wide\.mp4", file, block).replace(
             f'id = "{name}"', f'id = "{name}-tall"').replace('call = "BytePlus Seedance ', 'call = "BytePlus Seedance, upright: ').strip() + "\n"
 

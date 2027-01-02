@@ -57,8 +57,8 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   picture of a recurring object was sent to the clip's model as the
   reference of a person, under **References** too. It now goes as what
   it is, in scenes already drawn too.
-- **A clip waiting for your review says when it is a draft** (#1049):
-  only the clip in use had the **Draft** mark. The line with a draft's
+- **A clip waiting for your review says when it is a draft** (#1036,
+  #1049): only the clip in use had the **Draft** mark. The line with a draft's
   prices no longer runs past the panel, and neither does the question of
   the product's check on a clip, which took its ⓘ out of reach.
 - **Three texts that said something else** (#1049): a mix below a network's
@@ -550,7 +550,7 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
 
 ### Projects
 
-- **Esc closes the project list after an import** (#1048): once an import
+- **Esc closes the project list after an import** (#1039, #1048): once an import
   started from the list, the keyboard was nowhere and Esc did nothing. The
   list's search now takes it.
 - **Another network's post opens from its top in Publish** (#1049): it
@@ -769,8 +769,6 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   new one in the old place and save there. It now waits for the folder; a
   picture or a voice already paid for is kept, and put in the folder when
   it is back.
-- **Esc closes the project menu after a package is imported** (#1039): the
-  keyboard was left in the form that had just closed.
 
 ### Jobs
 
@@ -1763,9 +1761,8 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
 - **A refused check is forgotten once you come back from Settings** (#1036):
   "its key is not saved" stayed under the button after you saved the key or
   picked another model.
-- **A new draft clip says that it is a draft** (#1036), as the one in use
-  does, before you choose between them. A highlight's card and the question
-  under it now show the same length left to read.
+- **A highlight's card and the question under it show one length** (#1036):
+  what is left to read was not the same in the two.
 - **Ask Bardo's *Show me* lights *Make the final*** (#1036): an answer about
   drafts could only open Clips.
 - **A time typed while you line a file up with its link is the one that

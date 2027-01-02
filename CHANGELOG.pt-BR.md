@@ -58,8 +58,8 @@ as versões anteriores estão só no `CHANGELOG.md`.
   de um objeto recorrente era enviada ao modelo do clipe como a
   referência de uma pessoa, e assim aparecia em **Referências**. Agora
   vai como o que é, também nas cenas já desenhadas.
-- **Um clipe à espera da sua revisão diz quando é rascunho** (#1049): só
-  o clipe em uso tinha a marca **Rascunho**. A linha com os preços de um
+- **Um clipe à espera da sua revisão diz quando é rascunho** (#1036,
+  #1049): só o clipe em uso tinha a marca **Rascunho**. A linha com os preços de um
   rascunho não passa mais da borda do painel, nem a pergunta da conferência
   do produto num clipe, que deixava o ⓘ fora de alcance.
 - **Três textos que diziam outra coisa** (#1049): de uma mixagem abaixo do
@@ -571,7 +571,7 @@ as versões anteriores estão só no `CHANGELOG.md`.
 
 ### Projetos
 
-- **Esc fecha a lista de projetos depois de importar** (#1048): quando uma
+- **Esc fecha a lista de projetos depois de importar** (#1039, #1048): quando uma
   importação começava pela lista, o teclado ficava sem lugar e o Esc não
   fazia nada. Agora a busca da lista recebe o teclado.
 - **O post de outra rede abre do começo em Publicação** (#1049): ele abria
@@ -805,8 +805,6 @@ as versões anteriores estão só no `CHANGELOG.md`.
   criar outra no lugar antigo e salvar ali. Agora ela espera a pasta; uma
   imagem ou uma voz já paga fica guardada e vai para a pasta quando ela
   volta.
-- **Esc fecha o menu de projetos depois de importar um pacote** (#1039): o
-  teclado ficava no formulário que tinha acabado de fechar.
 
 ### Tarefas
 
@@ -1858,9 +1856,8 @@ as versões anteriores estão só no `CHANGELOG.md`.
 - **Uma revisão recusada é esquecida quando você volta das Configurações**
   (#1036): "a chave não está salva" continuava embaixo do botão depois de
   você salvar a chave ou escolher outro modelo.
-- **Um clipe novo que é rascunho diz isso** (#1036), como o clipe em uso já
-  dizia, antes de você escolher entre os dois. O cartão de um corte e a
-  pergunta embaixo dele agora mostram a mesma duração que falta ler.
+- **O cartão de um corte e a pergunta embaixo dele mostram a mesma duração**
+  (#1036): o que falta ler não era igual nos dois.
 - **O *Mostre para mim* do Pergunte ao Bardo acende *Fazer o final*** (#1036):
   uma resposta sobre rascunhos só conseguia abrir Clipes.
 - **O tempo digitado ao alinhar um arquivo com o link é o que toca** (#1036):
