@@ -2125,12 +2125,12 @@ impl HighlightsScreen {
         })
         .collect::<Vec<_>>();
         let seconds = (!detail.by_words).then(|| {
-            let why = if detail.heard {
+            let moves_by = if detail.heard {
                 Text::HighlightBySecondsSilent
             } else {
                 Text::HighlightBySeconds
             };
-            kit::field_note(tr(bardo, why), cx)
+            kit::field_note(tr(bardo, moves_by), cx)
         });
         let fold = if narrow { WORDS_FOLD.1 } else { WORDS_FOLD.0 };
         let long = detail.words.chars().count() > fold;
