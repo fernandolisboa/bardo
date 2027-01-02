@@ -1,0 +1,175 @@
+about = "Which renderers a scene offers for its motion guide"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+prepare = [["save-keys"], ["put", "scenes-table", "no-caps", "guide-model", "wide-drawn", "guide-wide"]]
+cassettes = ["bardo-release-none"]
+every_look = false
+
+[[journey]]
+id = "guide-renderers"
+about = "Has Bardo ask each time, then draws with C++, then turns both renderers off"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", role = "tabitem", nth = 1 }
+until = [{ chosen = { name = "Settings", role = "tabitem", nth = 1 } }]
+
+[[journey.step]]
+do = "Open Motion guides"
+click = { name = "Motion guides", role = "listitem" }
+until = [{ chosen = { name = "Motion guides", role = "listitem" } }]
+
+[[journey.step]]
+do = "Ask each time"
+click = { name = "Ask each time", pt = "Perguntar toda vez", role = "button" }
+until = [{ chosen = { name = "Ask each time", pt = "Perguntar toda vez", role = "button" } }]
+evidence = [{ check = "S12.965", expect = [{ chosen = { name = "Ask each time", pt = "Perguntar toda vez", role = "button" } }] }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the cosmonaut"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the cosmonaut" },
+    { shows = { name = "The cosmonaut who was erased", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look at the two buttons"
+only_the_picture = "it comes into view"
+hover = { starts = "C++ · ", pt = "C++ · ", role = "button" }
+evidence = [
+    { check = "S12.965", expect = [{ shows = { starts = "Rust · ", pt = "Rust · ", role = "button" } }, { shows = { starts = "C++ · ", pt = "C++ · ", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Clips"
+click = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" }
+until = [{ chosen = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Pick scene 1"
+click = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" }
+until = [{ chosen = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" } }]
+
+[[journey.step]]
+do = "Look at the one button of a tall video"
+only_the_picture = "it comes into view"
+hover = { starts = "Rust · ", pt = "Rust · ", role = "button" }
+evidence = [{ check = "S12.965", expect = [{ shows = { starts = "Rust · ", pt = "Rust · ", role = "button" } }] }]
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", role = "tabitem", nth = 1 }
+until = [{ chosen = { name = "Settings", role = "tabitem", nth = 1 } }]
+
+[[journey.step]]
+do = "Draw with C++"
+click = { name = "C++", role = "button" }
+until = [{ chosen = { name = "C++", role = "button" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look at what a tall video says"
+only_the_picture = "it comes into view"
+hover = { starts = "Rust · ", pt = "Rust · ", role = "button" }
+evidence = [{ check = "S12.965", expect = [{ shows = { starts = "Rust · ", pt = "Rust · ", role = "button" } }] }]
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", role = "tabitem", nth = 1 }
+until = [{ chosen = { name = "Settings", role = "tabitem", nth = 1 } }]
+
+[[journey.step]]
+do = "Turn Rust off"
+only_the_picture = "its box empties, and the choices under it go grey"
+click = { name = "Offer this renderer", role = "checkbox", nth = 1 }
+
+[[journey.step]]
+do = "Turn C++ off"
+click = { name = "Offer this renderer", role = "checkbox", nth = 2 }
+until = [{ hides = { name = "Ask each time", pt = "Perguntar toda vez", role = "button" } }]
+evidence = [{ check = "S12.965" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look at the clip of the first scene"
+only_the_picture = "it comes into view"
+hover = { name = "Open in Scenes", pt = "Abrir em Cenas", role = "button" }
+evidence = [{ check = "S12.965", expect = [{ shows = { name = "Open in Scenes", pt = "Abrir em Cenas", role = "button" } }] }]
+
+[[journey.step]]
+do = "Pick scene 4"
+click = { starts = "4 · Engineers", pt = "4 · Engineers", role = "listitem" }
+until = [{ chosen = { starts = "4 · Engineers", pt = "4 · Engineers", role = "listitem" } }]
+
+[[journey.step]]
+do = "Look at the clip of the fourth"
+only_the_picture = "it comes into view"
+hover = { name = "Open in Scenes", pt = "Abrir em Cenas", role = "button" }
+evidence = [{ check = "S12.965", expect = [{ shows = { name = "Open in Scenes", pt = "Abrir em Cenas", role = "button" } }] }]

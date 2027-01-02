@@ -539,6 +539,104 @@ body = { "/model" = "claude-opus-{version}", "/system" = { contains = "was writt
 answer = "e2e/qa/cassettes/answers/scenes/custom-wrong-still.http"
 
 [[cassette]]
+id = "scenes-plan-objects"
+call = "Claude scene plan"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured once for each provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-opus-{version}", "/system" = { contains = "You plan the visuals of a faceless YouTube video" }, "/output_config/format/schema/properties/scenes" = { present = true } }
+answer = "e2e/qa/cassettes/answers/scenes/scenes-plan-objects.http"
+
+[[cassette]]
+id = "scenes-plan-ad-notebook"
+call = "Claude scene plan of an ad"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured once for each provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-opus-{version}", "/system" = { contains = "You plan the visuals of a short video ad" }, "/output_config/format/schema/properties/scenes/items/properties/product_image" = { present = true } }
+answer = "e2e/qa/cassettes/answers/scenes/scenes-plan-ad-notebook.http"
+
+[[cassette]]
+id = "scenes-plan-compass"
+call = "Claude scene plan"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured once for each provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-opus-{version}", "/system" = { contains = "You plan the visuals of a faceless YouTube video" }, "/output_config/format/schema/properties/scenes" = { present = true } }
+answer = "e2e/qa/cassettes/answers/scenes/scenes-plan-compass.http"
+
+[[cassette]]
+id = "scenes-plan-characters"
+call = "Claude scene plan with composed scenes"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured once for each provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-opus-{version}", "/system" = { contains = "You plan the visuals of a faceless YouTube video" }, "/output_config/format/schema/properties/scenes/items/properties/composed" = { present = true } }
+answer = "e2e/qa/cassettes/answers/scenes/scenes-plan-characters.http"
+
+[[cassette]]
+id = "guide-written"
+call = "Claude motion guide"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured once for each provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-opus-{version}", "/system" = { contains = "You write motion guides for a video model" } }
+answer = "e2e/qa/cassettes/answers/scenes/guide-written.http"
+
+[[cassette]]
+id = "guide-asked"
+call = "Claude answer about Bardo"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured once for each provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-haiku-{version}", "/system" = { contains = "You answer questions about how to use Bardo" } }
+answer = "e2e/qa/cassettes/answers/scenes/guide-asked.http"
+
+[[cassette]]
+id = "guide-fits"
+call = "Claude check of a motion guide"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured once for each provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-opus-{version}", "/system" = { contains = "You check a motion guide you wrote" }, "/output_config/format/schema/properties/fits" = { present = true } }
+answer = "e2e/qa/cassettes/answers/scenes/guide-fits.http"
+
+[[cassette]]
 id = "scenes-picture-tall"
 call = "Gemini picture on Nano Banana 3, upright"
 origin = "written"
@@ -579,6 +677,216 @@ method = "POST"
 host = "generativelanguage.googleapis.com"
 path = "/v1beta/models/gemini-nano-banana-3:generateContent"
 fails = "not-sent"
+
+[[cassette]]
+id = "cast-engineer"
+call = "Gemini picture on Nano Banana 3, of the engineer alone"
+origin = "written"
+capture = false
+why_not_captured = "same call as Nano Banana 3, with the picture of a journey"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/models/gemini-nano-banana-3:generateContent"
+body = { "/contents/0/parts/0/text" = { contains = "A reference portrait of one character of a video, the engineer" } }
+answer = "crates/ai/tests/fixtures/gemini/generate-image-nano-banana-3.http"
+media = { file = "e2e/qa/cassettes/media/cast-engineer.png", at = "/candidates/0/content/parts/2/inlineData/data" }
+
+[[cassette]]
+id = "cast-engineer-sheet"
+call = "Gemini picture on Nano Banana 3, of the engineer from three sides"
+origin = "written"
+capture = false
+why_not_captured = "same call as Nano Banana 3, with the picture of a journey"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/models/gemini-nano-banana-3:generateContent"
+body = { "/contents/0/parts/0/text" = { contains = "A three-view reference sheet of one character of a video, the engineer" } }
+answer = "crates/ai/tests/fixtures/gemini/generate-image-nano-banana-3.http"
+media = { file = "e2e/qa/cassettes/media/cast-engineer-sheet.png", at = "/candidates/0/content/parts/2/inlineData/data" }
+
+[[cassette]]
+id = "cast-mug"
+call = "Gemini picture on Nano Banana 3, of the blue mug alone"
+origin = "written"
+capture = false
+why_not_captured = "same call as Nano Banana 3, with the picture of a journey"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/models/gemini-nano-banana-3:generateContent"
+body = { "/contents/0/parts/0/text" = { contains = "one object of a video, the blue mug: a squat enamel mug" } }
+answer = "crates/ai/tests/fixtures/gemini/generate-image-nano-banana-3.http"
+media = { file = "e2e/qa/cassettes/media/cast-mug.png", at = "/candidates/0/content/parts/2/inlineData/data" }
+
+[[cassette]]
+id = "cast-mug-red"
+call = "Gemini picture on Nano Banana 3, of the mug alone, red"
+origin = "written"
+capture = false
+why_not_captured = "same call as Nano Banana 3, with the picture of a journey"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/models/gemini-nano-banana-3:generateContent"
+body = { "/contents/0/parts/0/text" = { contains = "one object of a video, the blue mug: A squat red mug" } }
+answer = "crates/ai/tests/fixtures/gemini/generate-image-nano-banana-3.http"
+media = { file = "e2e/qa/cassettes/media/cast-mug-red.png", at = "/candidates/0/content/parts/2/inlineData/data" }
+
+[[cassette]]
+id = "cast-headphones"
+call = "Gemini picture on Nano Banana 3, of the headphones alone"
+origin = "written"
+capture = false
+why_not_captured = "same call as Nano Banana 3, with the picture of a journey"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/models/gemini-nano-banana-3:generateContent"
+body = { "/contents/0/parts/0/text" = { contains = "one object of a video, the headphones" } }
+answer = "crates/ai/tests/fixtures/gemini/generate-image-nano-banana-3.http"
+media = { file = "e2e/qa/cassettes/media/cast-headphones.png", at = "/candidates/0/content/parts/2/inlineData/data" }
+
+[[cassette]]
+id = "cast-notebook"
+call = "Gemini picture on Nano Banana 3, of the notebook alone"
+origin = "written"
+capture = false
+why_not_captured = "same call as Nano Banana 3, with the picture of a journey"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/models/gemini-nano-banana-3:generateContent"
+body = { "/contents/0/parts/0/text" = { contains = "one object of a video, the notebook" } }
+answer = "crates/ai/tests/fixtures/gemini/generate-image-nano-banana-3.http"
+media = { file = "e2e/qa/cassettes/media/cast-notebook.png", at = "/candidates/0/content/parts/2/inlineData/data" }
+
+[[cassette]]
+id = "cast-radio"
+call = "Gemini picture on Nano Banana 3, of the radio alone"
+origin = "written"
+capture = false
+why_not_captured = "same call as Nano Banana 3, with the picture of a journey"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/models/gemini-nano-banana-3:generateContent"
+body = { "/contents/0/parts/0/text" = { contains = "one object of a video, the radio" } }
+answer = "crates/ai/tests/fixtures/gemini/generate-image-nano-banana-3.http"
+media = { file = "e2e/qa/cassettes/media/cast-radio.png", at = "/candidates/0/content/parts/2/inlineData/data" }
+
+[[cassette]]
+id = "cast-scene-both"
+call = "Gemini picture on Nano Banana 3, of a scene with the blue mug and the brass compass"
+origin = "written"
+capture = false
+why_not_captured = "same call as Nano Banana 3, with the picture of a journey"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/models/gemini-nano-banana-3:generateContent"
+body = { "/contents/0/parts/0/text" = { contains = ": the blue mug, a squat enamel mug" } }
+answer = "crates/ai/tests/fixtures/gemini/generate-image-nano-banana-3.http"
+media = { file = "e2e/qa/cassettes/media/cast-scene-both.png", at = "/candidates/0/content/parts/2/inlineData/data" }
+
+[[cassette]]
+id = "cast-scene-compass"
+call = "Gemini picture on Nano Banana 3, of a scene with the brass compass"
+origin = "written"
+capture = false
+why_not_captured = "same call as Nano Banana 3, with the picture of a journey"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/models/gemini-nano-banana-3:generateContent"
+body = { "/contents/0/parts/0/text" = { contains = "Brass compass" } }
+answer = "crates/ai/tests/fixtures/gemini/generate-image-nano-banana-3.http"
+media = { file = "e2e/qa/cassettes/media/cast-scene-compass.png", at = "/candidates/0/content/parts/2/inlineData/data" }
+
+[[cassette]]
+id = "cast-scene-words"
+call = "Gemini picture on Nano Banana 3, of a scene with the mug from its description"
+origin = "written"
+capture = false
+why_not_captured = "same call as Nano Banana 3, with the picture of a journey"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/models/gemini-nano-banana-3:generateContent"
+body = { "/contents/0/parts/0/text" = { contains = "The recurring objects in this scene look like this:\nthe blue mug" } }
+answer = "crates/ai/tests/fixtures/gemini/generate-image-nano-banana-3.http"
+media = { file = "e2e/qa/cassettes/media/cast-scene-words.png", at = "/candidates/0/content/parts/2/inlineData/data" }
+
+[[cassette]]
+id = "cast-scene-red"
+call = "Gemini picture on Nano Banana 3, of a scene with the red mug"
+origin = "written"
+capture = false
+why_not_captured = "same call as Nano Banana 3, with the picture of a journey"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/models/gemini-nano-banana-3:generateContent"
+body = { "/contents/0/parts/0/text" = { contains = ": the blue mug, A squat red mug" } }
+answer = "crates/ai/tests/fixtures/gemini/generate-image-nano-banana-3.http"
+media = { file = "e2e/qa/cassettes/media/cast-scene-red.png", at = "/candidates/0/content/parts/2/inlineData/data" }
+
+[[cassette]]
+id = "cast-scene-blue"
+call = "Gemini picture on Nano Banana 3, of a scene with the blue mug"
+origin = "written"
+capture = false
+why_not_captured = "same call as Nano Banana 3, with the picture of a journey"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/models/gemini-nano-banana-3:generateContent"
+body = { "/contents/0/parts/0/text" = { contains = ": the blue mug, a squat enamel mug" } }
+answer = "crates/ai/tests/fixtures/gemini/generate-image-nano-banana-3.http"
+media = { file = "e2e/qa/cassettes/media/cast-scene-blue.png", at = "/candidates/0/content/parts/2/inlineData/data" }
+
+[[cassette]]
+id = "cast-scene-room"
+call = "Gemini picture on Nano Banana 3, of a scene with no object that comes back"
+origin = "written"
+capture = false
+why_not_captured = "same call as Nano Banana 3, with the picture of a journey"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/models/gemini-nano-banana-3:generateContent"
+body = { "/contents/0/parts/0/text" = { contains = " " } }
+answer = "crates/ai/tests/fixtures/gemini/generate-image-nano-banana-3.http"
+media = { file = "e2e/qa/cassettes/media/cast-scene-room.png", at = "/candidates/0/content/parts/2/inlineData/data" }
+
+[[cassette]]
+id = "cast-captain"
+call = "Gemini figure on a clear background, a captain whole"
+origin = "written"
+capture = false
+why_not_captured = "same call as gemini-figure, with the picture of a journey"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/interactions"
+body = { "/model" = "gemini-nano-banana-3", "/response_format/type" = "image" }
+answer = "crates/ai/tests/fixtures/gemini-figures/drawn.http"
+media = { file = "e2e/qa/cassettes/media/cast-captain.png", at = "/steps/1/content/0/data" }
 
 [[cassette]]
 id = "scenes-help-found"

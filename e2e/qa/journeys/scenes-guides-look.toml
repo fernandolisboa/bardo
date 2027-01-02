@@ -1,0 +1,127 @@
+about = "The motion guide of a scene and its shots, in every look"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+prepare = [["save-keys"], ["put", "guide-shots", "no-caps"]]
+cassettes = ["bardo-release-none"]
+
+[[journey]]
+id = "guide-look"
+about = "Looks at a guide waiting, one with a draft and one with a final clip"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Clips"
+click = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" }
+until = [{ chosen = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Pick scene 4"
+click = { starts = "4 · Engineers", pt = "4 · Engineers", role = "listitem" }
+not_in = ["caderno"]
+until = [{ chosen = { starts = "4 · Engineers", pt = "4 · Engineers", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open scene 4"
+click = { starts = "4 · Engineers", pt = "4 · Engineers", role = "listitem" }
+only_in = ["caderno"]
+until = [{ hides = { starts = "4 · Engineers", pt = "4 · Engineers", role = "listitem" } }]
+
+[[journey.step]]
+do = "Look at the shots beside a draft"
+only_the_picture = "it comes into view"
+hover = { starts = "Make the guide again", pt = "Criar o guia de novo", role = "button" }
+evidence = [
+    { check = "S12.980", look = true },
+    { check = "S12.979", look = true, expect = [{ query = "SELECT json_array_length(json_extract(s.motion_guide, '$.guide'), '$.shots') FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND s.position = 3", is = "2" }] },
+]
+
+[[journey.step]]
+do = "Put the panel away"
+click = { name = "Close the details", pt = "Fechar os detalhes", role = "button" }
+only_in = ["narrow"]
+until = [{ hides = { name = "Close the details", pt = "Fechar os detalhes", role = "button" } }]
+
+[[journey.step]]
+do = "Pick scene 2"
+click = { starts = "2 · It crossed", pt = "2 · It crossed", role = "listitem" }
+not_in = ["caderno"]
+until = [{ chosen = { starts = "2 · It crossed", pt = "2 · It crossed", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open scene 2"
+click = { starts = "2 · It crossed", pt = "2 · It crossed", role = "listitem" }
+only_in = ["caderno"]
+until = [{ hides = { starts = "2 · It crossed", pt = "2 · It crossed", role = "listitem" } }]
+
+[[journey.step]]
+do = "Look at the shots beside a final clip"
+only_the_picture = "it comes into view"
+hover = { starts = "Make the guide again", pt = "Criar o guia de novo", role = "button" }
+evidence = [
+    { check = "S12.980", look = true },
+    { check = "S12.979", look = true, expect = [{ query = "SELECT json_array_length(json_extract(s.motion_guide, '$.guide'), '$.shots') FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND s.position = 1", is = "2" }] },
+]
+
+[[journey.step]]
+do = "Put the panel away"
+click = { name = "Close the details", pt = "Fechar os detalhes", role = "button" }
+only_in = ["narrow"]
+until = [{ hides = { name = "Close the details", pt = "Fechar os detalhes", role = "button" } }]
+
+[[journey.step]]
+do = "Roll the table to its start"
+only_the_picture = "its first row was under the header"
+wheel = { over = { starts = "3 · Then the", pt = "3 · Then the", role = "listitem" }, notches = 10 }
+only_in = ["narrow"]
+
+[[journey.step]]
+do = "Pick scene 1"
+click = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" }
+not_in = ["caderno"]
+until = [{ chosen = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open scene 1"
+click = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" }
+only_in = ["caderno"]
+until = [{ hides = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" } }]
+
+[[journey.step]]
+do = "Look at the guide"
+only_the_picture = "it comes into view"
+hover = { name = "Play guide", pt = "Tocar guia", role = "button" }
+evidence = [{ check = "S12.966", look = true }]
+
+[[journey.step]]
+do = "Look at the shots of a guide waiting"
+only_the_picture = "it comes into view"
+hover = { starts = "Make the guide again", pt = "Criar o guia de novo", role = "button" }
+evidence = [
+    { check = "S12.966", look = true },
+    { check = "S12.979", look = true, expect = [{ query = "SELECT json_array_length(json_extract(s.motion_guide, '$.guide'), '$.shots') FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND s.position = 0", is = "2" }] },
+    { check = "S12.980", look = true },
+]
+
+[[journey.step]]
+do = "Put the panel away"
+click = { name = "Close the details", pt = "Fechar os detalhes", role = "button" }
+only_in = ["narrow"]
+until = [{ hides = { name = "Close the details", pt = "Fechar os detalhes", role = "button" } }]

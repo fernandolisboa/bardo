@@ -169,7 +169,8 @@ class Tree:
             one.type, one.name, one.path, one.about = TYPES.get(nick, nick), name, path, ""
             one.does = {"invoke"} if "org.a11y.atspi.Action" in faces else set()
             if nick in ("toggle-button", "check-box", "check-menu-item") or "checkable" in one.states:
-                one.does.add("toggle")
+                # As UI Automation has it: nothing there tells a choice that is off.
+                one.does = {"toggle"}
             one.x = one.y = one.w = one.h = 0
             by[path] = one
             kids.setdefault(parent, []).append((index, path))
@@ -674,7 +675,7 @@ class Player:
             return bool(files) and (condition.get("holds") is None or any(self.told(condition, Path(one).read_text()) for one in files)), f"no file {condition['file']}"
         if condition.get("no_file"):
             files = glob.glob(self.fill(condition["no_file"]), recursive=True)
-            return not files, f"{files[0] if files else None} is still there"
+            return not files, f"{files[:1]} is still there"
         if condition.get("asked"):
             times = self.asked(condition["asked"]) - self.before.get(condition["asked"], 0)
             return times == condition["times"] if condition.get("times") is not None else times > 0, f"{condition['asked']} was asked {times} times"

@@ -1,0 +1,401 @@
+about = "Objects that come back in a video: planned, drawn once, changed, kept in the World"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+prepare = [["save-keys"], ["put", "scenes-table", "no-caps"]]
+cassettes = ["bardo-release-none", "scenes-plan-objects:1", "cast-engineer:1", "cast-mug:1", "cast-mug-red:1", "cast-headphones:2", "cast-notebook:1", "cast-radio:1", "cast-scene-words:4", "cast-scene-red:4", "cast-scene-blue:9", "cast-scene-room:9"]
+every_look = false
+
+[[journey]]
+id = "objects-planned"
+about = "Plans a video whose script keeps coming back to a mug, and draws its scenes"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Ask for a new plan"
+click = { starts = "Plan again · ", pt = "Planejar de novo · ", role = "button" }
+until = [{ shows = { starts = "Plan again and", pt = "Planejar de novo e", role = "button" } }]
+
+[[journey.step]]
+do = "Plan again"
+within = 30
+click = { starts = "Plan again and", pt = "Planejar de novo e", role = "button" }
+until = [
+    { asked = "scenes-plan-objects", times = 1 },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+    { shows = { name = "No jobs in progress", pt = "Nenhuma tarefa em andamento", role = "button" } },
+    { hides = { starts = "Plan again and", pt = "Planejar de novo e", role = "button" } },
+    { query = "SELECT COUNT(*) FROM scene_cast c JOIN scene_plan p ON p.id = c.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND c.kind = 'object'", is = "4" },
+]
+
+[[journey.step]]
+do = "Pick scene 1"
+click = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" }
+until = [{ chosen = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" } }]
+evidence = [
+    { check = "S12.275", expect = [{ shows = { starts = "Generate 10 images · ", pt = "Gerar 10 imagens · ", role = "button" } }, { query = "SELECT COUNT(*) FROM scene_cast c JOIN scene_plan p ON p.id = c.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND c.kind = 'object'", is = "4" }, { query = "SELECT COUNT(*) FROM scene_cast c JOIN scene_plan p ON p.id = c.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND c.kind = 'person'", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Pick scene 3"
+click = { starts = "3 · Then the", pt = "3 · Then the", role = "listitem" }
+until = [{ chosen = { starts = "3 · Then the", pt = "3 · Then the", role = "listitem" } }]
+
+[[journey.step]]
+do = "Look at the objects of scene 3"
+only_the_picture = "it comes into view"
+hover = { name = "Edit description", pt = "Editar descrição", role = "button", nth = 2 }
+evidence = [
+    { check = "S12.274", expect = [{ query = "SELECT (SELECT COUNT(*) FROM scene_cast c, json_each('[' || s.cast_members || ']') m WHERE c.plan_id = s.plan_id AND c.position = m.value AND c.kind = 'object') FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND s.position = 2", is = "2" }, { query = "SELECT COUNT(*) FROM scene_cast c JOIN scene_plan p ON p.id = c.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND c.kind = 'object'", is = "4" }] },
+]
+
+[[journey.step]]
+do = "Pick scene 4"
+click = { starts = "4 · Engineers", pt = "4 · Engineers", role = "listitem" }
+until = [{ chosen = { starts = "4 · Engineers", pt = "4 · Engineers", role = "listitem" } }]
+
+[[journey.step]]
+do = "Look at the objects of scene 4"
+only_the_picture = "it comes into view"
+hover = { name = "Edit description", pt = "Editar descrição", role = "button", nth = 3 }
+evidence = [
+    { check = "S12.274", expect = [{ query = "SELECT (SELECT COUNT(*) FROM scene_cast c, json_each('[' || s.cast_members || ']') m WHERE c.plan_id = s.plan_id AND c.position = m.value AND c.kind = 'object') FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND s.position = 3", is = "3" }, { query = "SELECT COUNT(*) FROM scene_cast c JOIN scene_plan p ON p.id = c.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND c.kind = 'object'", is = "4" }] },
+]
+
+[[journey.step]]
+do = "Pick scene 5"
+click = { starts = "5 · Decades", pt = "5 · Decades", role = "listitem" }
+until = [{ chosen = { starts = "5 · Decades", pt = "5 · Decades", role = "listitem" } }]
+
+[[journey.step]]
+do = "Look at the objects of scene 5"
+only_the_picture = "it comes into view"
+hover = { name = "Edit description", pt = "Editar descrição", role = "button", nth = 3 }
+evidence = [
+    { check = "S12.274", expect = [{ query = "SELECT (SELECT COUNT(*) FROM scene_cast c, json_each('[' || s.cast_members || ']') m WHERE c.plan_id = s.plan_id AND c.position = m.value AND c.kind = 'object') FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND s.position = 4", is = "3" }, { query = "SELECT COUNT(*) FROM scene_cast c JOIN scene_plan p ON p.id = c.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND c.kind = 'object'", is = "4" }] },
+]
+
+[[journey.step]]
+do = "Draw them all"
+within = 90
+click = { starts = "Generate 10 images · ", pt = "Gerar 10 imagens · ", role = "button" }
+until = [
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+    { hides = { starts = "Generate 10 images · ", pt = "Gerar 10 imagens · ", role = "button" } },
+    { asked = "cast-mug", times = 1 },
+    { asked = "cast-radio", times = 1 },
+    { query = "SELECT s.image_file IS NOT NULL FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND s.position = 4", is = "1" },
+]
+evidence = [
+    { check = "S12.276", expect = [{ query = "SELECT COUNT(*) FROM generation WHERE prompt LIKE '%one object of a video, the blue mug%'", is = "1" }, { asked = "cast-headphones", times = 1 }, { asked = "cast-notebook", times = 1 }, { asked = "cast-radio", times = 1 }] },
+]
+
+[[journey.step]]
+do = "Pick scene 3"
+click = { starts = "3 · Then the", pt = "3 · Then the", role = "listitem" }
+until = [{ chosen = { starts = "3 · Then the", pt = "3 · Then the", role = "listitem" } }]
+
+[[journey.step]]
+do = "Look at the picture of scene 3"
+only_the_picture = "the panel rolls to its start"
+wheel = { over = { name = "Edit prompt", pt = "Editar prompt", role = "button" }, notches = 12 }
+evidence = [
+    { check = "S12.276", expect = [{ query = "SELECT s.image_references FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND s.position = 2", holds = "the blue mug" }] },
+]
+
+[[journey.step]]
+do = "Look at the objects of scene 3"
+only_the_picture = "it comes into view"
+hover = { name = "Edit description", pt = "Editar descrição", role = "button", nth = 2 }
+evidence = [
+    { check = "S12.276", expect = [{ query = "SELECT s.image_references FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND s.position = 2", holds = "the blue mug" }] },
+]
+
+[[journey.step]]
+do = "Pick scene 4"
+click = { starts = "4 · Engineers", pt = "4 · Engineers", role = "listitem" }
+until = [{ chosen = { starts = "4 · Engineers", pt = "4 · Engineers", role = "listitem" } }]
+
+[[journey.step]]
+do = "Look at the picture of scene 4"
+only_the_picture = "the panel rolls to its start"
+wheel = { over = { name = "Edit prompt", pt = "Editar prompt", role = "button" }, notches = 12 }
+evidence = [
+    { check = "S12.276", expect = [{ query = "SELECT s.image_references FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND s.position = 3", holds = "the blue mug" }] },
+]
+
+[[journey.step]]
+do = "Look at the objects of scene 4"
+only_the_picture = "it comes into view"
+hover = { name = "Edit description", pt = "Editar descrição", role = "button", nth = 3 }
+evidence = [
+    { check = "S12.276", expect = [{ query = "SELECT s.image_references FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND s.position = 3", holds = "the blue mug" }] },
+]
+
+[[journey.step]]
+do = "Pick scene 5"
+click = { starts = "5 · Decades", pt = "5 · Decades", role = "listitem" }
+until = [{ chosen = { starts = "5 · Decades", pt = "5 · Decades", role = "listitem" } }]
+
+[[journey.step]]
+do = "Look at the picture of scene 5"
+only_the_picture = "the panel rolls to its start"
+wheel = { over = { name = "Edit prompt", pt = "Editar prompt", role = "button" }, notches = 12 }
+evidence = [
+    { check = "S12.276", expect = [{ query = "SELECT s.image_references FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND s.position = 4", holds = "the blue mug" }] },
+]
+
+[[journey.step]]
+do = "Look at the objects of scene 5"
+only_the_picture = "it comes into view"
+hover = { name = "Edit description", pt = "Editar descrição", role = "button", nth = 3 }
+evidence = [
+    { check = "S12.276", expect = [{ query = "SELECT s.image_references FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND s.position = 4", holds = "the blue mug" }] },
+]
+
+[[journey]]
+id = "objects-words"
+about = "Draws a scene from the words of an object alone"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Pick scene 4"
+click = { starts = "4 · Engineers", pt = "4 · Engineers", role = "listitem" }
+until = [{ chosen = { starts = "4 · Engineers", pt = "4 · Engineers", role = "listitem" } }]
+
+[[journey.step]]
+do = "Leave the mug without a picture"
+click = { name = "Draw without a picture", pt = "Desenhar sem imagem", role = "button", nth = 1 }
+until = [
+    { shows = { name = "Use a picture", pt = "Usar uma imagem", role = "button" } },
+    { query = "SELECT c.described_only FROM scene_cast c JOIN scene_plan p ON p.id = c.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND c.name = 'the blue mug'", is = "1" },
+]
+evidence = [
+    { check = "S12.278", expect = [{ query = "SELECT c.described_only FROM scene_cast c JOIN scene_plan p ON p.id = c.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND c.name = 'the blue mug'", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Draw the scene again"
+within = 30
+click = { starts = "Draw again · ", pt = "Desenhar de novo · ", role = "button" }
+until = [
+    { shows = { name = "Use new image", pt = "Usar a nova imagem", role = "button" } },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+    { asked = "cast-scene-words", times = 1 },
+]
+evidence = [
+    { check = "S12.278", expect = [{ asked = "cast-scene-words", times = 1 }, { asked = "cast-mug", times = 0 }, { query = "SELECT COUNT(*) FROM generation WHERE prompt LIKE '%one object of a video, the blue mug%'", is = "1" }, { query = "SELECT s.pending_references LIKE '%the blue mug%' FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND s.position = 3", is = "0" }] },
+]
+
+[[journey.step]]
+do = "Look at the two images"
+only_the_picture = "the panel rolls to its start"
+wheel = { over = { name = "Use new image", pt = "Usar a nova imagem", role = "button" }, notches = 12 }
+evidence = [
+    { check = "S12.278", expect = [{ asked = "cast-mug", times = 0 }, { query = "SELECT s.pending_references LIKE '%the blue mug%' FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND s.position = 3", is = "0" }] },
+]
+
+[[journey.step]]
+do = "Keep the picture it had"
+click = { name = "Keep current", pt = "Manter a atual", role = "button" }
+until = [
+    { hides = { name = "Use new image", pt = "Usar a nova imagem", role = "button" } },
+    { shows = { starts = "Draw again · ", pt = "Desenhar de novo · ", role = "button" } },
+]
+
+[[journey.step]]
+do = "Give the mug a picture again"
+click = { name = "Use a picture", pt = "Usar uma imagem", role = "button" }
+until = [
+    { hides = { name = "Use a picture", pt = "Usar uma imagem", role = "button" } },
+    { query = "SELECT c.described_only FROM scene_cast c JOIN scene_plan p ON p.id = c.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND c.name = 'the blue mug'", is = "0" },
+]
+
+[[journey]]
+id = "objects-changed"
+about = "Changes the words of one object and draws another again: the scenes with the older picture say so"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Pick scene 4"
+click = { starts = "4 · Engineers", pt = "4 · Engineers", role = "listitem" }
+until = [{ chosen = { starts = "4 · Engineers", pt = "4 · Engineers", role = "listitem" } }]
+
+[[journey.step]]
+do = "Draw the headphones again"
+within = 30
+click = { starts = "Draw picture again", pt = "Desenhar imagem de novo", role = "button", nth = 2 }
+until = [{ asked = "cast-headphones", times = 1 }, { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" }]
+
+[[journey.step]]
+do = "Edit the mug"
+click = { name = "Edit description", pt = "Editar descrição", role = "button", nth = 1 }
+until = [{ shows = { name = "the blue mug", role = "edit" } }]
+evidence = [{ check = "S12.277" }]
+
+[[journey.step]]
+do = "Type “A squat red mug, 9 cm tall, with a white rim and a chip on the handle”"
+fill = { field = { name = "the blue mug", role = "edit" }, text = "A squat red mug, 9 cm tall, with a white rim and a chip on the handle" }
+until = [{ field = { name = "the blue mug", role = "edit" }, is = "A squat red mug, 9 cm tall, with a white rim and a chip on the handle" }]
+
+[[journey.step]]
+do = "Save its description"
+click = { name = "Save prompt", role = "button" }
+until = [
+    { hides = { name = "the blue mug", role = "edit" } },
+    { query = "SELECT c.description FROM scene_cast c JOIN scene_plan p ON p.id = c.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND c.name = 'the blue mug'", is = "A squat red mug, 9 cm tall, with a white rim and a chip on the handle" },
+    { query = "SELECT c.portrait_file IS NULL FROM scene_cast c JOIN scene_plan p ON p.id = c.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND c.name = 'the blue mug'", is = "1" },
+]
+evidence = [
+    { check = "S12.277", expect = [{ query = "SELECT c.description FROM scene_cast c JOIN scene_plan p ON p.id = c.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND c.name = 'the blue mug'", is = "A squat red mug, 9 cm tall, with a white rim and a chip on the handle" }] },
+]
+
+[[journey.step]]
+do = "Open the notices"
+click = { name = "See all", role = "button" }
+until = [{ shows = { name = "Collapse", role = "button" } }]
+evidence = [{ check = "S12.277" }]
+
+[[journey.step]]
+do = "Look at the scene"
+only_the_picture = "the panel comes back to its start"
+wheel = { over = { name = "Edit prompt", pt = "Editar prompt", role = "button" }, notches = 12 }
+evidence = [{ check = "S12.277" }]
+
+[[journey.step]]
+do = "Draw them again"
+within = 60
+click = { starts = "Draw them again", pt = "Desenhar todas de novo", role = "button" }
+until = [
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+    { asked = "cast-mug-red", times = 1 },
+    { shows = { name = "Use new image", pt = "Usar a nova imagem", role = "button" } },
+]
+evidence = [
+    { check = "S12.277", expect = [{ asked = "cast-mug-red", times = 1 }, { shows = { name = "Use new image", pt = "Usar a nova imagem", role = "button" } }] },
+]
+
+[[journey]]
+id = "objects-saved"
+about = "Keeps the mug in the World of its project"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Pick scene 4"
+click = { starts = "4 · Engineers", pt = "4 · Engineers", role = "listitem" }
+until = [{ chosen = { starts = "4 · Engineers", pt = "4 · Engineers", role = "listitem" } }]
+
+[[journey.step]]
+do = "Save the mug to the World"
+click = { name = "Save to World", pt = "Salvar em Mundo", role = "button", nth = 3 }
+until = [{ query = "SELECT COUNT(*) FROM character WHERE name = 'the blue mug' AND kind = 'object'", is = "1" }]
+evidence = [{ check = "S12.279" }]
+
+[[journey.step]]
+do = "Open the World"
+click = { name = "World", role = "tabitem" }
+until = [{ chosen = { name = "World", role = "tabitem" } }]
+evidence = [{ check = "S12.279" }]
+
+[[journey.step]]
+do = "Show the objects"
+click = { name = "Objects", role = "button" }
+until = [{ chosen = { name = "Objects", role = "button" } }, { shows = { starts = "the blue mug", pt = "the blue mug", role = "listitem" } }]
+evidence = [{ check = "S12.279" }]
+
+[[journey.step]]
+do = "Open the mug"
+click = { starts = "the blue mug", pt = "the blue mug", role = "listitem" }
+until = [{ chosen = { starts = "the blue mug", pt = "the blue mug", role = "listitem" } }]
+evidence = [{ check = "S12.279" }]

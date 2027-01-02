@@ -1,0 +1,87 @@
+HTTP/2 200
+content-type: text/event-stream; charset=utf-8
+
+event: message_start
+data: {"type":"message_start","message":{"id":"msg_01GuideWritten","type":"message","role":"assistant","model":"claude-opus-5-6","content":[],"stop_reason":null,"stop_sequence":null,"usage":{"input_tokens":1460,"cache_creation_input_tokens":0,"cache_read_input_tokens":0,"output_tokens":1}}}
+
+event: content_block_start
+data: {"type":"content_block_start","index":0,"content_block":{"type":"text","text":""}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"{\"format\": \"bardo.motion-guide/1\", \"fps\": 24, \"world\": {\"sky"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"_low\": [150, 156, 166], \"sky_high\": [70, 78, 96], \"sun\": [0."}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"4, 0.8, 0.5]}, \"shots\": [{\"name\": \"Launch pad\", \"frames\": 60"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":", \"camera\": [{\"at\": 0, \"position\": [0, 1.2, 15], \"target\": ["}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"0, 3, 0], \"lens\": 28, \"ease\": \"smooth\"}, {\"at\": 59, \"positio"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"n\": [0, 1.2, 12], \"target\": [0, 5, 0], \"lens\": 28}]}, {\"name"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"\": \"The probe\", \"frames\": 48, \"camera\": [{\"at\": 0, \"position"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"\": [3, 7, 6], \"target\": [0, 7.4, 0], \"lens\": 50}, {\"at\": 47,"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":" \"position\": [2, 9, 5], \"target\": [0, 9.6, 0], \"lens\": 50}]}"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"], \"shapes\": [{\"name\": \"ground\", \"kind\": \"box\", \"group\": \"gr"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"ound\", \"color\": \"#7c8088\", \"keys\": [{\"at\": 0, \"position\": [0"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":", -0.1, 0], \"size\": [60, 0.2, 60]}]}, {\"name\": \"tower\", \"kin"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"d\": \"box\", \"group\": \"set\", \"color\": \"#9a5a4a\", \"keys\": [{\"at"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"\": 0, \"position\": [-2.2, 3.5, -1], \"size\": [0.8, 7, 0.8]}]},"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":" {\"name\": \"rocket\", \"kind\": \"tube\", \"group\": \"lead\", \"color\""}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":": \"#e8e8e4\", \"keys\": [{\"at\": 0, \"position\": [0, 2.6, 0], \"si"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"ze\": [0.7, 5, 0.5]}, {\"at\": 107, \"position\": [0, 5.6, 0]}]},"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":" {\"name\": \"probe\", \"kind\": \"box\", \"group\": \"lead\", \"color\": "}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"\"#d8a648\", \"keys\": [{\"at\": 0, \"position\": [0, 5.5, 0], \"size"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"\": [1, 0.8, 1]}, {\"at\": 107, \"position\": [0, 8.5, 0]}]}, {\"n"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"ame\": \"dish\", \"kind\": \"ball\", \"group\": \"lead\", \"color\": \"#f4"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"f4f0\", \"keys\": [{\"at\": 0, \"position\": [0, 6.2, 0], \"size\": ["}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"0.9, 0.3, 0.9]}, {\"at\": 107, \"position\": [0, 9.2, 0]}]}]}"}}
+
+event: content_block_stop
+data: {"type":"content_block_stop","index":0}
+
+event: message_delta
+data: {"type":"message_delta","delta":{"stop_reason":"end_turn","stop_sequence":null},"usage":{"output_tokens":664}}
+
+event: message_stop
+data: {"type":"message_stop"}
+
